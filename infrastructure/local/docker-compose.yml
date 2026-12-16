@@ -61,5 +61,21 @@ services:
     depends_on:
       - postgres
 
+  ai_fastapi:
+    build:
+      context: ../../ai_fastapi
+      dockerfile: Dockerfile
+    container_name: lamp_ai_fastapi
+    ports:
+      - "8000:8000"
+    env_file:
+      - ../../.env
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_MODEL_DEFAULT=${OPENAI_MODEL_DEFAULT:-gpt-4o-mini}
+      - ENVIRONMENT=development
+    depends_on:
+      - postgres
+
 volumes:
   postgres_data:
