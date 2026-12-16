@@ -6,7 +6,7 @@ namespace LampOfWisdom.Backend.Services;
 
 public class AiCostGovernanceService : IAiCostGovernanceService
 {
-    private readonly object _lock = new();
+    private static readonly object _lock = new();
     private decimal _zarPerUsdExchangeRate = 18.00m;
     private readonly ILogger<AiCostGovernanceService> _logger;
 
@@ -137,7 +137,7 @@ public class AiCostGovernanceService : IAiCostGovernanceService
                 };
             }
 
-            var resId = $"res_cs_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}_{Random.Shared.Next(100, 999)}";
+            var resId = $"res_cs_{DateTimeOffset.UtcNow.Ticks}_{Guid.NewGuid():N}";
             var reservation = new AiBudgetReservationDto
             {
                 ReservationId = resId,
