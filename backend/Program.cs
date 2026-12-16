@@ -13,6 +13,8 @@ if (args.Contains("--test"))
     AiIntegrationTests.RunAllTests();
     Console.WriteLine();
     AiHardeningTests.RunAllTests();
+    Console.WriteLine();
+    AiPostgresDistributedTests.RunAllTests();
     return;
 }
 
