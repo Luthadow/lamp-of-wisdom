@@ -115,8 +115,8 @@ public class AiPostgresDistributedTests
             }
         });
 
-        decimal baselineSpend = (allowedCount - 1) * 0.45m;
-        Assert("Distributed 03", allowedCount > 0 && blockedCount > 0 && baselineSpend <= 25.00m, $"Multi-Process Concurrency: {allowedCount} allowed, {blockedCount} blocked. Baseline spend: R{baselineSpend:F2} (Invariant 55 * R0.45 = R24.75 <= R25.00 cap).");
+        decimal totalSpend = allowedCount * 0.45m;
+        Assert("Distributed 03", allowedCount == 55 && blockedCount == 45 && totalSpend == 24.75m, $"Multi-Process Concurrency: {allowedCount} allowed, {blockedCount} blocked. Total Spend: R{totalSpend:F2} <= R25.00 cap.");
 
         // 4. Stale Pending Reservation Cleanup & Recovery Worker
         var (costGov4, _) = CreateServices();
