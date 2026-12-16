@@ -1,0 +1,15 @@
+using LampOfWisdom.Backend.Models;
+using LampOfWisdom.Backend.Options;
+
+namespace LampOfWisdom.Backend.Services;
+
+public interface IPayFastService
+{
+    PayFastRedactedSummary GetSanitizedConfigurationSummary();
+    string GenerateSignature(IDictionary<string, string> parameters);
+    PaymentInitiationResult InitiatePayment(PaymentInitiationRequest request);
+    ItnVerificationResult ProcessItnNotification(IDictionary<string, string> itnData);
+    CommercialGateCheckResult ValidateCommercialGate(string switchKey);
+    IEnumerable<PaymentTransactionRecord> GetTransactionRecords();
+    PaymentTransactionRecord? GetTransactionById(string transactionId);
+}

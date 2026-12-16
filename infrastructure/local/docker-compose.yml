@@ -33,5 +33,30 @@ services:
     depends_on:
       - postgres
 
+  backend:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    container_name: lamp_backend
+    ports:
+      - "5000:5000"
+      - "5001:5001"
+    env_file:
+      - ../../.env
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - PayFast__MerchantId=${PAYFAST_MERCHANT_ID:-10000100}
+      - PayFast__MerchantKey=${PAYFAST_MERCHANT_KEY:-46f0cd694581a}
+      - PayFast__Passphrase=${PAYFAST_PASSPHRASE:-lamp_sandbox_passphrase_2026}
+      - PayFast__Environment=${PAYFAST_ENVIRONMENT:-sandbox}
+      - CommercialActivationSwitches__SubscriptionPaymentActivation=false
+      - CommercialActivationSwitches__RecurringBillingActivation=false
+      - CommercialActivationSwitches__AddOnPurchaseActivation=false
+      - CommercialActivationSwitches__TutorPayoutActivation=false
+      - CommercialActivationSwitches__BankTransferActivation=false
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=${POSTGRES_DB:-lamp_wisdom_local};Username=${POSTGRES_USER:-lamp_admin};Password=${POSTGRES_PASSWORD:-secure_local_password_2026}
+    depends_on:
+      - postgres
+
 volumes:
   postgres_data:

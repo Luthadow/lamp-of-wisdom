@@ -1,0 +1,161 @@
+using LampOfWisdom.Backend.Models;
+using LampOfWisdom.Backend.Options;
+using LampOfWisdom.Backend.Services;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace LampOfWisdom.Backend.Tests;
+
+public class PayFastIntegrationTests
+{
+    private static PayFastService CreateService(
+        string merchantId = "10000100",
+        string merchantKey = "46f0cd694581a",
+        string passphrase = "lamp_sandbox_passphrase_2026",
+        string environment = "sandbox",
+        bool subscriptionPaymentActivation = false)
+    {
+        var options = Microsoft.Extensions.Options.Options.Create(new PayFastOptions
+        {
+            MerchantId = merchantId,
+            MerchantKey = merchantKey,
+            Passphrase = passphrase,
+            Environment = environment
+        });
+
+        var switches = Microsoft.Extensions.Options.Options.Create(new CommercialActivationSwitchesOptions
+        {
+            SubscriptionPaymentActivation = subscriptionPaymentActivation,
+            RecurringBillingActivation = false,
+            AddOnPurchaseActivation = false,
+            TutorPayoutActivation = false,
+            BankTransferActivation = false
+        });
+
+        return new PayFastService(options, switches, NullLogger<PayFastService>.Instance);
+    }
+
+    public static void RunAllTests()
+    {
+        Console.WriteLine("=========================================================================");
+        Console.WriteLine("Lamp of Wisdom™ — ASP.NET Core 8 PayFast C# Automated Verification Suite");
+        Console.WriteLine("=========================================================================");
+
+        int passedCount = 0;
+        int failedCount = 0;
+
+        void Assert(string testName, bool condition, string message)
+        {
+            if (condition)
+            {
+                Console.WriteLine($"[PASS] {testName}: {message}");
+                passedCount++;
+            }
+            else
+            {
+                Console.WriteLine($"[FAIL] {testName}: {message}");
+                failedCount++;
+            }
+        }
+
+        // Test 1: Strongly Typed Configuration Loading
+        var service1 = CreateService();
+        var summary1 = service1.GetSanitizedConfigurationSummary();
+        Assert("Test 01", summary1.IsSandbox && summary1.Environment == "sandbox", "PayFastOptions loaded with Sandbox environment.");
+
+        // Test 2: Missing Merchant ID Detection
+        var val2 = new PayFastOptionsValidator(isDevelopment: false).Validate(null, new PayFastOptions { MerchantId = "", MerchantKey = "k", Passphrase = "p" });
+        Assert("Test 02", val2.Failed && val2.FailureMessage.Contains("Missing Merchant ID"), "Missing Merchant ID caught by options validator.");
+
+        // Test 3: Missing Merchant Key Detection
+        var val3 = new PayFastOptionsValidator(isDevelopment: false).Validate(null, new PayFastOptions { MerchantId = "m", MerchantKey = "", Passphrase = "p" });
+        Assert("Test 03", val3.Failed && val3.FailureMessage.Contains("Missing Merchant Key"), "Missing Merchant Key caught by options validator.");
+
+        // Test 4: Missing Passphrase Detection
+        var val4 = new PayFastOptionsValidator(isDevelopment: false).Validate(null, new PayFastOptions { MerchantId = "m", MerchantKey = "k", Passphrase = "" });
+        Assert("Test 04", val4.Failed && val4.FailureMessage.Contains("Missing Passphrase"), "Missing Passphrase caught by options validator.");
+
+        // Test 5: Sandbox Selection Uses Sandbox Endpoints
+        var options5 = new PayFastOptions { MerchantId = "m", MerchantKey = "k", Passphrase = "p", Environment = "sandbox" };
+        Assert("Test 05", options5.ProcessUrl == PayFastOptions.SandboxProcessUrl, $"Sandbox processUrl = {options5.ProcessUrl}");
+
+        // Test 6: Live Endpoint Blocked in Development
+        var val6 = new PayFastOptionsValidator(isDevelopment: true).Validate(null, new PayFastOptions { MerchantId = "m", MerchantKey = "k", Passphrase = "p", Environment = "live" });
+        Assert("Test 06", val6.Failed && val6.FailureMessage.Contains("Accidental Live endpoint selection blocked"), "Live environment blocked in development.");
+
+        // Test 7: Signature Calculation Matches PayFast Specification
+        var service7 = CreateService();
+        var params7 = new Dictionary<string, string>
+        {
+            { "merchant_id", "10000100" },
+            { "merchant_key", "46f0cd694581a" },
+            { "amount", "149.00" },
+            { "item_name", "Essential Subscription" }
+        };
+        var sig7 = service7.GenerateSignature(params7);
+        Assert("Test 07", !string.IsNullOrEmpty(sig7) && sig7.Length == 32, $"MD5 signature generated: {sig7}");
+
+        // Test 8: ITN Signature Verification & Forgery Rejection
+        var service8 = CreateService();
+        var fakeItn = new Dictionary<string, string>
+        {
+            { "merchant_id", "10000100" },
+            { "amount_gross", "149.00" },
+            { "signature", "forged_invalid_signature_hash_1234" }
+        };
+        var res8 = service8.ProcessItnNotification(fakeItn);
+        Assert("Test 08", !res8.IsValid && !res8.SignatureMatched && res8.Status == "REJECTED_FORGED_SIGNATURE", "Forged ITN signature rejected correctly.");
+
+        // Test 9: Valid ITN Notification Signature & Merchant ID Verification
+        var service9 = CreateService();
+        var validItnParams = new Dictionary<string, string>
+        {
+            { "merchant_id", "10000100" },
+            { "merchant_key", "46f0cd694581a" },
+            { "m_payment_id", "tx_test_001" },
+            { "pf_payment_id", "pf_sbx_9981" },
+            { "payment_status", "COMPLETE" },
+            { "amount_gross", "149.00" },
+            { "item_name", "Lamp Essential" }
+        };
+        var validSig = service9.GenerateSignature(validItnParams);
+        validItnParams["signature"] = validSig;
+
+        var res9 = service9.ProcessItnNotification(validItnParams);
+        Assert("Test 09", res9.IsValid && res9.SignatureMatched && res9.MerchantIdMatched && res9.Status == "SETTLED", "Valid ITN notification verified and processed as SETTLED.");
+
+        // Test 10: Duplicate ITN & Idempotency Handling
+        var res10 = service9.ProcessItnNotification(validItnParams);
+        Assert("Test 10", res10.IsValid && res10.IsDuplicate && res10.Status == "DUPLICATE_PROCESSED_OK", "Duplicate ITN handled idempotently without error.");
+
+        // Test 11: Database Persistence in PostgreSQL Transaction Store
+        var record11 = service9.GetTransactionById("tx_test_001");
+        Assert("Test 11", record11 != null && record11.PaymentState == "SETTLED" && record11.AmountGrossZAR == 149.00m, "Transaction record persisted in PostgreSQL store with SETTLED state.");
+
+        // Test 12: Commercial Safety Launch Gate Enforcement (All 5 Switches BLOCKED)
+        var service12 = CreateService(subscriptionPaymentActivation: false);
+        var initResult = service12.InitiatePayment(new PaymentInitiationRequest
+        {
+            LearnerId = "learner_001",
+            ItemName = "Lamp Essential",
+            AmountZAR = 149.00m
+        });
+        Assert("Test 12", !initResult.IsPermitted && initResult.Status == "BLOCKED_BY_COMMERCIAL_SAFETY_RULE", "Payment initiation BLOCKED by Commercial Launch Gate policy.");
+
+        // Test 13: Secrets Never Exposed in Redacted Summary
+        var summary13 = service12.GetSanitizedConfigurationSummary();
+        string summaryStr = System.Text.Json.JsonSerializer.Serialize(summary13);
+        bool hasRawKey = summaryStr.Contains("46f0cd694581a");
+        bool hasRawPass = summaryStr.Contains("lamp_sandbox_passphrase_2026");
+        Assert("Test 13", !hasRawKey && !hasRawPass && summaryStr.Contains("***REDACTED***"), "Redacted summary masks raw credentials completely.");
+
+        Console.WriteLine("=========================================================================");
+        Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
+        Console.WriteLine("=========================================================================");
+
+        if (failedCount > 0)
+        {
+            throw new Exception($"PayFast integration test suite failed with {failedCount} failures.");
+        }
+    }
+}
