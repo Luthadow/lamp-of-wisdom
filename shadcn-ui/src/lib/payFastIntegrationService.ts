@@ -41,9 +41,9 @@ export class PayFastIntegrationService {
   private static instance: PayFastIntegrationService;
 
   private activeConfig: PayFastConfig = {
-    merchantId: '10000100',
-    merchantKey: '46f0cd694581a',
-    passphrase: 'lamp_sandbox_passphrase_2026',
+    merchantId: '',
+    merchantKey: '',
+    passphrase: '',
     environment: 'sandbox',
     processUrl: SANDBOX_PROCESS_URL,
     validateUrl: SANDBOX_VALIDATE_URL
@@ -61,7 +61,7 @@ export class PayFastIntegrationService {
   }
 
   /**
-   * Loads credentials from local environment variables or defaults to local sandbox configuration
+   * Loads credentials from local environment variables
    */
   public loadFromEnvironment(): void {
     const envMerchantId = typeof process !== 'undefined' && process.env ? process.env.PAYFAST_MERCHANT_ID : undefined;
@@ -70,9 +70,9 @@ export class PayFastIntegrationService {
     const envEnvironment = (typeof process !== 'undefined' && process.env ? process.env.PAYFAST_ENVIRONMENT : 'sandbox') as PayFastEnvironment;
 
     this.activeConfig = this.buildConfig({
-      merchantId: envMerchantId || '10000100',
-      merchantKey: envMerchantKey || '46f0cd694581a',
-      passphrase: envPassphrase || 'lamp_sandbox_passphrase_2026',
+      merchantId: envMerchantId || '',
+      merchantKey: envMerchantKey || '',
+      passphrase: envPassphrase || '',
       environment: envEnvironment === 'live' ? 'live' : 'sandbox'
     });
   }

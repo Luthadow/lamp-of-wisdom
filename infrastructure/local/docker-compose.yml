@@ -45,9 +45,9 @@ services:
       - ../../.env
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
-      - PayFast__MerchantId=${PAYFAST_MERCHANT_ID:-10000100}
-      - PayFast__MerchantKey=${PAYFAST_MERCHANT_KEY:-46f0cd694581a}
-      - PayFast__Passphrase=${PAYFAST_PASSPHRASE:-lamp_sandbox_passphrase_2026}
+      - PayFast__MerchantId=${PAYFAST_MERCHANT_ID}
+      - PayFast__MerchantKey=${PAYFAST_MERCHANT_KEY}
+      - PayFast__Passphrase=${PAYFAST_PASSPHRASE}
       - PayFast__Environment=${PAYFAST_ENVIRONMENT:-sandbox}
       - CommercialActivationSwitches__SubscriptionPaymentActivation=false
       - CommercialActivationSwitches__RecurringBillingActivation=false
