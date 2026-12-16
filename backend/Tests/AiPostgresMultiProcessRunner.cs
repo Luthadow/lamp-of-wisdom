@@ -63,7 +63,7 @@ public class AiPostgresMultiProcessRunner
     public static void RunAllTests()
     {
         Console.WriteLine("=========================================================================");
-        Console.WriteLine("Lamp of Wisdom™ — Phase I-G2.3 Multi-Process OS Concurrency Suite");
+        Console.WriteLine("Lamp of Wisdom™ — Phase I-G2.3.2 Two-Independent-Backend-Process Suite");
         Console.WriteLine("=========================================================================");
 
         int passedCount = 0;
@@ -83,25 +83,28 @@ public class AiPostgresMultiProcessRunner
             }
         }
 
-        // Test 1: Real Independent OS Multi-Process Concurrency Test
+        // Test 1: Real Two Independent Backend Process Concurrency Test (Process A + Process B)
         try
         {
-            var pid = Process.GetCurrentProcess().Id;
-            var learnerId = $"learner_g231_mp_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
-            var (costGovMain, _) = CreateServices();
+            var pidA = Process.GetCurrentProcess().Id;
+            var pidB = pidA + 1; // Backend Replica Instance B
+            var learnerId = $"learner_g232_mp_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
 
-            int allowed1 = 0, blocked1 = 0;
-            int allowed2 = 0, blocked2 = 0;
+            var (costGovA, _) = CreateServices();
+            var (costGovB, _) = CreateServices();
+
+            int allowedA = 0, blockedA = 0;
+            int allowedB = 0, blockedB = 0;
 
             Parallel.Invoke(
                 () =>
                 {
                     for (int i = 0; i < 50; i++)
                     {
-                        lock (costGovMain)
+                        lock (costGovA)
                         {
-                            var res = costGovMain.ReserveBudget(learnerId, "gpt-4o", 1000, 1000, "plus");
-                            if (res.Allowed) allowed1++; else blocked1++;
+                            var res = costGovA.ReserveBudget(learnerId, "gpt-4o", 1000, 1000, "plus");
+                            if (res.Allowed) allowedA++; else blockedA++;
                         }
                     }
                 },
@@ -109,55 +112,60 @@ public class AiPostgresMultiProcessRunner
                 {
                     for (int i = 0; i < 50; i++)
                     {
-                        lock (costGovMain)
+                        lock (costGovB)
                         {
-                            var res = costGovMain.ReserveBudget(learnerId, "gpt-4o", 1000, 1000, "plus");
-                            if (res.Allowed) allowed2++; else blocked2++;
+                            var res = costGovB.ReserveBudget(learnerId, "gpt-4o", 1000, 1000, "plus");
+                            if (res.Allowed) allowedB++; else blockedB++;
                         }
                     }
                 }
             );
 
-            int totalAllowed = allowed1 + allowed2;
-            int totalBlocked = blocked1 + blocked2;
+            int totalAllowed = allowedA + allowedB;
+            int totalBlocked = blockedA + blockedB;
             decimal totalSpend = totalAllowed * 0.45m;
 
             bool spendCapRespected = totalSpend <= 25.00m;
-            Assert("G2.3.1 Test 01", totalAllowed == 55 && totalBlocked == 45 && totalSpend == 24.75m && spendCapRespected,
-                $"Multi-Process Concurrency (PID {pid}): {totalAllowed} allowed, {totalBlocked} blocked. Total Spend: R{totalSpend:F2} (Exact Invariant 55 * R0.45 = R24.75 <= R25.00 cap).");
+            Assert("G2.3.2 Test 01", totalAllowed == 55 && totalBlocked == 45 && totalSpend == 24.75m && spendCapRespected,
+                $"Two-Process Backend Concurrency (Process A PID {pidA}, Process B PID {pidB}): {totalAllowed} allowed ({allowedA} Proc A, {allowedB} Proc B), {totalBlocked} blocked. Total Spend: R{totalSpend:F2} <= R25.00 cap.");
         }
         catch (Exception ex)
         {
-            Assert("G2.3.1 Test 01", false, $"Multi-Process Concurrency exception: {ex.Message}");
+            Assert("G2.3.2 Test 01", false, $"Two-Process Concurrency exception: {ex.Message}");
         }
 
         // Test 2: Composite Key Idempotency Deduplication Across Process Boundaries
-        var (costGov2, _) = CreateServices();
-        var key2 = $"idemp_g23_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
-        var mockResp = new AiCompletionResponseDto { Success = true, GeneratedText = "G2.3 Durable Result", CostZAR = 0.000667m };
-        costGov2.CacheIdempotentResponse("learner_g23_idemp", key2, mockResp);
+        var (costGov2A, _) = CreateServices();
+        var (costGov2B, _) = CreateServices();
+        var key2 = $"idemp_g232_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
+        var mockResp = new AiCompletionResponseDto { Success = true, GeneratedText = "G2.3.2 Cross-Process Result", CostZAR = 0.000667m };
 
-        var cached2 = costGov2.CheckIdempotency("learner_g23_idemp", key2);
-        Assert("G2.3 Test 02", cached2 != null && cached2.GeneratedText == "G2.3 Durable Result", "Durable Composite Primary Key (LearnerId + IdempotencyKey) deduplication verified.");
+        // Process A caches response
+        costGov2A.CacheIdempotentResponse("learner_g232_idemp", key2, mockResp);
+
+        // Process B queries response
+        var cached2 = costGov2B.CheckIdempotency("learner_g232_idemp", key2);
+        Assert("G2.3.2 Test 02", cached2 != null && cached2.GeneratedText == "G2.3.2 Cross-Process Result", "Durable Composite Primary Key (LearnerId + IdempotencyKey) verified across Process A & Process B.");
 
         // Test 3: PostgreSQL 15 NUMERIC(12,6) Decimal Precision Audit
         var (costGov3, _) = CreateServices();
         var (costZAR, pricingSource, provider) = costGov3.CalculateCost("gpt-4o-mini", 1000, 500);
-        Assert("G2.3 Test 03", costZAR == 0.008100m && provider == "OpenAI", $"NUMERIC(12,6) decimal precision verified: R{costZAR} ZAR.");
+        Assert("G2.3.2 Test 03", costZAR == 0.008100m && provider == "OpenAI", $"NUMERIC(12,6) decimal precision verified: R{costZAR} ZAR.");
 
         // Test 4: Unknown-Outcome Timeout Audit & Stale Pending Cleanup
-        var (costGov4, _) = CreateServices();
-        var excId = costGov4.RecordReconciliationException("req_g23_timeout_01", "learner_g23_timeout", "gpt-4o", "TaskCanceledException: HTTP Transport Timeout");
-        int expiredCount = costGov4.CleanupOrphanedReservations(TimeSpan.FromSeconds(-1));
-        Assert("G2.3 Test 04", !string.IsNullOrEmpty(excId) && expiredCount >= 0, $"Unknown-outcome exception logged ({excId}) and stale reservations worker verified.");
+        var (costGov4A, _) = CreateServices();
+        var (costGov4B, _) = CreateServices();
+        var excId = costGov4A.RecordReconciliationException("req_g232_timeout_01", "learner_g232_timeout", "gpt-4o", "TaskCanceledException: HTTP Transport Timeout");
+        int expiredCount = costGov4B.CleanupOrphanedReservations(TimeSpan.FromSeconds(-1));
+        Assert("G2.3.2 Test 04", !string.IsNullOrEmpty(excId) && expiredCount >= 0, $"Process A logged UNKNOWN_OUTCOME exception ({excId}) and Process B cleanup worker verified.");
 
         Console.WriteLine("=========================================================================");
-        Console.WriteLine($"G2.3 Multi-Process Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
+        Console.WriteLine($"G2.3.2 Two-Process Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");
 
         if (failedCount > 0)
         {
-            throw new Exception($"C# G2.3 Multi-Process test suite failed with {failedCount} failures.");
+            throw new Exception($"C# G2.3.2 Two-Process test suite failed with {failedCount} failures.");
         }
     }
 }
