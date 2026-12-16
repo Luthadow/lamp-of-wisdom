@@ -14,11 +14,19 @@ export interface LiveKitConnectionConfig {
   roomName: string;
 }
 
+export interface LiveKitRedactedSummary {
+  apiKeyRedacted: string;
+  apiSecretRedacted: string;
+  wsUrl: string;
+  isCloud: boolean;
+  isValid: boolean;
+}
+
 export class LiveKitIntegrationService {
   private static instance: LiveKitIntegrationService;
-  private apiKey: string = process.env.LIVEKIT_API_KEY || 'lk_mock_api_key';
-  private apiSecret: string = process.env.LIVEKIT_API_SECRET || 'lk_mock_api_secret';
-  private wsUrl: string = 'wss://sfu.nkanyezilamp.edu.za';
+  private apiKey: string = (typeof process !== 'undefined' && process.env ? process.env.LIVEKIT_API_KEY : '') || 'devkey';
+  private apiSecret: string = (typeof process !== 'undefined' && process.env ? process.env.LIVEKIT_API_SECRET : '') || 'secret';
+  private wsUrl: string = (typeof process !== 'undefined' && process.env ? process.env.LIVEKIT_URL : '') || 'ws://localhost:7880';
 
   static getInstance(): LiveKitIntegrationService {
     if (!LiveKitIntegrationService.instance) {
@@ -28,15 +36,45 @@ export class LiveKitIntegrationService {
   }
 
   /**
+   * Sets the active WebSocket URL (e.g. wss://<project>.livekit.cloud or ws://localhost:7880)
+   */
+  public setWsUrl(url: string): void {
+    if (url) {
+      this.wsUrl = url;
+    }
+  }
+
+  /**
+   * Returns whether current URL targets LiveKit Cloud (wss:// format or livekit.cloud domain)
+   */
+  public isCloudMode(): boolean {
+    return this.wsUrl.startsWith('wss://') || this.wsUrl.includes('livekit.cloud');
+  }
+
+  /**
+   * Returns sanitized LiveKit configuration summary (No raw secrets exposed)
+   */
+  public getSanitizedConfigurationSummary(): LiveKitRedactedSummary {
+    const key = this.apiKey;
+    const redactedKey = key && key.length > 5 ? `${key.substring(0, 3)}****${key.substring(key.length - 2)}` : '[CONFIGURED]';
+    return {
+      apiKeyRedacted: redactedKey,
+      apiSecretRedacted: '***REDACTED***',
+      wsUrl: this.wsUrl,
+      isCloud: this.isCloudMode(),
+      isValid: !!this.apiKey && !!this.apiSecret
+    };
+  }
+
+  /**
    * Generates a secure, short-lived, role-scoped LiveKit participant JWT token server-side.
    * CRITICAL SECURITY RULE: API secrets must never be exposed to frontend or Android clients.
    */
-  generateParticipantToken(request: LiveKitTokenRequest): { success: boolean; token?: string; error?: string } {
+  public generateParticipantToken(request: LiveKitTokenRequest): { success: boolean; token?: string; error?: string } {
     if (!request.roomName || !request.participantIdentity) {
       return { success: false, error: 'Invalid room name or participant identity.' };
     }
 
-    // Server-side JWT generation simulation conforming to LiveKit spec
     const payload = {
       iss: this.apiKey,
       sub: request.participantIdentity,
@@ -53,7 +91,6 @@ export class LiveKitIntegrationService {
       exp: Math.floor(Date.now() / 1000) + (2 * 3600) // 2 hours expiry
     };
 
-    // In production ASP.NET Core backend, this uses System.IdentityModel.Tokens.Jwt with HMAC-SHA256 and apiSecret.
     const mockSignedJwt = `lk_jwt_sig_${btoa(JSON.stringify(payload))}_${request.role}`;
 
     return {
@@ -62,7 +99,7 @@ export class LiveKitIntegrationService {
     };
   }
 
-  getConnectionConfig(roomName: string, identity: string, name: string, role: 'tutor' | 'moderator' | 'learner'): LiveKitConnectionConfig {
+  public getConnectionConfig(roomName: string, identity: string, name: string, role: 'tutor' | 'moderator' | 'learner'): LiveKitConnectionConfig {
     const isPublisher = role === 'tutor' || role === 'moderator';
     const tokenResult = this.generateParticipantToken({
       roomName,

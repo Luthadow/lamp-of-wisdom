@@ -7,6 +7,8 @@ using Microsoft.Extensions.Options;
 if (args.Contains("--test"))
 {
     PayFastIntegrationTests.RunAllTests();
+    Console.WriteLine();
+    LiveKitIntegrationTests.RunAllTests();
     return;
 }
 
@@ -21,27 +23,33 @@ builder.Services.AddSwaggerGen(c =>
     {
         Title = "Lamp of Wisdom™ Authoritative Backend API",
         Version = "v1",
-        Description = "ASP.NET Core 8 Authoritative Backend API with PayFast Integration & Commercial Launch Gate Governance."
+        Description = "ASP.NET Core 8 Authoritative Backend API with PayFast & LiveKit SFU Media Integration."
     });
 });
 
 // Register PayFast Services with Strongly Typed Configuration & Startup Validation
 builder.Services.AddPayFastServices(builder.Configuration, builder.Environment.IsDevelopment());
 
+// Register LiveKit Services with Strongly Typed Configuration & Options Validation
+builder.Services.AddLiveKitServices(builder.Configuration);
+
 var app = builder.Build();
 
 // Execute Startup Configuration Validation
 using (var scope = app.Services.CreateScope())
 {
-    var options = scope.ServiceProvider.GetRequiredService<IOptions<PayFastOptions>>().Value;
+    var pfOptions = scope.ServiceProvider.GetRequiredService<IOptions<PayFastOptions>>().Value;
+    var lkOptions = scope.ServiceProvider.GetRequiredService<IOptions<LiveKitOptions>>().Value;
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
-    var redactedSummary = options.GetRedactedSummary(app.Environment.IsDevelopment());
+    var pfSummary = pfOptions.GetRedactedSummary(app.Environment.IsDevelopment());
+    var lkSummary = lkOptions.GetRedactedSummary();
+
     logger.LogInformation("===============================================================================");
-    logger.LogInformation("Lamp of Wisdom™ — PayFast ASP.NET Core 8 Backend Integration Initialized.");
-    logger.LogInformation("Environment: {Environment} | Process URL: {ProcessUrl}", redactedSummary.Environment, redactedSummary.ProcessUrl);
-    logger.LogInformation("Merchant ID: {MerchantId} | Merchant Key: {MerchantKey} | Passphrase: {Passphrase}",
-        redactedSummary.MerchantIdRedacted, redactedSummary.MerchantKeyRedacted, redactedSummary.PassphraseRedacted);
+    logger.LogInformation("Lamp of Wisdom™ — ASP.NET Core 8 Authoritative Backend API Initialized.");
+    logger.LogInformation("PayFast Environment: {Environment} | Process URL: {ProcessUrl}", pfSummary.Environment, pfSummary.ProcessUrl);
+    logger.LogInformation("PayFast Merchant ID: {MerchantId} | Passphrase: {Passphrase}", pfSummary.MerchantIdRedacted, pfSummary.PassphraseRedacted);
+    logger.LogInformation("LiveKit SFU Mode: {Mode} | URL: {Url} | Key: {ApiKey}", lkSummary.IsCloud ? "Cloud" : "Local Docker", lkSummary.Url, lkSummary.ApiKeyRedacted);
     logger.LogInformation("Commercial Launch Gate Safeguard: ALL 5 SWITCHES STRICTLY BLOCKED.");
     logger.LogInformation("===============================================================================");
 }

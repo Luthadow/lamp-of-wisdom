@@ -49,6 +49,9 @@ services:
       - PayFast__MerchantKey=${PAYFAST_MERCHANT_KEY}
       - PayFast__Passphrase=${PAYFAST_PASSPHRASE}
       - PayFast__Environment=${PAYFAST_ENVIRONMENT:-sandbox}
+      - LiveKit__ApiKey=${LIVEKIT_API_KEY:-devkey}
+      - LiveKit__ApiSecret=${LIVEKIT_API_SECRET:-secret}
+      - LiveKit__Url=${LIVEKIT_URL:-ws://localhost:7880}
       - CommercialActivationSwitches__SubscriptionPaymentActivation=false
       - CommercialActivationSwitches__RecurringBillingActivation=false
       - CommercialActivationSwitches__AddOnPurchaseActivation=false
