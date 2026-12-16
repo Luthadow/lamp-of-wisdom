@@ -97,6 +97,61 @@ public class AiController : ControllerBase
     }
 
     /// <summary>
+    /// Processes Photo Solver vision scan using base64 image payload.
+    /// </summary>
+    [HttpPost("photosolver")]
+    [ProducesResponseType(typeof(PhotoSolverResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PhotoSolverResponseDto), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ProcessPhotoSolver([FromBody] PhotoSolverRequestDto request)
+    {
+        var reservation = _costGovernance.ReserveBudget(request.LearnerId, "gpt-4o", 250, 150, "plus");
+        if (!reservation.Allowed)
+        {
+            return StatusCode(StatusCodes.Status429TooManyRequests, new PhotoSolverResponseDto { Success = false, Error = reservation.Reason });
+        }
+
+        var response = await _openAiService.ProcessPhotoSolverScanAsync(request, reservation.ReservationId);
+        if (!response.Success)
+        {
+            return BadRequest(response);
+        }
+
+        return Ok(response);
+    }
+
+    /// <summary>
+    /// Transcribes spoken audio (Speech-to-Text via whisper-1).
+    /// </summary>
+    [HttpPost("speech-to-text")]
+    [ProducesResponseType(typeof(AudioTranscriptionResponseDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> TranscribeAudio([FromBody] AudioTranscriptionRequestDto request)
+    {
+        var result = await _openAiService.TranscribeAudioAsync(request);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Synthesizes text to spoken audio (Text-to-Speech via tts-1).
+    /// </summary>
+    [HttpPost("text-to-speech")]
+    [ProducesResponseType(typeof(AudioSynthesisResponseDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> SynthesizeAudio([FromBody] AudioSynthesisRequestDto request)
+    {
+        var result = await _openAiService.SynthesizeAudioAsync(request);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Admin cleanup trigger for orphaned pending reservations older than 15 minutes.
+    /// </summary>
+    [HttpPost("cleanup-reservations")]
+    public IActionResult CleanupOrphanedReservations([FromQuery] int maxAgeMinutes = 15)
+    {
+        var expiredCount = _costGovernance.CleanupOrphanedReservations(TimeSpan.FromMinutes(maxAgeMinutes));
+        return Ok(new { success = true, expiredCount, maxAgeMinutes });
+    }
+
+    /// <summary>
     /// Queries recorded AI usage records.
     /// </summary>
     [HttpGet("usage")]

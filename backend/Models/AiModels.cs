@@ -114,3 +114,55 @@ public class ReservationResultDto
     public string BudgetStatus { get; set; } = "NORMAL";
     public string Reason { get; set; } = string.Empty;
 }
+
+public class PhotoSolverRequestDto
+{
+    public string ImageDataBase64 { get; set; } = string.Empty;
+    public string SubjectContext { get; set; } = "Mathematics";
+    public string LearnerId { get; set; } = "learner_001";
+    public string? IdempotencyKey { get; set; }
+}
+
+public class PhotoSolverResponseDto
+{
+    public bool Success { get; set; }
+    public string ScanId { get; set; } = string.Empty;
+    public string LearnerId { get; set; } = string.Empty;
+    public string ExtractedText { get; set; } = string.Empty;
+    public List<string> SolutionSteps { get; set; } = new();
+    public double ConfidenceScore { get; set; }
+    public decimal CostIncurredZAR { get; set; }
+    public string? Error { get; set; }
+}
+
+public class AudioTranscriptionRequestDto
+{
+    public string AudioDataBase64 { get; set; } = string.Empty;
+    public string Language { get; set; } = "English";
+    public string LearnerId { get; set; } = "learner_001";
+}
+
+public class AudioTranscriptionResponseDto
+{
+    public bool Success { get; set; }
+    public string TranscribedText { get; set; } = string.Empty;
+    public decimal DurationSeconds { get; set; }
+    public decimal CostZAR { get; set; }
+    public string? Error { get; set; }
+}
+
+public class AudioSynthesisRequestDto
+{
+    public string Text { get; set; } = string.Empty;
+    public string Voice { get; set; } = "alloy"; // alloy, echo, fable, onyx, nova, shimmer
+    public string LearnerId { get; set; } = "learner_001";
+}
+
+public class AudioSynthesisResponseDto
+{
+    public bool Success { get; set; }
+    public string AudioDataBase64 { get; set; } = string.Empty;
+    public string Format { get; set; } = "mp3";
+    public decimal CostZAR { get; set; }
+    public string? Error { get; set; }
+}

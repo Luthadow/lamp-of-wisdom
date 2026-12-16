@@ -11,6 +11,8 @@ if (args.Contains("--test"))
     LiveKitIntegrationTests.RunAllTests();
     Console.WriteLine();
     AiIntegrationTests.RunAllTests();
+    Console.WriteLine();
+    AiHardeningTests.RunAllTests();
     return;
 }
 
