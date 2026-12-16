@@ -22,6 +22,12 @@ obj/
 *.userosscache
 *.sln.docstates
 
+# Database Files
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+
 # Environment & Credentials
 .env
 .env.local

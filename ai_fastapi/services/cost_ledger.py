@@ -2,6 +2,7 @@ import time
 import threading
 from typing import Dict, Any, List, Optional
 from pydantic import BaseModel, Field
+from db.database import db_manager
 
 class AIModelPricing(BaseModel):
     provider: str
@@ -32,6 +33,7 @@ class AIUsageRecord(BaseModel):
     timestamp: str
     success: bool
     is_retry: bool = False
+    execution_state: str = "SUCCEEDED"
 
 class AIBudgetPolicy(BaseModel):
     tier: str
@@ -50,11 +52,6 @@ class AICostLedger:
     def __init__(self, zar_per_usd: float = 18.00):
         self.lock = threading.Lock()
         self.zar_per_usd: float = zar_per_usd
-        self.ledger: List[AIUsageRecord] = []
-        self.pending_reservations: Dict[str, float] = {} # reservation_id -> estimated_cost_zar
-        self.learner_reservations: Dict[str, List[str]] = {} # learner_id -> list of reservation_ids
-        self.idempotency_cache: Dict[str, Dict[str, Any]] = {} # idempotency_key -> cached_response
-
         self.pricing_catalogue: Dict[str, AIModelPricing] = {}
         self.update_exchange_rate(zar_per_usd)
 
@@ -120,48 +117,19 @@ class AICostLedger:
         tier: str = "plus"
     ) -> Dict[str, Any]:
         """
-        ATOMIC UPFRONT BUDGET RESERVATION:
-        Prevents concurrency race conditions by pre-reserving estimated ZAR cost prior to issuing LLM API call.
+        ATOMIC TRANSACTIONAL BUDGET RESERVATION (PostgreSQL/SQLite Backed):
+        Coordinates reservations across independent processes & worker containers.
         """
-        with self.lock:
-            calc = self.calculate_cost(model_id, estimated_input_tokens, estimated_max_output_tokens)
-            estimated_cost = calc["cost_zar"]
+        calc = self.calculate_cost(model_id, estimated_input_tokens, estimated_max_output_tokens)
+        policy = AI_BUDGET_POLICIES.get(tier.lower(), AI_BUDGET_POLICIES["plus"])
 
-            # Calculate current spend + active reservations for learner
-            learner_settled_spend = sum(r.calculated_cost_zar for r in self.ledger if r.learner_id == learner_id and r.success)
-            active_res_ids = self.learner_reservations.get(learner_id, [])
-            learner_pending_spend = sum(self.pending_reservations.get(res_id, 0.0) for res_id in active_res_ids)
-
-            total_projected_spend = learner_settled_spend + learner_pending_spend + estimated_cost
-            policy = AI_BUDGET_POLICIES.get(tier.lower(), AI_BUDGET_POLICIES["plus"])
-
-            if total_projected_spend > policy.hard_limit_100:
-                return {
-                    "allowed": False,
-                    "reservation_id": None,
-                    "budget_status": "EXCEEDED_100",
-                    "reason": f"AI Budget Cap Exceeded (100% hard limit reached: R{learner_settled_spend:.2f} settled + R{learner_pending_spend:.2f} reserved + R{estimated_cost:.4f} requested > R{policy.hard_limit_100:.2f} cap)."
-                }
-
-            reservation_id = f"res_{int(time.time() * 1000)}_{len(self.pending_reservations) + 1}"
-            self.pending_reservations[reservation_id] = estimated_cost
-            if learner_id not in self.learner_reservations:
-                self.learner_reservations[learner_id] = []
-            self.learner_reservations[learner_id].append(reservation_id)
-
-            budget_status = "NORMAL"
-            if total_projected_spend >= policy.warning_threshold_85:
-                budget_status = "WARNING_85"
-            elif total_projected_spend >= policy.warning_threshold_70:
-                budget_status = "WARNING_70"
-
-            return {
-                "allowed": True,
-                "reservation_id": reservation_id,
-                "estimated_cost_zar": estimated_cost,
-                "budget_status": budget_status,
-                "reason": "Budget reserved successfully."
-            }
+        return db_manager.atomic_reserve_budget(
+            learner_id=learner_id,
+            model_id=model_id,
+            estimated_cost_zar=calc["cost_zar"],
+            tier_cap=policy.hard_limit_100,
+            tier=tier
+        )
 
     def reconcile_reservation(
         self,
@@ -175,74 +143,83 @@ class AICostLedger:
         output_tokens: int,
         success: bool = True,
         is_retry: bool = False,
-        tier: str = "plus"
+        tier: str = "plus",
+        execution_state: str = "SUCCEEDED"
     ) -> Dict[str, Any]:
         """
-        POST-RESPONSE RECONCILIATION:
-        Replaces pending reservation with actual recorded token expenditure.
+        ATOMIC TRANSACTIONAL RECONCILIATION (PostgreSQL/SQLite Backed):
+        Replaces pending reservation with actual recorded token usage record.
         """
-        with self.lock:
-            # Clear pending reservation if present
-            if reservation_id and reservation_id in self.pending_reservations:
-                del self.pending_reservations[reservation_id]
-                if learner_id in self.learner_reservations:
-                    if reservation_id in self.learner_reservations[learner_id]:
-                        self.learner_reservations[learner_id].remove(reservation_id)
+        calc = self.calculate_cost(model_id, input_tokens, output_tokens)
 
-            calc = self.calculate_cost(model_id, input_tokens, output_tokens)
-            record = AIUsageRecord(
-                request_id=request_id,
-                idempotency_key=idempotency_key,
-                service_name=service_name,
-                learner_id=learner_id,
-                provider=calc["provider"],
-                model_id=model_id,
-                input_tokens=input_tokens,
-                output_tokens=output_tokens,
-                calculated_cost_zar=calc["cost_zar"],
-                currency="ZAR",
-                pricing_source=calc["pricing_source"],
-                timestamp=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                success=success,
-                is_retry=is_retry
-            )
+        db_res = db_manager.atomic_reconcile_reservation(
+            reservation_id=reservation_id,
+            request_id=request_id,
+            idempotency_key=idempotency_key,
+            service_name=service_name,
+            learner_id=learner_id,
+            provider=calc["provider"],
+            model_id=model_id,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            calculated_cost_zar=calc["cost_zar"],
+            pricing_source=calc["pricing_source"],
+            success=success,
+            execution_state=execution_state
+        )
 
-            self.ledger.append(record)
+        policy = AI_BUDGET_POLICIES.get(tier.lower(), AI_BUDGET_POLICIES["plus"])
+        learner_spend = db_res["total_spend_zar"]
 
-            # Recalculate settled spend
-            learner_spend = sum(r.calculated_cost_zar for r in self.ledger if r.learner_id == learner_id and r.success)
-            policy = AI_BUDGET_POLICIES.get(tier.lower(), AI_BUDGET_POLICIES["plus"])
+        budget_status = "NORMAL"
+        if learner_spend >= policy.hard_limit_100:
+            budget_status = "EXCEEDED_100"
+        elif learner_spend >= policy.warning_threshold_85:
+            budget_status = "WARNING_85"
+        elif learner_spend >= policy.warning_threshold_70:
+            budget_status = "WARNING_70"
 
-            budget_status = "NORMAL"
-            if learner_spend >= policy.hard_limit_100:
-                budget_status = "EXCEEDED_100"
-            elif learner_spend >= policy.warning_threshold_85:
-                budget_status = "WARNING_85"
-            elif learner_spend >= policy.warning_threshold_70:
-                budget_status = "WARNING_70"
+        record_dict = {
+            "request_id": request_id,
+            "idempotency_key": idempotency_key,
+            "service_name": service_name,
+            "learner_id": learner_id,
+            "provider": calc["provider"],
+            "model_id": model_id,
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
+            "calculated_cost_zar": calc["cost_zar"],
+            "currency": "ZAR",
+            "pricing_source": calc["pricing_source"],
+            "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "success": success,
+            "execution_state": execution_state
+        }
 
-            return {
-                "record": record.model_dump(),
-                "learner_total_spend_zar": round(learner_spend, 4),
-                "budget_status": budget_status,
-                "is_blocked": budget_status == "EXCEEDED_100"
-            }
+        return {
+            "record": record_dict,
+            "learner_total_spend_zar": round(learner_spend, 4),
+            "budget_status": budget_status,
+            "is_blocked": budget_status == "EXCEEDED_100"
+        }
 
     def check_idempotency(self, idempotency_key: Optional[str]) -> Optional[Dict[str, Any]]:
         """
-        CLIENT IDEMPOTENCY CHECK:
-        Returns cached response if same idempotency key was submitted previously.
+        DURABLE IDEMPOTENCY CHECK (PostgreSQL/SQLite Backed):
+        Checks persistent database cache across processes & restarts.
         """
         if not idempotency_key:
             return None
-        with self.lock:
-            return self.idempotency_cache.get(idempotency_key)
+        return db_manager.get_idempotent_record(idempotency_key)
 
-    def cache_idempotent_response(self, idempotency_key: Optional[str], response: Dict[str, Any]) -> None:
+    def cache_idempotent_response(self, idempotency_key: Optional[str], learner_id: str, response: Dict[str, Any]) -> None:
         if not idempotency_key:
             return
-        with self.lock:
-            self.idempotency_cache[idempotency_key] = response
+        payload_hash = f"hash_{hash(idempotency_key)}"
+        db_manager.save_idempotent_record(idempotency_key, learner_id, payload_hash, response)
+
+    def record_reconciliation_exception(self, request_id: str, learner_id: str, model_id: str, error_message: str) -> str:
+        return db_manager.record_reconciliation_exception(request_id, learner_id, model_id, error_message)
 
     def record_usage(
         self,
@@ -270,11 +247,15 @@ class AICostLedger:
         )
 
     def get_learner_total_cost(self, learner_id: str) -> float:
-        with self.lock:
-            return sum(r.calculated_cost_zar for r in self.ledger if r.learner_id == learner_id and r.success)
+        conn = db_manager.get_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute("SELECT COALESCE(SUM(calculated_cost_zar), 0.0) FROM ai_usage_records WHERE learner_id = ? AND success = 1", (learner_id,))
+            return cursor.fetchone()[0]
+        finally:
+            conn.close()
 
     def get_ledger_records(self) -> List[Dict[str, Any]]:
-        with self.lock:
-            return [r.model_dump() for r in self.ledger]
+        return db_manager.get_all_usage_records()
 
 cost_ledger = AICostLedger()

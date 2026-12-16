@@ -64,7 +64,7 @@ async def generate_completion(req: CompletionRequest):
         )
 
     # Cache response for idempotency
-    cost_ledger.cache_idempotent_response(req.idempotency_key, res)
+    cost_ledger.cache_idempotent_response(req.idempotency_key, req.learner_id, res)
     return res
 
 @router.get("/usage")
