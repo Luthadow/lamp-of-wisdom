@@ -13,6 +13,7 @@ class CompletionRequest(BaseModel):
     service_name: str = Field(default="AI_TUTOR", example="AI_TUTOR")
     max_tokens: int = Field(default=100, ge=10, le=1000)
     model: Optional[str] = Field(default=None, example="gpt-4o-mini")
+    idempotency_key: Optional[str] = Field(default=None, example="idemp_req_99812")
 
 @router.get("/config")
 def get_ai_config():
@@ -21,21 +22,39 @@ def get_ai_config():
 
 @router.post("/completion")
 async def generate_completion(req: CompletionRequest):
-    """Executes controlled OpenAI completion with ZAR cost ledger tracking and budget safeguards."""
-    # Check if learner has exceeded budget limit (100%)
-    learner_spend = cost_ledger.get_learner_total_cost(req.learner_id)
-    if learner_spend >= 25.00:  # Hard budget limit for Plus tier
+    """Executes controlled OpenAI completion with ZAR cost ledger tracking, idempotency, and budget safeguards."""
+    # 1. Client Idempotency Cache Check
+    cached = cost_ledger.check_idempotency(req.idempotency_key)
+    if cached:
+        response_copy = dict(cached)
+        response_copy["is_duplicate"] = True
+        return response_copy
+
+    # 2. Atomic Upfront Budget Reservation
+    target_model = req.model or settings.openai_model_default
+    reservation = cost_ledger.reserve_budget(
+        learner_id=req.learner_id,
+        model_id=target_model,
+        estimated_input_tokens=len(req.prompt.split()) * 2,
+        estimated_max_output_tokens=req.max_tokens,
+        tier="plus"
+    )
+
+    if not reservation["allowed"]:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="AI Budget Cap Exceeded (100% hard limit reached). Request blocked by AI Cost Governance policy."
+            detail=reservation["reason"]
         )
 
+    # 3. LLM API Execution & Post-Response Reconciliation
     res = await openai_service.generate_controlled_completion(
         prompt=req.prompt,
         learner_id=req.learner_id,
         service_name=req.service_name,
         max_tokens=req.max_tokens,
-        model=req.model
+        model=req.model,
+        reservation_id=reservation["reservation_id"],
+        idempotency_key=req.idempotency_key
     )
 
     if not res.get("success"):
@@ -44,6 +63,8 @@ async def generate_completion(req: CompletionRequest):
             detail=res.get("message")
         )
 
+    # Cache response for idempotency
+    cost_ledger.cache_idempotent_response(req.idempotency_key, res)
     return res
 
 @router.get("/usage")

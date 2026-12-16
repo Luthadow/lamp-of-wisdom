@@ -93,5 +93,50 @@ class TestOpenAIIntegration(unittest.TestCase):
             print(f"\n[SKIP] Real OpenAI API Call Skipped (API Key error or zero credit balance): {res.get('message')}")
             self.assertIn(res.get("error_type"), ["AuthenticationError", "RateLimitError", "OpenAIError"])
 
+    def test_07_budget_reservation_and_reconciliation(self):
+        """Test 7: Atomic upfront budget reservation and post-response reconciliation."""
+        ledger = AICostLedger()
+        res = ledger.reserve_budget("learner_res_01", "gpt-4o", estimated_input_tokens=1000, estimated_max_output_tokens=500, tier="plus")
+        self.assertTrue(res["allowed"])
+        self.assertIsNotNone(res["reservation_id"])
+
+        reconciled = ledger.reconcile_reservation(
+            reservation_id=res["reservation_id"],
+            request_id="req_rec_01",
+            idempotency_key="idemp_key_01",
+            service_name="AI_TUTOR",
+            learner_id="learner_res_01",
+            model_id="gpt-4o",
+            input_tokens=800,
+            output_tokens=400,
+            success=True,
+            tier="plus"
+        )
+        self.assertEqual(reconciled["record"]["input_tokens"], 800)
+        self.assertEqual(reconciled["record"]["output_tokens"], 400)
+        self.assertEqual(len(ledger.pending_reservations), 0)
+
+    def test_08_idempotency_cache(self):
+        """Test 8: Client idempotency key caching and duplicate detection."""
+        ledger = AICostLedger()
+        key = "idemp_unique_99182"
+        self.assertIsNone(ledger.check_idempotency(key))
+
+        mock_resp = {"success": True, "generated_text": "Cached answer", "cost_zar": 0.0005}
+        ledger.cache_idempotent_response(key, mock_resp)
+
+        cached = ledger.check_idempotency(key)
+        self.assertIsNotNone(cached)
+        self.assertEqual(cached["generated_text"], "Cached answer")
+
+    def test_09_dynamic_exchange_rate(self):
+        """Test 9: Dynamic FX exchange rate update and ZAR cost recalculation."""
+        ledger = AICostLedger(zar_per_usd=18.00)
+        cost18 = ledger.calculate_cost("gpt-4o-mini", 1000, 500)["cost_zar"]
+
+        ledger.update_exchange_rate(20.00)
+        cost20 = ledger.calculate_cost("gpt-4o-mini", 1000, 500)["cost_zar"]
+        self.assertGreater(cost20, cost18)
+
 if __name__ == "__main__":
     unittest.main()

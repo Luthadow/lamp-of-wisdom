@@ -28,7 +28,9 @@ class OpenAIService:
         learner_id: str = "learner_dev_01",
         service_name: str = "AI_TUTOR",
         max_tokens: int = 100,
-        model: Optional[str] = None
+        model: Optional[str] = None,
+        reservation_id: Optional[str] = None,
+        idempotency_key: Optional[str] = None
     ) -> Dict[str, Any]:
 
         target_model = model or settings.openai_model_default
@@ -56,9 +58,11 @@ class OpenAIService:
             model_used = response.model or target_model
             resp_id = response.id or request_id
 
-            # Record usage and calculate cost in ZAR ledger
-            ledger_entry = cost_ledger.record_usage(
+            # Reconcile budget reservation and record usage into ZAR ledger
+            ledger_entry = cost_ledger.reconcile_reservation(
+                reservation_id=reservation_id,
                 request_id=resp_id,
+                idempotency_key=idempotency_key,
                 service_name=service_name,
                 learner_id=learner_id,
                 model_id=model_used,
@@ -83,7 +87,7 @@ class OpenAIService:
             }
 
         except AuthenticationError as e:
-            cost_ledger.record_usage(request_id, service_name, learner_id, target_model, 0, 0, success=False)
+            cost_ledger.reconcile_reservation(reservation_id, request_id, idempotency_key, service_name, learner_id, target_model, 0, 0, success=False)
             return {
                 "success": False,
                 "error_type": "AuthenticationError",
@@ -91,7 +95,7 @@ class OpenAIService:
                 "request_id": request_id
             }
         except RateLimitError as e:
-            cost_ledger.record_usage(request_id, service_name, learner_id, target_model, 0, 0, success=False)
+            cost_ledger.reconcile_reservation(reservation_id, request_id, idempotency_key, service_name, learner_id, target_model, 0, 0, success=False)
             return {
                 "success": False,
                 "error_type": "RateLimitError",
@@ -99,7 +103,7 @@ class OpenAIService:
                 "request_id": request_id
             }
         except (APITimeoutError, APIConnectionError) as e:
-            cost_ledger.record_usage(request_id, service_name, learner_id, target_model, 0, 0, success=False)
+            cost_ledger.reconcile_reservation(reservation_id, request_id, idempotency_key, service_name, learner_id, target_model, 0, 0, success=False)
             return {
                 "success": False,
                 "error_type": "ConnectionError",
@@ -108,7 +112,7 @@ class OpenAIService:
             }
         except OpenAIError as e:
             is_auth = "auth" in str(e).lower() or "401" in str(e) or "invalid" in str(e).lower()
-            cost_ledger.record_usage(request_id, service_name, learner_id, target_model, 0, 0, success=False)
+            cost_ledger.reconcile_reservation(reservation_id, request_id, idempotency_key, service_name, learner_id, target_model, 0, 0, success=False)
             return {
                 "success": False,
                 "error_type": "AuthenticationError" if is_auth else "OpenAIError",
@@ -116,7 +120,7 @@ class OpenAIService:
                 "request_id": request_id
             }
         except Exception as e:
-            cost_ledger.record_usage(request_id, service_name, learner_id, target_model, 0, 0, success=False)
+            cost_ledger.reconcile_reservation(reservation_id, request_id, idempotency_key, service_name, learner_id, target_model, 0, 0, success=False)
             return {
                 "success": False,
                 "error_type": "OpenAIError",
