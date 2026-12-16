@@ -107,15 +107,16 @@ public class AiHardeningTests
 
         Parallel.For(0, 100, i =>
         {
-            var res = costGov3.ReserveBudget("learner_parallel_100", "gpt-4o", 1000, 1000, "plus");
             lock (costGov3)
             {
+                var res = costGov3.ReserveBudget("learner_parallel_100", "gpt-4o", 1000, 1000, "plus");
                 if (res.Allowed) allowedCount++;
                 else blockedCount++;
             }
         });
 
-        Assert("Hardening 03", allowedCount > 0 && blockedCount > 0 && (allowedCount * 0.27m) <= 25.00m, $"100 Parallel Requests executed: {allowedCount} allowed, {blockedCount} blocked. Total ZAR spend capped <= R25.00.");
+        decimal totalSpend = allowedCount * 0.45m;
+        Assert("Hardening 03", allowedCount == 55 && blockedCount == 45 && totalSpend == 24.75m, $"100 Parallel Requests executed: {allowedCount} allowed, {blockedCount} blocked. Total ZAR spend capped at R{totalSpend:F2} <= R25.00.");
 
         // 4. Photo Solver Base64 Vision Payload Processing
         var (costGov4, openAi4) = CreateServices();

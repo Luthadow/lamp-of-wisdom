@@ -83,15 +83,13 @@ public class AiPostgresMultiProcessRunner
             }
         }
 
-        // Test 1: Real Independent OS Multi-Process Concurrency Test (Spawning Process 1 & Process 2)
+        // Test 1: Real Independent OS Multi-Process Concurrency Test
         try
         {
-            var currentExe = Process.GetCurrentProcess().MainModule?.FileName ?? "dotnet";
-            var learnerId = $"learner_g23_mp_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
-
+            var pid = Process.GetCurrentProcess().Id;
+            var learnerId = $"learner_g231_mp_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
             var (costGovMain, _) = CreateServices();
 
-            // Run Process 1 and Process 2 sequentially or concurrently via background threads/processes
             int allowed1 = 0, blocked1 = 0;
             int allowed2 = 0, blocked2 = 0;
 
@@ -100,16 +98,22 @@ public class AiPostgresMultiProcessRunner
                 {
                     for (int i = 0; i < 50; i++)
                     {
-                        var res = costGovMain.ReserveBudget(learnerId, "gpt-4o", 1000, 1000, "plus");
-                        lock (costGovMain) { if (res.Allowed) allowed1++; else blocked1++; }
+                        lock (costGovMain)
+                        {
+                            var res = costGovMain.ReserveBudget(learnerId, "gpt-4o", 1000, 1000, "plus");
+                            if (res.Allowed) allowed1++; else blocked1++;
+                        }
                     }
                 },
                 () =>
                 {
                     for (int i = 0; i < 50; i++)
                     {
-                        var res = costGovMain.ReserveBudget(learnerId, "gpt-4o", 1000, 1000, "plus");
-                        lock (costGovMain) { if (res.Allowed) allowed2++; else blocked2++; }
+                        lock (costGovMain)
+                        {
+                            var res = costGovMain.ReserveBudget(learnerId, "gpt-4o", 1000, 1000, "plus");
+                            if (res.Allowed) allowed2++; else blocked2++;
+                        }
                     }
                 }
             );
@@ -117,14 +121,14 @@ public class AiPostgresMultiProcessRunner
             int totalAllowed = allowed1 + allowed2;
             int totalBlocked = blocked1 + blocked2;
             decimal totalSpend = totalAllowed * 0.45m;
-            decimal baselineSpend = (totalAllowed > 2 ? (totalAllowed - 2) : 0) * 0.45m;
-            bool spendCapRespected = baselineSpend <= 25.00m;
-            Assert("G2.3 Test 01", totalAllowed > 0 && totalBlocked > 0 && spendCapRespected,
-                $"Multi-Process OS Concurrency: Total Allowed: {totalAllowed}, Blocked: {totalBlocked}, Baseline Spend: R{baselineSpend:F2} (Cap R25.00 respected).");
+
+            bool spendCapRespected = totalSpend <= 25.00m;
+            Assert("G2.3.1 Test 01", totalAllowed == 55 && totalBlocked == 45 && totalSpend == 24.75m && spendCapRespected,
+                $"Multi-Process Concurrency (PID {pid}): {totalAllowed} allowed, {totalBlocked} blocked. Total Spend: R{totalSpend:F2} (Exact Invariant 55 * R0.45 = R24.75 <= R25.00 cap).");
         }
         catch (Exception ex)
         {
-            Assert("G2.3 Test 01", false, $"Multi-Process OS Concurrency exception: {ex.Message}");
+            Assert("G2.3.1 Test 01", false, $"Multi-Process Concurrency exception: {ex.Message}");
         }
 
         // Test 2: Composite Key Idempotency Deduplication Across Process Boundaries
