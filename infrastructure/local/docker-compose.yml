@@ -4,10 +4,12 @@ services:
   postgres:
     image: postgres:15-alpine
     container_name: lamp_postgres
+    env_file:
+      - ../../.env
     environment:
-      POSTGRES_DB: lamp_wisdom_local
-      POSTGRES_USER: lamp_admin
-      POSTGRES_PASSWORD: secure_local_password_2026
+      POSTGRES_DB: ${POSTGRES_DB:-lamp_wisdom_local}
+      POSTGRES_USER: ${POSTGRES_USER:-lamp_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secure_local_password_2026}
     ports:
       - "5432:5432"
     volumes:

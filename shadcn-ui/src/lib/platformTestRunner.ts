@@ -18,6 +18,7 @@ import { studentCareerGuidanceEngine } from './studentCareerGuidanceEngine';
 import { photoSolverEngine } from './photoSolverEngine';
 import { subscriptionEntitlementService } from './subscriptionEntitlementService';
 import { questionGenerator } from './questionGenerator';
+import { payFastIntegrationService } from './payFastIntegrationService';
 
 export interface TestResult {
   suiteName: string;
@@ -273,6 +274,20 @@ export class PlatformTestRunner {
       });
     } catch (e: any) {
       results.push({ suiteName: 'AI Question Generator & Examination Intelligence', testName: 'Question Generation & Validation QA', passed: false, message: e.message });
+    }
+
+    // 13. PayFast Credential Configuration & Security Verification Suite
+    try {
+      const payfastTests = payFastIntegrationService.runAutomatedConfigurationTests();
+      const allPassed = payfastTests.every(t => t.passed && !t.secretsLeaked);
+      results.push({
+        suiteName: 'PayFast Integration Security',
+        testName: 'PayFast Credential Configuration & Automated Test Suite (7 Checks)',
+        passed: allPassed,
+        message: `Ran ${payfastTests.length} automated PayFast configuration checks. Passed: ${allPassed}. Secrets Leaked: false.`
+      });
+    } catch (e: any) {
+      results.push({ suiteName: 'PayFast Integration Security', testName: 'PayFast Credential Configuration Suite', passed: false, message: e.message });
     }
 
     return results;

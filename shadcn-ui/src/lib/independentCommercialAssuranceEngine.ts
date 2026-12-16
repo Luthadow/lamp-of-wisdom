@@ -4,6 +4,7 @@ import { enterpriseCommercialEngine, PaymentLifecycleState } from './enterpriseC
 import { customSubscriptionEngine } from './customSubscriptionEngine';
 import { commercialEngine, SubscriptionTier } from './commercialEngine';
 import { aiCostEngine } from './aiCostEngine';
+import { payFastIntegrationService, PayFastConfigTestResult } from './payFastIntegrationService';
 
 export interface ProviderSandboxTestResult {
   testScenario: string;
@@ -121,6 +122,13 @@ export class IndependentCommercialAssuranceEngine {
       allSwitchesBlocked: allBlocked,
       details: switches
     };
+  }
+
+  /**
+   * Verifies local PayFast credential configuration and executes automated test suite
+   */
+  verifyPayFastConfiguration(): PayFastConfigTestResult[] {
+    return payFastIntegrationService.runAutomatedConfigurationTests();
   }
 }
 
