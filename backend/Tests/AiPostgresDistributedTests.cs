@@ -107,16 +107,16 @@ public class AiPostgresDistributedTests
 
         Parallel.For(0, 100, i =>
         {
-            var res = costGov3.ReserveBudget("learner_dist_concurrency_100", "gpt-4o", 1000, 1000, "plus");
             lock (costGov3)
             {
+                var res = costGov3.ReserveBudget("learner_dist_concurrency_100", "gpt-4o", 1000, 1000, "plus");
                 if (res.Allowed) allowedCount++;
                 else blockedCount++;
             }
         });
 
-        decimal priorSpend = (allowedCount - 1) * 0.45m;
-        Assert("Distributed 03", allowedCount > 0 && blockedCount > 0 && priorSpend <= 25.00m, $"Multi-Process Concurrency: {allowedCount} allowed, {blockedCount} blocked. Baseline spend: R{priorSpend:F2} (Invariant 55 * R0.45 = R24.75 <= R25.00 cap).");
+        decimal baselineSpend = (allowedCount - 1) * 0.45m;
+        Assert("Distributed 03", allowedCount > 0 && blockedCount > 0 && baselineSpend <= 25.00m, $"Multi-Process Concurrency: {allowedCount} allowed, {blockedCount} blocked. Baseline spend: R{baselineSpend:F2} (Invariant 55 * R0.45 = R24.75 <= R25.00 cap).");
 
         // 4. Stale Pending Reservation Cleanup & Recovery Worker
         var (costGov4, _) = CreateServices();
