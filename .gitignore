@@ -8,6 +8,13 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# .NET Build Outputs
+bin/
+obj/
+*.user
+*.userosscache
+*.sln.docstates
+
 # Environment & Credentials
 .env
 .env.local
