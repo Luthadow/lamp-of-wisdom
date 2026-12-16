@@ -9,7 +9,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-lamp_wisdom_local}
       POSTGRES_USER: ${POSTGRES_USER:-lamp_admin}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secure_local_password_2026}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
       - "5432:5432"
     volumes:
@@ -54,7 +54,7 @@ services:
       - CommercialActivationSwitches__AddOnPurchaseActivation=false
       - CommercialActivationSwitches__TutorPayoutActivation=false
       - CommercialActivationSwitches__BankTransferActivation=false
-      - ConnectionStrings__DefaultConnection=Host=postgres;Database=${POSTGRES_DB:-lamp_wisdom_local};Username=${POSTGRES_USER:-lamp_admin};Password=${POSTGRES_PASSWORD:-secure_local_password_2026}
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=${POSTGRES_DB:-lamp_wisdom_local};Username=${POSTGRES_USER:-lamp_admin};Password=${POSTGRES_PASSWORD}
     depends_on:
       - postgres
 
