@@ -4,6 +4,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  role?: string;
   grade?: string;
   school?: string;
   subjects?: string[];
@@ -18,6 +19,7 @@ export interface RegisterInput {
   grade: string;
   school?: string;
   subjects?: string[];
+  role?: string;
 }
 
 interface StoredAccount extends User {
@@ -40,6 +42,7 @@ const DEMO_ACCOUNT: StoredAccount = {
   name: 'Demo Student',
   email: 'demo@lampofwisdom.com',
   password: 'demo123',
+  role: 'learner',
   grade: 'Grade 11',
   school: 'Lamp Of Wisdom Demo School',
   subjects: ['Mathematics', 'Physical Sciences'],
@@ -47,19 +50,36 @@ const DEMO_ACCOUNT: StoredAccount = {
   createdAt: '2024-01-01T00:00:00.000Z',
 };
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const SUPER_ADMIN_ACCOUNT: StoredAccount = {
+  id: 'owner-admin',
+  name: 'Lamp Of Wisdom Owner (Super Admin)',
+  email: 'owner@lampofwisdom.com',
+  password: 'admin123',
+  role: 'owner',
+  grade: 'Executive Command',
+  school: 'Lamp Of Wisdom Command Centre',
+  subjects: ['Platform Administration', 'Governance'],
+  avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=owner',
+  createdAt: '2024-01-01T00:00:00.000Z',
+};
 
-/** Read the persisted account list, always including the built-in demo account. */
+const INITIAL_ACCOUNTS = [DEMO_ACCOUNT, SUPER_ADMIN_ACCOUNT];
+
+/** Read the persisted account list, always including built-in accounts. */
 function readAccounts(): StoredAccount[] {
   try {
     const raw = localStorage.getItem(ACCOUNTS_KEY);
     const parsed = raw ? (JSON.parse(raw) as StoredAccount[]) : [];
-    if (!Array.isArray(parsed)) return [DEMO_ACCOUNT];
-    return parsed.some((account) => account.email === DEMO_ACCOUNT.email)
-      ? parsed
-      : [DEMO_ACCOUNT, ...parsed];
+    if (!Array.isArray(parsed)) return INITIAL_ACCOUNTS;
+    const merged = [...parsed];
+    for (const initAcc of INITIAL_ACCOUNTS) {
+      if (!merged.some((acc) => acc.email.toLowerCase() === initAcc.email.toLowerCase())) {
+        merged.unshift(initAcc);
+      }
+    }
+    return merged;
   } catch {
-    return [DEMO_ACCOUNT];
+    return INITIAL_ACCOUNTS;
   }
 }
 
@@ -147,6 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         name: userData.name.trim(),
         email: normalizedEmail,
         password: userData.password,
+        role: userData.role ?? 'learner',
         grade: userData.grade,
         school: userData.school,
         subjects: userData.subjects ?? [],
@@ -155,7 +176,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
 
       writeAccounts([...accounts, account]);
-      // Registering signs the new learner straight in, so the dashboard is reachable immediately.
       persistSession(toSessionUser(account));
     } finally {
       setLoading(false);

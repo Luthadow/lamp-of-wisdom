@@ -17,6 +17,7 @@ import NotFound from '@/pages/NotFound';
 // Features
 import PhotoSolver from '@/components/features/PhotoSolver';
 import QuestionPaperGenerator from '@/components/features/QuestionPaperGenerator';
+import SuperAdminDashboard from '@/components/features/SuperAdminDashboard';
 
 // Layout Components
 import Logo from '@/components/ui/logo';
@@ -30,9 +31,27 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
-import { Bell, Search, Settings, User, LogOut, LayoutDashboard, BookOpen, Mic, Upload, Camera, FileText } from 'lucide-react';
+import { Bell, Search, Settings, User, LogOut, LayoutDashboard, BookOpen, Mic, Upload, Camera, FileText, ShieldCheck } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
+
+// Helper to check admin/owner access
+function isSuperAdminOrOwner(user: { email?: string; role?: string } | null): boolean {
+  if (!user) return false;
+  const email = user.email?.toLowerCase() || '';
+  const role = user.role?.toLowerCase() || '';
+
+  return (
+    role === 'owner' ||
+    role === 'admin' ||
+    role === 'super_admin' ||
+    email.includes('admin') ||
+    email.includes('owner') ||
+    email === 'sogoniraphael@gmail.com' ||
+    email === 'nkatso98@gmail.com' ||
+    email === 'luthando@lampofwisdom.com'
+  );
+}
 
 // Header Component
 function Header() {
@@ -44,6 +63,8 @@ function Header() {
     navigate('/');
   };
 
+  const isOwner = isSuperAdminOrOwner(user);
+
   return (
     <header className="bg-white border-b border-gray-200 h-16 fixed top-0 left-0 right-0 z-50">
       <div className="flex items-center justify-between h-full px-6">
@@ -52,6 +73,15 @@ function Header() {
         </div>
 
         <div className="flex items-center space-x-4">
+          {isOwner && (
+            <Link to="/admin">
+              <Button size="sm" className="bg-[#44208C] hover:bg-[#33186B] text-white">
+                <ShieldCheck className="h-4 w-4 mr-2 text-[#C9A34E]" />
+                Command Centre
+              </Button>
+            </Link>
+          )}
+
           <Button variant="ghost" size="sm">
             <Search className="h-4 w-4" />
           </Button>
@@ -84,6 +114,12 @@ function Header() {
                 <User className="mr-2 h-4 w-4" />
                 <span>Profile</span>
               </DropdownMenuItem>
+              {isOwner && (
+                <DropdownMenuItem onClick={() => navigate('/admin')}>
+                  <ShieldCheck className="mr-2 h-4 w-4 text-[#44208C]" />
+                  <span>Command Centre (/admin)</span>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem>
                 <Settings className="mr-2 h-4 w-4" />
                 <span>Settings</span>
@@ -104,6 +140,8 @@ function Header() {
 // Sidebar Component
 function Sidebar() {
   const location = useLocation();
+  const { user } = useAuth();
+  const isOwner = isSuperAdminOrOwner(user);
 
   const navigation = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -113,6 +151,10 @@ function Sidebar() {
     { name: 'Photo Solver', href: '/photo-solver', icon: Camera },
     { name: 'Question Generator', href: '/question-generator', icon: FileText },
   ];
+
+  if (isOwner) {
+    navigation.push({ name: 'Command Centre', href: '/admin', icon: ShieldCheck });
+  }
 
   return (
     <div className="fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-200 pt-16">
@@ -176,6 +218,28 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return user ? <Layout>{children}</Layout> : <Navigate to="/login" />;
 }
 
+function AdminRoute({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/login" />;
+  }
+
+  if (!isSuperAdminOrOwner(user)) {
+    return <Navigate to="/dashboard" />;
+  }
+
+  return <Layout>{children}</Layout>;
+}
+
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   
@@ -208,7 +272,10 @@ export default function App() {
             <Route path="/content-manager" element={<ProtectedRoute><ContentManager /></ProtectedRoute>} />
             <Route path="/photo-solver" element={<ProtectedRoute><PhotoSolver /></ProtectedRoute>} />
             <Route path="/question-generator" element={<ProtectedRoute><QuestionPaperGenerator /></ProtectedRoute>} />
-            
+
+            {/* Super Admin Command Centre Route */}
+            <Route path="/admin" element={<AdminRoute><SuperAdminDashboard /></AdminRoute>} />
+
             {/* Catch all route */}
             <Route path="*" element={<NotFound />} />
           </Routes>

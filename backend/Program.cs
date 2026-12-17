@@ -37,6 +37,24 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
+// Configure CORS Policy for official custom domains and web workspaces
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowStagingFrontend", policy =>
+    {
+        policy.WithOrigins(
+            "https://www.lampofwisdom.com",
+            "https://lampofwisdom.com",
+            "http://localhost:5173",
+            "http://localhost:8080"
+        )
+        .SetIsOriginAllowedToAllowWildcardSubdomains()
+        .AllowAnyHeader()
+        .AllowAnyMethod()
+        .AllowCredentials();
+    });
+});
+
 // Register PayFast Services with Strongly Typed Configuration & Startup Validation
 builder.Services.AddPayFastServices(builder.Configuration, builder.Environment.IsDevelopment());
 
@@ -76,6 +94,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseCors("AllowStagingFrontend");
 app.UseAuthorization();
 app.MapControllers();
 
