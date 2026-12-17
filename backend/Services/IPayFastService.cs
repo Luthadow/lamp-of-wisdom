@@ -12,4 +12,6 @@ public interface IPayFastService
     CommercialGateCheckResult ValidateCommercialGate(string switchKey);
     IEnumerable<PaymentTransactionRecord> GetTransactionRecords();
     PaymentTransactionRecord? GetTransactionById(string transactionId);
+    IEnumerable<AddOnCatalogueItemDto> GetAddOnCatalogue();
+    CartCalculationResultDto CalculateCart(CartCalculationRequestDto request);
 }

@@ -77,3 +77,47 @@ public class CommercialGateCheckResult
     public string Reason { get; set; } = string.Empty;
     public bool AllSwitchesBlocked { get; set; }
 }
+
+public class AddOnCatalogueItemDto
+{
+    public string ServiceKey { get; set; } = string.Empty;
+    public string ServiceName { get; set; } = string.Empty;
+    public decimal UnitPriceZAR { get; set; }
+    public string UnitLabel { get; set; } = string.Empty;
+    public string Category { get; set; } = string.Empty;
+    public bool RestrictedOnEssential { get; set; }
+}
+
+public class CartItemDto
+{
+    public string ServiceKey { get; set; } = string.Empty;
+    public string ServiceName { get; set; } = string.Empty;
+    public int Quantity { get; set; }
+    public decimal UnitPriceZAR { get; set; }
+    public decimal LineTotalZAR { get; set; }
+}
+
+public class CartCalculationRequestDto
+{
+    public string PlanId { get; set; } = "plus"; // essential, plus, premium, custom_premium
+    public string LearnerId { get; set; } = "learner_001";
+    public List<CartItemDto> AddOns { get; set; } = new();
+    public bool IsAnnualBilling { get; set; } = false;
+}
+
+public class CartCalculationResultDto
+{
+    public string PlanId { get; set; } = "plus";
+    public string PlanName { get; set; } = "Lamp Plus";
+    public decimal BasePlanPriceZAR { get; set; }
+    public int IncludedVoiceMinutes { get; set; }
+    public decimal AddOnSubtotalZAR { get; set; }
+    public decimal GrossTotalZAR { get; set; }
+    public decimal AnnualDiscountZAR { get; set; }
+    public decimal FinalMonthlyPriceZAR { get; set; }
+    public decimal VatZAR { get; set; }
+    public decimal NetPriceZAR { get; set; }
+    public bool IsEssentialRestricted { get; set; }
+    public string RestrictionReason { get; set; } = string.Empty;
+    public List<CartItemDto> CalculatedLineItems { get; set; } = new();
+}

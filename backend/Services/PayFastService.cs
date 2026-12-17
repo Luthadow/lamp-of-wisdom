@@ -311,4 +311,103 @@ public class PayFastService : IPayFastService
             return record;
         }
     }
+
+    public IEnumerable<AddOnCatalogueItemDto> GetAddOnCatalogue()
+    {
+        return new List<AddOnCatalogueItemDto>
+        {
+            new AddOnCatalogueItemDto { ServiceKey = "exam_paper", ServiceName = "Examination Paper & Memo", UnitPriceZAR = 12.00m, UnitLabel = "per paper", Category = "Assessment", RestrictedOnEssential = false },
+            new AddOnCatalogueItemDto { ServiceKey = "live_tutor_class", ServiceName = "Live Group Tutor Class", UnitPriceZAR = 20.00m, UnitLabel = "per class", Category = "Live Learning", RestrictedOnEssential = false },
+            new AddOnCatalogueItemDto { ServiceKey = "voice_ai_minutes", ServiceName = "AI Voice Minutes", UnitPriceZAR = 3.00m, UnitLabel = "per minute", Category = "AI Tutoring", RestrictedOnEssential = true },
+            new AddOnCatalogueItemDto { ServiceKey = "photo_solver", ServiceName = "Photo Solver Request", UnitPriceZAR = 3.00m, UnitLabel = "per scan", Category = "Vision AI", RestrictedOnEssential = true },
+            new AddOnCatalogueItemDto { ServiceKey = "practice_question_set", ServiceName = "Practice Question Set", UnitPriceZAR = 8.00m, UnitLabel = "per set", Category = "Practice", RestrictedOnEssential = false },
+            new AddOnCatalogueItemDto { ServiceKey = "ai_tutor_session", ServiceName = "AI Tutor Session", UnitPriceZAR = 5.00m, UnitLabel = "per session", Category = "AI Tutoring", RestrictedOnEssential = false }
+        };
+    }
+
+    public CartCalculationResultDto CalculateCart(CartCalculationRequestDto request)
+    {
+        var planId = request.PlanId?.ToLower().Trim() ?? "plus";
+        decimal basePrice = 249.00m;
+        string planName = "Lamp Plus";
+        int voiceMins = 15;
+
+        switch (planId)
+        {
+            case "essential":
+                basePrice = 149.00m;
+                planName = "Lamp Essential";
+                voiceMins = 0;
+                break;
+            case "plus":
+                basePrice = 249.00m;
+                planName = "Lamp Plus";
+                voiceMins = 15;
+                break;
+            case "premium":
+                basePrice = 349.00m;
+                planName = "Lamp Premium";
+                voiceMins = 30;
+                break;
+            case "custom_premium":
+                basePrice = 349.00m;
+                planName = "Lamp Custom Premium";
+                voiceMins = 30;
+                break;
+        }
+
+        var catalogue = GetAddOnCatalogue().ToDictionary(x => x.ServiceKey, StringComparer.OrdinalIgnoreCase);
+        var calculatedLineItems = new List<CartItemDto>();
+        decimal addOnSubtotal = 0.00m;
+        bool hasEssentialRestrictionViolation = false;
+        string restrictionReason = string.Empty;
+
+        foreach (var item in request.AddOns ?? new List<CartItemDto>())
+        {
+            if (item.Quantity <= 0) continue;
+            if (!catalogue.TryGetValue(item.ServiceKey, out var catItem)) continue;
+
+            // Enforce Commercial Rule: Essential Plan cannot purchase standalone Voice AI or Photo Solver
+            if (string.Equals(planId, "essential", StringComparison.OrdinalIgnoreCase) && catItem.RestrictedOnEssential)
+            {
+                hasEssentialRestrictionViolation = true;
+                restrictionReason = $"Lamp Essential (R149) cannot purchase standalone {catItem.ServiceName}. Please upgrade to Lamp Plus (R249) or Premium (R349).";
+            }
+
+            decimal lineTotal = Math.Round(catItem.UnitPriceZAR * item.Quantity, 2);
+            addOnSubtotal += lineTotal;
+
+            calculatedLineItems.Add(new CartItemDto
+            {
+                ServiceKey = catItem.ServiceKey,
+                ServiceName = catItem.ServiceName,
+                Quantity = item.Quantity,
+                UnitPriceZAR = catItem.UnitPriceZAR,
+                LineTotalZAR = lineTotal
+            });
+        }
+
+        decimal grossTotal = basePrice + addOnSubtotal;
+        decimal annualDiscount = request.IsAnnualBilling ? Math.Round(grossTotal * 0.05m, 2) : 0.00m;
+        decimal finalMonthlyPrice = grossTotal - annualDiscount;
+        decimal vat = Math.Round(finalMonthlyPrice - (finalMonthlyPrice / 1.15m), 2);
+        decimal netPrice = finalMonthlyPrice - vat;
+
+        return new CartCalculationResultDto
+        {
+            PlanId = planId,
+            PlanName = planName,
+            BasePlanPriceZAR = basePrice,
+            IncludedVoiceMinutes = voiceMins,
+            AddOnSubtotalZAR = addOnSubtotal,
+            GrossTotalZAR = grossTotal,
+            AnnualDiscountZAR = annualDiscount,
+            FinalMonthlyPriceZAR = finalMonthlyPrice,
+            VatZAR = vat,
+            NetPriceZAR = netPrice,
+            IsEssentialRestricted = hasEssentialRestrictionViolation,
+            RestrictionReason = restrictionReason,
+            CalculatedLineItems = calculatedLineItems
+        };
+    }
 }

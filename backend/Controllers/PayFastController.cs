@@ -123,4 +123,26 @@ public class PayFastController : ControllerBase
             reason = result.Reason
         });
     }
+
+    /// <summary>
+    /// Returns authoritative universal add-on catalogue with unit prices.
+    /// </summary>
+    [HttpGet("catalogue")]
+    [ProducesResponseType(typeof(IEnumerable<AddOnCatalogueItemDto>), StatusCodes.Status200OK)]
+    public IActionResult GetCatalogue()
+    {
+        var items = _payFastService.GetAddOnCatalogue();
+        return Ok(items);
+    }
+
+    /// <summary>
+    /// Calculates subscription subtotal, add-on line items, 15% VAT, and plan restrictions authoritatively on backend.
+    /// </summary>
+    [HttpPost("cart")]
+    [ProducesResponseType(typeof(CartCalculationResultDto), StatusCodes.Status200OK)]
+    public IActionResult CalculateCart([FromBody] CartCalculationRequestDto request)
+    {
+        var result = _payFastService.CalculateCart(request);
+        return Ok(result);
+    }
 }
