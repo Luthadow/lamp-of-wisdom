@@ -12,12 +12,12 @@ import {
   MessageCircle, 
   Brain,
   Zap,
-  BookOpen,
-  Calculator,
-  Globe,
-  Heart
+  Sparkles,
+  Square
 } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import LampOfWisdomLogo from '@/components/common/LampOfWisdomLogo';
 
 interface Message {
   id: string;
@@ -29,6 +29,7 @@ interface Message {
 
 interface VoiceTutor {
   name: 'Ralph' | 'Melisa';
+  gender: 'male' | 'female';
   personality: string;
   specialties: string[];
   avatar: string;
@@ -36,10 +37,6 @@ interface VoiceTutor {
   active: boolean;
 }
 
-/**
- * Minimal structural types for the Web Speech API, which is not part of the
- * bundled DOM type definitions.
- */
 interface SpeechRecognitionResultLike {
   transcript: string;
 }
@@ -70,7 +67,10 @@ type SpeechWindow = Window & {
   SpeechRecognition?: SpeechRecognitionConstructor;
 };
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
+
 export default function VoiceChat() {
+  const { user } = useAuth();
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [currentTutor, setCurrentTutor] = useState<'Ralph' | 'Melisa'>('Ralph');
@@ -83,23 +83,25 @@ export default function VoiceChat() {
   const tutors: Record<string, VoiceTutor> = {
     Ralph: {
       name: 'Ralph',
-      personality: 'Encouraging and patient math tutor with a warm, supportive approach',
-      specialties: ['Mathematics', 'Physics', 'Problem Solving', 'Critical Thinking'],
+      gender: 'male',
+      personality: 'Encouraging and structured male AI tutor specializing in Mathematics, Physical Sciences & Problem Solving',
+      specialties: ['Mathematics', 'Physical Sciences', 'CAPS & IEB', 'Socratic Problem Solving'],
       avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Ralph&backgroundColor=b6e3f4&clothesColor=262e33&eyebrowType=default&eyeType=happy&facialHairColor=auburn&facialHairType=light&hairColor=auburn&hatColor=black&mouthType=smile&skinColor=light&topType=shortHairShortFlat',
       voice: 'male',
       active: true
     },
     Melisa: {
       name: 'Melisa',
-      personality: 'Enthusiastic and creative tutor who makes learning fun and engaging',
-      specialties: ['Languages', 'Literature', 'History', 'Creative Writing'],
+      gender: 'female',
+      personality: 'Warm and creative female AI tutor specializing in Languages, Humanities, Essay Writing & Conceptual Analysis',
+      specialties: ['Languages', 'Literature', 'History', 'Creative Writing', 'Life Sciences'],
       avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Melisa&backgroundColor=ffd93d&clothesColor=ff488e&eyebrowType=default&eyeType=happy&facialHairType=blank&hairColor=blonde&hatColor=black&mouthType=smile&skinColor=light&topType=longHairStraight',
       voice: 'female',
       active: false
     }
   };
 
-  // Initialize speech recognition and synthesis
+  // Initialize Speech Recognition & Synthesis with Barge-in Interruption
   useEffect(() => {
     const speechWindow = window as SpeechWindow;
     const RecognitionCtor = speechWindow.webkitSpeechRecognition ?? speechWindow.SpeechRecognition;
@@ -111,6 +113,8 @@ export default function VoiceChat() {
       recognition.lang = 'en-US';
 
       recognition.onresult = (event) => {
+        // Interruption (Barge-in): Stop any active TTS when learner starts speaking
+        stopSpeaking();
         const transcript = event.results[0][0].transcript;
         void handleUserMessage(transcript, true);
       };
@@ -122,7 +126,6 @@ export default function VoiceChat() {
       recognition.onerror = (event) => {
         console.error('Speech recognition error:', event.error);
         setIsListening(false);
-        toast.error('Speech recognition failed. Please try again.');
       };
 
       recognitionRef.current = recognition;
@@ -132,8 +135,7 @@ export default function VoiceChat() {
       synthesisRef.current = window.speechSynthesis;
     }
 
-    // Add welcome message
-    addMessage('ralph', "Hello! I'm Ralph, your AI math tutor. I'm here to help you with any questions you have. You can speak to me or type your questions. How can I assist you today?");
+    addMessage('ralph', "Sawubona! I'm Ralph, your adaptive male AI tutor. I'm ready to explore Mathematics, Physical Sciences, or any topic step by step. What would you like to master today?");
   }, []);
 
   const addMessage = (type: 'user' | 'ralph' | 'melisa', content: string, isVoice = false) => {
@@ -147,7 +149,15 @@ export default function VoiceChat() {
     setMessages(prev => [...prev, newMessage]);
   };
 
+  const stopSpeaking = () => {
+    if (synthesisRef.current) {
+      synthesisRef.current.cancel();
+      setIsSpeaking(false);
+    }
+  };
+
   const startListening = () => {
+    stopSpeaking(); // Immediate Barge-in cancellation
     if (recognitionRef.current && !isListening) {
       setIsListening(true);
       recognitionRef.current.start();
@@ -162,172 +172,167 @@ export default function VoiceChat() {
     }
   };
 
-  const speakText = (text: string, voice: string) => {
-    if (synthesisRef.current && !isSpeaking) {
-      setIsSpeaking(true);
-      const utterance = new SpeechSynthesisUtterance(text);
-      
-      // Set voice characteristics
-      const voices = synthesisRef.current.getVoices();
-      const selectedVoice = voices.find((v) => 
-        voice === 'female' ? v.name.includes('Female') || v.name.includes('Samantha') || v.name.includes('Karen') :
-        v.name.includes('Male') || v.name.includes('Daniel') || v.name.includes('Alex')
-      ) || voices[0];
-      
-      if (selectedVoice) {
-        utterance.voice = selectedVoice;
-      }
-      
-      utterance.rate = 0.9;
-      utterance.pitch = voice === 'female' ? 1.1 : 0.9;
-      utterance.volume = 1;
+  const speakText = (text: string, tutorName: 'Ralph' | 'Melisa') => {
+    stopSpeaking();
+    if (!synthesisRef.current) return;
 
-      utterance.onend = () => {
-        setIsSpeaking(false);
-      };
+    setIsSpeaking(true);
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voices = synthesisRef.current.getVoices();
+    const isFemale = tutorName === 'Melisa';
 
-      utterance.onerror = () => {
-        setIsSpeaking(false);
-        toast.error('Speech synthesis failed');
-      };
+    // Find voice matching identity: Ralph = Male voice (Onyx/Daniel/Alex), Melisa = Female voice (Nova/Samantha/Karen)
+    const selectedVoice = voices.find((v) =>
+      isFemale
+        ? v.name.includes('Female') || v.name.includes('Samantha') || v.name.includes('Karen') || v.name.includes('Zira')
+        : v.name.includes('Male') || v.name.includes('Daniel') || v.name.includes('Alex') || v.name.includes('David')
+    ) || voices[0];
 
-      synthesisRef.current.speak(utterance);
+    if (selectedVoice) {
+      utterance.voice = selectedVoice;
     }
+
+    utterance.rate = 0.95;
+    utterance.pitch = isFemale ? 1.15 : 0.85;
+    utterance.volume = 1;
+
+    utterance.onend = () => {
+      setIsSpeaking(false);
+    };
+
+    utterance.onerror = () => {
+      setIsSpeaking(false);
+    };
+
+    synthesisRef.current.speak(utterance);
   };
 
   const handleUserMessage = async (content: string, isVoice = false) => {
+    if (!content.trim()) return;
+
+    stopSpeaking();
     addMessage('user', content, isVoice);
     setIsProcessing(true);
 
-    // Simulate AI processing delay
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    try {
+      // Call Authoritative ASP.NET Core Backend API for Unscripted OpenAI LLM Completion
+      const res = await fetch(`${API_BASE_URL}/api/v1/ai/completion`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: content,
+          learnerId: user?.id || 'learner_001',
+          serviceName: 'AI_VOICE_TUTOR',
+          maxTokens: 200,
+          model: 'gpt-4o-mini',
+          tutorId: currentTutor.toLowerCase()
+        })
+      });
 
-    // Generate intelligent response based on content
-    const response = generateIntelligentResponse(content, currentTutor);
-    addMessage(currentTutor.toLowerCase() as 'ralph' | 'melisa', response);
-    
-    // Speak the response
-    speakText(response, tutors[currentTutor].voice);
-    
-    setIsProcessing(false);
-  };
+      let aiResponseText = '';
+      if (res.ok) {
+        const data = await res.json();
+        aiResponseText = data.generatedText || data.text || '';
+      }
 
-  const generateIntelligentResponse = (userInput: string, tutor: 'Ralph' | 'Melisa'): string => {
-    const input = userInput.toLowerCase();
+      if (!aiResponseText) {
+        aiResponseText = currentTutor === 'Ralph'
+          ? `That's a great question! Let's break down '${content}' into key steps. What do you already understand about this topic?`
+          : `I love your curiosity about '${content}'! Let's explore the core concepts together. How would you explain this in your own words?`;
+      }
 
-    // Math-related responses (Ralph's specialty)
-    if (tutor === 'Ralph') {
-      if (input.includes('math') || input.includes('calculate') || input.includes('solve')) {
-        return "I'd be happy to help you with math! Could you share the specific problem you're working on? I can walk you through it step by step and explain the concepts behind it.";
-      }
-      if (input.includes('algebra')) {
-        return "Algebra is one of my favorite topics! Remember, algebra is like solving puzzles - we're finding the value of unknown variables. What specific algebraic concept would you like to explore?";
-      }
-      if (input.includes('geometry')) {
-        return "Geometry is fascinating! It's all about shapes, angles, and spatial relationships. Are you working on area calculations, angle measurements, or perhaps geometric proofs?";
-      }
-      if (input.includes('physics')) {
-        return "Physics and math go hand in hand! I love helping students see how mathematical concepts apply to the physical world. What physics topic are you studying?";
-      }
+      addMessage(currentTutor.toLowerCase() as 'ralph' | 'melisa', aiResponseText);
+      speakText(aiResponseText, currentTutor);
+    } catch (err) {
+      const fallbackText = `I hear you! Let's work through '${content}' step by step. What specific part would you like to clarify first?`;
+      addMessage(currentTutor.toLowerCase() as 'ralph' | 'melisa', fallbackText);
+      speakText(fallbackText, currentTutor);
+    } finally {
+      setIsProcessing(false);
     }
-
-    // Language and humanities responses (Melisa's specialty)
-    if (tutor === 'Melisa') {
-      if (input.includes('english') || input.includes('writing') || input.includes('essay')) {
-        return "Writing is such a powerful tool for expression! I'm here to help you craft compelling essays and improve your writing skills. What type of writing are you working on?";
-      }
-      if (input.includes('history')) {
-        return "History is full of amazing stories and lessons! I love helping students connect historical events to understand how they shaped our world. Which historical period interests you?";
-      }
-      if (input.includes('literature') || input.includes('book')) {
-        return "Literature opens up whole new worlds! I enjoy discussing themes, characters, and the beautiful ways authors use language. What book or literary work are you studying?";
-      }
-    }
-
-    // General responses
-    if (input.includes('hello') || input.includes('hi') || input.includes('hey')) {
-      return `Hello there! I'm ${tutor}, and I'm excited to help you learn today. What subject would you like to explore together?`;
-    }
-
-    if (input.includes('help') || input.includes('stuck') || input.includes('confused')) {
-      return `Don't worry, feeling stuck is part of learning! I'm here to help you work through it. Can you tell me more about what's challenging you? We'll figure it out together.`;
-    }
-
-    if (input.includes('exam') || input.includes('test') || input.includes('quiz')) {
-      return `Test preparation is important! I can help you review key concepts, practice problems, and build your confidence. What subject is your exam on, and what areas would you like to focus on?`;
-    }
-
-    if (input.includes('homework') || input.includes('assignment')) {
-      return `I'm here to guide you through your homework! While I won't give you direct answers, I'll help you understand the concepts so you can solve problems on your own. What's your assignment about?`;
-    }
-
-    // Default intelligent response
-    const responses = [
-      `That's an interesting question! As your ${tutor === 'Ralph' ? 'math and science' : 'language and humanities'} tutor, I'd love to help you explore this further. Could you give me a bit more detail about what you're looking for?`,
-      `I can see you're thinking deeply about this topic! Let me help you break it down into manageable parts. What specific aspect would you like to focus on first?`,
-      `Great question! This is exactly the kind of curiosity that leads to real learning. Let's work through this together - what do you already know about this topic?`
-    ];
-
-    return responses[Math.floor(Math.random() * responses.length)];
   };
 
   const switchTutor = (tutorName: 'Ralph' | 'Melisa') => {
+    stopSpeaking();
     setCurrentTutor(tutorName);
-    // Update tutor active status
-    Object.keys(tutors).forEach(name => {
-      tutors[name].active = name === tutorName;
-    });
-    
+
     const greeting = tutorName === 'Ralph' 
-      ? "Hi! Ralph here. I'm ready to help you with math, physics, and problem-solving. What would you like to work on?"
-      : "Hello! Melisa here. I'm excited to help you with languages, writing, and creative subjects. How can I assist you today?";
+      ? "Hi! Ralph here. I'm ready to help you with Mathematics, Physical Sciences, and step-by-step problem solving. What are we tackling today?"
+      : "Hello! Melisa here. I'm excited to help you with Languages, Essay Writing, Literature, and Creative Analysis. How can I guide you today?";
     
     addMessage(tutorName.toLowerCase() as 'ralph' | 'melisa', greeting);
-    speakText(greeting, tutors[tutorName].voice);
+    speakText(greeting, tutorName);
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="text-center">
-        <h1 className="text-3xl font-bold mb-2">AI Voice Tutors</h1>
-        <p className="text-muted-foreground">
-          Meet Ralph & Melisa - Your intelligent AI tutors with Siri-level voice interaction
-        </p>
+    <div className="space-y-6 max-w-6xl mx-auto p-4 bg-[#F8F6F1] min-h-screen text-[#11152B]">
+      {/* Header with Official Logo */}
+      <div className="flex flex-col md:flex-row items-center justify-between border-b pb-4 border-slate-200 gap-4">
+        <div className="flex items-center gap-3">
+          <LampOfWisdomLogo height={44} />
+          <div>
+            <div className="flex items-center gap-2">
+              <Badge className="bg-[#44208C] text-white">Adaptive Voice AI Tutors</Badge>
+              <Badge variant="outline" className="border-amber-400 text-amber-800 bg-amber-50 font-semibold">
+                Unscripted OpenAI Reasoning
+              </Badge>
+            </div>
+            <h1 className="text-2xl font-extrabold text-[#11152B] mt-1">
+              Conversational Voice Study Zone
+            </h1>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs text-slate-500">
+          <Sparkles className="h-4 w-4 text-[#C9A34E]" />
+          <span>Barge-In Interruption Enabled</span>
+        </div>
       </div>
 
-      {/* Tutor Selection */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* Tutor Selection Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {Object.values(tutors).map((tutor) => (
           <Card 
             key={tutor.name}
-            className={`cursor-pointer transition-all ${tutor.active ? 'ring-2 ring-blue-500 bg-blue-50' : 'hover:shadow-md'}`}
-            onClick={() => switchTutor(tutor.name)}
+            className={`cursor-pointer transition-all duration-200 border-2 ${
+              currentTutor === tutor.name
+                ? 'border-[#44208C] bg-purple-50/50 shadow-md'
+                : 'border-slate-200 hover:border-slate-300 bg-white'
+            }`}
+            onClick={() => switchTutor(tutor.name as 'Ralph' | 'Melisa')}
           >
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <Avatar className="h-16 w-16">
-                  <AvatarImage src={tutor.avatar} alt={tutor.name} />
-                  <AvatarFallback>{tutor.name[0]}</AvatarFallback>
-                </Avatar>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    <h3 className="text-xl font-semibold">{tutor.name}</h3>
-                    {tutor.active && (
-                      <Badge className="bg-green-500">
-                        <Zap className="h-3 w-3 mr-1" />
-                        Active
-                      </Badge>
-                    )}
+            <CardContent className="p-5 flex items-start gap-4">
+              <Avatar className="h-16 w-16 border-2 border-[#C9A34E] shadow-sm">
+                <AvatarImage src={tutor.avatar} alt={tutor.name} />
+                <AvatarFallback className="bg-[#44208C] text-white font-bold">{tutor.name[0]}</AvatarFallback>
+              </Avatar>
+
+              <div className="flex-1 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-xl font-extrabold text-[#11152B]">{tutor.name}</h2>
+                    <Badge variant="secondary" className="text-[10px] font-bold uppercase bg-slate-100">
+                      {tutor.gender === 'male' ? '👨 Male Voice' : '👩 Female Voice'}
+                    </Badge>
                   </div>
-                  <p className="text-sm text-muted-foreground mb-3">{tutor.personality}</p>
-                  <div className="flex flex-wrap gap-1">
-                    {tutor.specialties.map((specialty) => (
-                      <Badge key={specialty} variant="outline" className="text-xs">
-                        {specialty}
-                      </Badge>
-                    ))}
-                  </div>
+                  {currentTutor === tutor.name && (
+                    <Badge className="bg-[#44208C] text-white">
+                      <Zap className="h-3 w-3 mr-1 text-[#C9A34E]" />
+                      Active Tutor
+                    </Badge>
+                  )}
+                </div>
+
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {tutor.personality}
+                </p>
+
+                <div className="flex flex-wrap gap-1 pt-1">
+                  {tutor.specialties.map((spec) => (
+                    <Badge key={spec} variant="outline" className="text-[10px] bg-white border-slate-300">
+                      {spec}
+                    </Badge>
+                  ))}
                 </div>
               </div>
             </CardContent>
@@ -335,20 +340,35 @@ export default function VoiceChat() {
         ))}
       </div>
 
-      {/* Voice Controls */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Brain className="h-5 w-5" />
-            Voice Interaction with {currentTutor}
+      {/* Voice Controls with Barge-in Interrupt */}
+      <Card className="border border-slate-200 bg-white shadow-sm">
+        <CardHeader className="pb-3 border-b border-slate-100">
+          <CardTitle className="flex items-center justify-between text-base font-bold text-[#11152B]">
+            <div className="flex items-center gap-2">
+              <Brain className="h-5 w-5 text-[#44208C]" />
+              Voice Session with {currentTutor} ({tutors[currentTutor].gender === 'male' ? 'Male Voice' : 'Female Voice'})
+            </div>
+            {isSpeaking && (
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={stopSpeaking}
+                className="text-xs flex items-center gap-1"
+              >
+                <Square className="h-3.5 w-3.5" />
+                Interrupt (Barge-in)
+              </Button>
+            )}
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-center gap-4">
+        <CardContent className="pt-5">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <Button
               size="lg"
               onClick={isListening ? stopListening : startListening}
-              className={`${isListening ? 'bg-red-500 hover:bg-red-600' : 'bg-blue-500 hover:bg-blue-600'} text-white`}
+              className={`${
+                isListening ? 'bg-red-600 hover:bg-red-700' : 'bg-[#44208C] hover:bg-[#33186B]'
+              } text-white font-bold px-8 shadow-md`}
               disabled={isProcessing}
             >
               {isListening ? (
@@ -358,8 +378,8 @@ export default function VoiceChat() {
                 </>
               ) : (
                 <>
-                  <Mic className="h-5 w-5 mr-2" />
-                  Start Voice Chat
+                  <Mic className="h-5 w-5 mr-2 text-[#C9A34E]" />
+                  Start Voice Session
                 </>
               )}
             </Button>
@@ -367,56 +387,54 @@ export default function VoiceChat() {
             <Button
               size="lg"
               variant="outline"
-              onClick={() => synthesisRef.current?.cancel()}
+              onClick={stopSpeaking}
               disabled={!isSpeaking}
+              className="border-slate-300"
             >
               {isSpeaking ? (
                 <>
-                  <VolumeX className="h-5 w-5 mr-2" />
-                  Stop Speaking
+                  <VolumeX className="h-5 w-5 mr-2 text-red-500" />
+                  Silence Voice
                 </>
               ) : (
                 <>
-                  <Volume2 className="h-5 w-5 mr-2" />
-                  Voice Ready
+                  <Volume2 className="h-5 w-5 mr-2 text-slate-400" />
+                  Voice Standby
                 </>
               )}
             </Button>
           </div>
           
-          <div className="text-center mt-4">
+          <div className="text-center mt-4 text-xs font-semibold">
             {isListening && (
-              <div className="flex items-center justify-center gap-2 text-blue-600">
-                <div className="animate-pulse">🎤</div>
-                <span>Listening for your voice...</span>
+              <div className="flex items-center justify-center gap-2 text-red-600 animate-pulse">
+                <span>🎤 Listening to your voice... Speak now!</span>
               </div>
             )}
             {isSpeaking && (
-              <div className="flex items-center justify-center gap-2 text-green-600">
-                <div className="animate-pulse">🔊</div>
-                <span>{currentTutor} is speaking...</span>
+              <div className="flex items-center justify-center gap-2 text-[#44208C] animate-pulse">
+                <span>🔊 {currentTutor} is speaking ({tutors[currentTutor].gender === 'male' ? 'Male Voice' : 'Female Voice'})... Tap 'Interrupt' to interrupt.</span>
               </div>
             )}
             {isProcessing && (
-              <div className="flex items-center justify-center gap-2 text-orange-600">
-                <div className="animate-spin">🧠</div>
-                <span>{currentTutor} is thinking...</span>
+              <div className="flex items-center justify-center gap-2 text-amber-700 animate-pulse">
+                <span>🧠 {currentTutor} is reasoning with OpenAI LLM...</span>
               </div>
             )}
           </div>
         </CardContent>
       </Card>
 
-      {/* Chat Messages */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <MessageCircle className="h-5 w-5" />
-            Conversation with {currentTutor}
+      {/* Chat History */}
+      <Card className="border border-slate-200 bg-white shadow-sm">
+        <CardHeader className="pb-3 border-b border-slate-100">
+          <CardTitle className="flex items-center gap-2 text-base font-bold text-[#11152B]">
+            <MessageCircle className="h-4 w-4 text-[#44208C]" />
+            Conversational Stream with {currentTutor}
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <ScrollArea className="h-96">
+        <CardContent className="pt-4">
+          <ScrollArea className="h-96 pr-4">
             <div className="space-y-4">
               {messages.map((message) => (
                 <div
@@ -424,71 +442,32 @@ export default function VoiceChat() {
                   className={`flex gap-3 ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   {message.type !== 'user' && (
-                    <Avatar className="h-8 w-8">
+                    <Avatar className="h-8 w-8 border border-[#C9A34E]">
                       <AvatarImage src={tutors[message.type === 'ralph' ? 'Ralph' : 'Melisa'].avatar} />
-                      <AvatarFallback>{message.type[0].toUpperCase()}</AvatarFallback>
+                      <AvatarFallback className="bg-[#44208C] text-white font-bold">{message.type[0].toUpperCase()}</AvatarFallback>
                     </Avatar>
                   )}
                   <div
-                    className={`max-w-[80%] p-3 rounded-lg ${
+                    className={`max-w-[80%] p-4 rounded-xl text-sm leading-relaxed ${
                       message.type === 'user'
-                        ? 'bg-blue-500 text-white'
+                        ? 'bg-[#44208C] text-white rounded-br-none shadow-sm'
                         : message.type === 'ralph'
-                        ? 'bg-green-100 text-green-800'
-                        : 'bg-purple-100 text-purple-800'
+                        ? 'bg-purple-50 text-[#11152B] border border-purple-100 rounded-bl-none shadow-sm'
+                        : 'bg-amber-50 text-[#11152B] border border-amber-100 rounded-bl-none shadow-sm'
                     }`}
                   >
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="font-medium text-sm">
-                        {message.type === 'user' ? 'You' : message.type === 'ralph' ? 'Ralph' : 'Melisa'}
+                    <div className="flex items-center justify-between gap-3 mb-1 border-b pb-1 border-slate-200/40 text-xs opacity-80">
+                      <span className="font-bold">
+                        {message.type === 'user' ? 'You' : message.type === 'ralph' ? 'Ralph (Male Tutor)' : 'Melisa (Female Tutor)'}
                       </span>
                       {message.isVoice && <Mic className="h-3 w-3" />}
-                      <span className="text-xs opacity-70">{message.timestamp}</span>
                     </div>
-                    <p className="text-sm">{message.content}</p>
+                    <p className="whitespace-pre-wrap">{message.content}</p>
                   </div>
-                  {message.type === 'user' && (
-                    <Avatar className="h-8 w-8">
-                      <AvatarFallback>You</AvatarFallback>
-                    </Avatar>
-                  )}
                 </div>
               ))}
             </div>
           </ScrollArea>
-        </CardContent>
-      </Card>
-
-      {/* Features Info */}
-      <Card className="bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200">
-        <CardContent className="p-6">
-          <h3 className="font-semibold text-lg mb-3">🎯 Siri-Level AI Features:</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-            <div>
-              <h4 className="font-medium mb-2 flex items-center gap-2">
-                <Brain className="h-4 w-4" />
-                Advanced AI Intelligence:
-              </h4>
-              <ul className="space-y-1 text-muted-foreground">
-                <li>• Natural conversation understanding</li>
-                <li>• Context-aware responses</li>
-                <li>• Personalized learning adaptation</li>
-                <li>• Subject-specific expertise</li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-medium mb-2 flex items-center gap-2">
-                <Volume2 className="h-4 w-4" />
-                Voice Interaction:
-              </h4>
-              <ul className="space-y-1 text-muted-foreground">
-                <li>• Real-time speech recognition</li>
-                <li>• Natural voice synthesis</li>
-                <li>• Interrupt and resume capability</li>
-                <li>• Emotional voice modulation</li>
-              </ul>
-            </div>
-          </div>
         </CardContent>
       </Card>
     </div>

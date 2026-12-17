@@ -83,9 +83,11 @@ public class AiCompletionRequestDto
     public string Prompt { get; set; } = string.Empty;
     public string LearnerId { get; set; } = "learner_dev_01";
     public string ServiceName { get; set; } = "AI_TUTOR";
-    public int MaxTokens { get; set; } = 100;
+    public int MaxTokens { get; set; } = 150;
     public string? Model { get; set; }
     public string? IdempotencyKey { get; set; }
+    public string TutorId { get; set; } = "ralph"; // "ralph" (Male) or "melisa" (Female)
+    public string? SystemPromptOverride { get; set; }
 }
 
 public class AiCompletionResponseDto
@@ -154,7 +156,8 @@ public class AudioTranscriptionResponseDto
 public class AudioSynthesisRequestDto
 {
     public string Text { get; set; } = string.Empty;
-    public string Voice { get; set; } = "alloy"; // alloy, echo, fable, onyx, nova, shimmer
+    public string Voice { get; set; } = "onyx"; // onyx/echo for Ralph (Male), nova/shimmer for Melisa (Female)
+    public string TutorId { get; set; } = "ralph";
     public string LearnerId { get; set; } = "learner_001";
 }
 

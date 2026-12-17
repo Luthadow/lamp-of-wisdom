@@ -70,12 +70,21 @@ public class OpenAiService : IOpenAiService
 
         try
         {
+            string tutorPersona = string.Equals(request.TutorId, "melisa", StringComparison.OrdinalIgnoreCase)
+                ? "You are Melisa, an expert, warm, and highly adaptive female AI tutor for South African learners (CAPS, IEB, Cambridge). You adapt to the learner's level, ask Socratic guidance questions, explain misconceptions, and use step-by-step analogies. Speak concisely and naturally."
+                : "You are Ralph, an expert, encouraging, and highly adaptive male AI tutor for South African learners (CAPS, IEB, Cambridge). You adapt to the learner's level, ask Socratic guidance questions, explain misconceptions, and use step-by-step analogies. Speak concisely and naturally.";
+
+            if (!string.IsNullOrWhiteSpace(request.SystemPromptOverride))
+            {
+                tutorPersona = request.SystemPromptOverride;
+            }
+
             var payload = new
             {
                 model = targetModel,
                 messages = new[]
                 {
-                    new { role = "system", content = "You are Professor Sarah, an encouraging, patient educational AI tutor for South African learners. Keep answers concise." },
+                    new { role = "system", content = tutorPersona },
                     new { role = "user", content = request.Prompt }
                 },
                 max_completion_tokens = request.MaxTokens
