@@ -121,3 +121,15 @@ public class InternationalUniversityCourseDto
     public bool IsEligible { get; set; }
     public string RequiredSubjectNotes { get; set; } = string.Empty;
 }
+
+public class SubjectCatalogueItemDto
+{
+    public string SubjectCode { get; set; } = string.Empty;
+    public string SubjectName { get; set; } = string.Empty;
+    public string Category { get; set; } = "Core STEM"; // Core STEM, Languages, Technical, Vocational, Commercial
+    public string Country { get; set; } = "South Africa";
+    public string Curriculum { get; set; } = "CAPS";
+    public List<string> MinimumGrades { get; set; } = new();
+    public bool HasPracticalAssessment { get; set; }
+    public bool HasSvgVisuals { get; set; }
+}

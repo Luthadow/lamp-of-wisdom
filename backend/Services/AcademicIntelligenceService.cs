@@ -260,4 +260,37 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             RecommendedCareerPathways = careers
         };
     }
+
+    public List<SubjectCatalogueItemDto> GetDynamicSubjectCatalogue(string country, string curriculum, string grade)
+    {
+        var allSubjects = new List<SubjectCatalogueItemDto>
+        {
+            // Core STEM & Humanities (including Geography)
+            new SubjectCatalogueItemDto { SubjectCode = "MATH", SubjectName = "Mathematics (Pure)", Category = "Core STEM", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 4", "Grade 5", "Grade 6", "Grade 7", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = false, HasSvgVisuals = true },
+            new SubjectCatalogueItemDto { SubjectCode = "MLIT", SubjectName = "Mathematical Literacy", Category = "Core STEM", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = false, HasSvgVisuals = true },
+            new SubjectCatalogueItemDto { SubjectCode = "PHYS", SubjectName = "Physical Sciences (Physics & Chemistry)", Category = "Core STEM", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = true, HasSvgVisuals = true },
+            new SubjectCatalogueItemDto { SubjectCode = "LIFE", SubjectName = "Life Sciences (Biology)", Category = "Core STEM", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = true, HasSvgVisuals = true },
+            new SubjectCatalogueItemDto { SubjectCode = "GEOG", SubjectName = "Geography (Physical, Human & Mapwork)", Category = "Humanities", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 4", "Grade 5", "Grade 6", "Grade 7", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = true, HasSvgVisuals = true },
+            new SubjectCatalogueItemDto { SubjectCode = "HIST", SubjectName = "History & Source Analysis", Category = "Humanities", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 4", "Grade 5", "Grade 6", "Grade 7", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = false, HasSvgVisuals = false },
+            new SubjectCatalogueItemDto { SubjectCode = "ECON", SubjectName = "Economics & Financial Markets", Category = "Commercial", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = false, HasSvgVisuals = true },
+            new SubjectCatalogueItemDto { SubjectCode = "BUSS", SubjectName = "Business Studies & Entrepreneurship", Category = "Commercial", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = false, HasSvgVisuals = false },
+            new SubjectCatalogueItemDto { SubjectCode = "ACCT", SubjectName = "Accounting & Financial Statements", Category = "Commercial", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = false, HasSvgVisuals = true },
+
+            // Multilingual Languages
+            new SubjectCatalogueItemDto { SubjectCode = "ENG_HL", SubjectName = "English Home Language", Category = "Languages", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 4", "Grade 5", "Grade 6", "Grade 7", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = true, HasSvgVisuals = false },
+            new SubjectCatalogueItemDto { SubjectCode = "AFR_FAL", SubjectName = "Afrikaans Eerste Addisionele Taal", Category = "Languages", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 4", "Grade 5", "Grade 6", "Grade 7", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = true, HasSvgVisuals = false },
+            new SubjectCatalogueItemDto { SubjectCode = "ZUL_HL", SubjectName = "isiZulu Home Language", Category = "Languages", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 4", "Grade 5", "Grade 6", "Grade 7", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = true, HasSvgVisuals = false },
+
+            // Technical & Vocational
+            new SubjectCatalogueItemDto { SubjectCode = "IT_DEV", SubjectName = "Information Technology (IT & Programming)", Category = "Technical", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = true, HasSvgVisuals = true },
+            new SubjectCatalogueItemDto { SubjectCode = "CAT_APP", SubjectName = "Computer Applications Technology (CAT)", Category = "Technical", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = true, HasSvgVisuals = true },
+            new SubjectCatalogueItemDto { SubjectCode = "EGD_DRAW", SubjectName = "Engineering Graphics and Design (EGD)", Category = "Technical", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = true, HasSvgVisuals = true },
+            new SubjectCatalogueItemDto { SubjectCode = "CIVIL_TECH", SubjectName = "Civil & Construction Technology", Category = "Technical", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = true, HasSvgVisuals = true },
+            new SubjectCatalogueItemDto { SubjectCode = "AGRIC_SCI", SubjectName = "Agricultural Sciences & Technology", Category = "Vocational", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = true, HasSvgVisuals = true },
+            new SubjectCatalogueItemDto { SubjectCode = "TOUR_HOSP", SubjectName = "Tourism & Hospitality Studies", Category = "Vocational", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = true, HasSvgVisuals = false }
+        };
+
+        if (string.IsNullOrWhiteSpace(grade)) return allSubjects;
+        return allSubjects.Where(x => x.MinimumGrades.Contains(grade.Trim(), StringComparer.OrdinalIgnoreCase)).ToList();
+    }
 }

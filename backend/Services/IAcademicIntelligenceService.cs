@@ -10,4 +10,5 @@ public interface IAcademicIntelligenceService
     GradeProgressionResultDto EvaluateGradeProgression(AcademicResultsSubmissionDto submission);
     ApsCareerPathwayDto CalculateApsAndPathways(AcademicResultsSubmissionDto submission);
     GlobalCareerGuidanceResponseDto CalculateGlobalCareerPathways(GlobalCareerGuidanceRequestDto request);
+    List<SubjectCatalogueItemDto> GetDynamicSubjectCatalogue(string country, string curriculum, string grade);
 }

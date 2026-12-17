@@ -31,6 +31,17 @@ public class AcademicController : ControllerBase
     }
 
     /// <summary>
+    /// Returns dynamic, extensible subject catalogue filtered by country, curriculum, and grade level.
+    /// </summary>
+    [HttpGet("subjects")]
+    [ProducesResponseType(typeof(List<SubjectCatalogueItemDto>), StatusCodes.Status200OK)]
+    public IActionResult GetSubjects([FromQuery] string country = "South Africa", [FromQuery] string curriculum = "CAPS", [FromQuery] string? grade = null)
+    {
+        var subjects = _academicService.GetDynamicSubjectCatalogue(country, curriculum, grade);
+        return Ok(subjects);
+    }
+
+    /// <summary>
     /// Submits learner academic term results and generates diagnostic performance analysis.
     /// </summary>
     [HttpPost("results/submit")]
