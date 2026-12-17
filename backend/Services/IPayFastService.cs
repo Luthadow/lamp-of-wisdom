@@ -14,4 +14,5 @@ public interface IPayFastService
     PaymentTransactionRecord? GetTransactionById(string transactionId);
     IEnumerable<AddOnCatalogueItemDto> GetAddOnCatalogue();
     CartCalculationResultDto CalculateCart(CartCalculationRequestDto request);
+    CartCalculationResultDto GetApprovedCustomPremiumReferenceCart();
 }

@@ -410,4 +410,25 @@ public class PayFastService : IPayFastService
             CalculatedLineItems = calculatedLineItems
         };
     }
+
+    public CartCalculationResultDto GetApprovedCustomPremiumReferenceCart()
+    {
+        var request = new CartCalculationRequestDto
+        {
+            PlanId = "custom_premium",
+            LearnerId = "learner_reference_01",
+            IsAnnualBilling = false,
+            AddOns = new List<CartItemDto>
+            {
+                new CartItemDto { ServiceKey = "exam_paper", Quantity = 20 },
+                new CartItemDto { ServiceKey = "live_tutor_class", Quantity = 4 },
+                new CartItemDto { ServiceKey = "voice_ai_minutes", Quantity = 60 },
+                new CartItemDto { ServiceKey = "photo_solver", Quantity = 25 },
+                new CartItemDto { ServiceKey = "practice_question_set", Quantity = 20 },
+                new CartItemDto { ServiceKey = "ai_tutor_session", Quantity = 20 }
+            }
+        };
+
+        return CalculateCart(request);
+    }
 }

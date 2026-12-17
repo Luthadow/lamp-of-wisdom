@@ -159,6 +159,17 @@ public class PayFastIntegrationTests
         });
         Assert("Test 14", initResult14.IsPermitted && initResult14.Status == "CREATED", "Unblocked commercial payment route executed successfully in PayFast Sandbox mode.");
 
+        // Test 15: Custom Premium Reference Cart & VAT Calculation Reconciliation
+        var service15 = CreateService();
+        var refCart15 = service15.GetApprovedCustomPremiumReferenceCart();
+        bool validTotals15 = refCart15.BasePlanPriceZAR == 349.00m &&
+                             refCart15.AddOnSubtotalZAR == 835.00m &&
+                             refCart15.FinalMonthlyPriceZAR == 1184.00m &&
+                             refCart15.VatZAR == 154.43m &&
+                             refCart15.IncludedVoiceMinutes == 30;
+
+        Assert("Test 15", validTotals15, $"Reconciled R1,184/mo Custom Premium Cart verified (Base: R349, Add-Ons: R835, Total: R{refCart15.FinalMonthlyPriceZAR}, VAT: R{refCart15.VatZAR}).");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");

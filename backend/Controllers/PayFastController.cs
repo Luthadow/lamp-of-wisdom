@@ -145,4 +145,15 @@ public class PayFastController : ControllerBase
         var result = _payFastService.CalculateCart(request);
         return Ok(result);
     }
+
+    /// <summary>
+    /// Returns the reconciled R1,184/month Custom Premium reference cart calculation.
+    /// </summary>
+    [HttpGet("cart/reference")]
+    [ProducesResponseType(typeof(CartCalculationResultDto), StatusCodes.Status200OK)]
+    public IActionResult GetReferenceCart()
+    {
+        var result = _payFastService.GetApprovedCustomPremiumReferenceCart();
+        return Ok(result);
+    }
 }
