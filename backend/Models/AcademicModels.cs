@@ -1,0 +1,92 @@
+namespace LampOfWisdom.Backend.Models;
+
+public class GlobalAcademicCalendarDto
+{
+    public string Country { get; set; } = "South Africa";
+    public string Curriculum { get; set; } = "CAPS";
+    public string AcademicYear { get; set; } = "2026";
+    public int TermCount { get; set; } = 4;
+    public List<AcademicTermDto> Terms { get; set; } = new();
+}
+
+public class AcademicTermDto
+{
+    public int TermNumber { get; set; }
+    public string TermName { get; set; } = string.Empty;
+    public DateTime StartDate { get; set; }
+    public DateTime EndDate { get; set; }
+    public DateTime ExamStartDate { get; set; }
+    public DateTime ExamEndDate { get; set; }
+    public bool IsResultsSubmissionOpen { get; set; }
+}
+
+public class LearnerSubjectResultDto
+{
+    public string SubjectName { get; set; } = string.Empty;
+    public decimal MarkPercentage { get; set; }
+    public string AchievementLevel { get; set; } = "Level 5"; // Level 1 (0-29%) to Level 7 (80-100%)
+    public string Strengths { get; set; } = string.Empty;
+    public string IdentifiedWeaknesses { get; set; } = string.Empty;
+}
+
+public class AcademicResultsSubmissionDto
+{
+    public string LearnerId { get; set; } = string.Empty;
+    public string Country { get; set; } = "South Africa";
+    public string Curriculum { get; set; } = "CAPS";
+    public string Grade { get; set; } = "Grade 11";
+    public string AcademicYear { get; set; } = "2026";
+    public int TermNumber { get; set; } = 4;
+    public List<LearnerSubjectResultDto> SubjectResults { get; set; } = new();
+}
+
+public class AcademicDiagnosticReportDto
+{
+    public string LearnerId { get; set; } = string.Empty;
+    public decimal OverallAveragePercentage { get; set; }
+    public string OverallStatus { get; set; } = "GOOD_STANDING";
+    public List<string> StrongestSubjects { get; set; } = new();
+    public List<string> PriorityInterventionSubjects { get; set; } = new();
+    public List<string> RecommendedTopicsToRevise { get; set; } = new();
+    public string RecommendedWeeklyStudyHours { get; set; } = "14 hours/week";
+    public DateTime GeneratedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class StudyTimetableSessionDto
+{
+    public string SessionId { get; set; } = string.Empty;
+    public string SubjectName { get; set; } = string.Empty;
+    public string TopicName { get; set; } = string.Empty;
+    public DateTime ScheduledTime { get; set; }
+    public int DurationMinutes { get; set; } = 20; // 20-minute default study session
+    public DateTime ReminderTime { get; set; } // Default: 20 minutes before session
+    public bool IsCompleted { get; set; }
+}
+
+public class GradeProgressionResultDto
+{
+    public string LearnerId { get; set; } = string.Empty;
+    public string CurrentGrade { get; set; } = "Grade 11";
+    public string NextGrade { get; set; } = "Grade 12";
+    public bool MeetsPromotionRequirements { get; set; }
+    public string PromotionStatus { get; set; } = "PROMOTED_AUTOMATICALLY"; // PROMOTED_AUTOMATICALLY, BORDERLINE_REVIEW, REPEAT_RECOMMENDED
+    public List<string> NextGradeEnrolledSubjects { get; set; } = new();
+    public string Reason { get; set; } = string.Empty;
+}
+
+public class ApsCareerPathwayDto
+{
+    public string LearnerId { get; set; } = string.Empty;
+    public int CalculatedApsScore { get; set; }
+    public List<UniversityCourseEligibilityDto> EligibleCourses { get; set; } = new();
+    public List<string> RecommendedCareerPathways { get; set; } = new();
+}
+
+public class UniversityCourseEligibilityDto
+{
+    public string UniversityName { get; set; } = string.Empty;
+    public string CourseName { get; set; } = string.Empty;
+    public int MinimumApsRequired { get; set; }
+    public bool IsEligible { get; set; }
+    public string PrerequisiteSubjectNotes { get; set; } = string.Empty;
+}

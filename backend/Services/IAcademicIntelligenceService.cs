@@ -1,0 +1,12 @@
+using LampOfWisdom.Backend.Models;
+
+namespace LampOfWisdom.Backend.Services;
+
+public interface IAcademicIntelligenceService
+{
+    GlobalAcademicCalendarDto GetAcademicCalendar(string country, string curriculum, string year);
+    AcademicDiagnosticReportDto AnalyzePerformance(AcademicResultsSubmissionDto submission);
+    List<StudyTimetableSessionDto> GenerateStudyTimetable(string learnerId, List<string> subjects);
+    GradeProgressionResultDto EvaluateGradeProgression(AcademicResultsSubmissionDto submission);
+    ApsCareerPathwayDto CalculateApsAndPathways(AcademicResultsSubmissionDto submission);
+}

@@ -64,6 +64,9 @@ builder.Services.AddLiveKitServices(builder.Configuration);
 // Register Consolidated AI Services & Cost Governance with Options Validation
 builder.Services.AddAiServices(builder.Configuration);
 
+// Register Global Academic Intelligence Service
+builder.Services.AddSingleton<IAcademicIntelligenceService, AcademicIntelligenceService>();
+
 var app = builder.Build();
 
 // Execute Startup Configuration Validation

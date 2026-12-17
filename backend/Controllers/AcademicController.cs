@@ -1,0 +1,77 @@
+using LampOfWisdom.Backend.Models;
+using LampOfWisdom.Backend.Services;
+using Microsoft.AspNetCore.Mvc;
+
+namespace LampOfWisdom.Backend.Controllers;
+
+[ApiController]
+[Route("api/v1/academic")]
+public class AcademicController : ControllerBase
+{
+    private readonly IAcademicIntelligenceService _academicService;
+    private readonly ILogger<AcademicController> _logger;
+
+    public AcademicController(
+        IAcademicIntelligenceService academicService,
+        ILogger<AcademicController> logger)
+    {
+        _academicService = academicService;
+        _logger = logger;
+    }
+
+    /// <summary>
+    /// Returns global academic calendar and term intelligence for country, curriculum, and year.
+    /// </summary>
+    [HttpGet("calendar")]
+    [ProducesResponseType(typeof(GlobalAcademicCalendarDto), StatusCodes.Status200OK)]
+    public IActionResult GetCalendar([FromQuery] string country = "South Africa", [FromQuery] string curriculum = "CAPS", [FromQuery] string year = "2026")
+    {
+        var calendar = _academicService.GetAcademicCalendar(country, curriculum, year);
+        return Ok(calendar);
+    }
+
+    /// <summary>
+    /// Submits learner academic term results and generates diagnostic performance analysis.
+    /// </summary>
+    [HttpPost("results/submit")]
+    [ProducesResponseType(typeof(AcademicDiagnosticReportDto), StatusCodes.Status200OK)]
+    public IActionResult SubmitResults([FromBody] AcademicResultsSubmissionDto submission)
+    {
+        var report = _academicService.AnalyzePerformance(submission);
+        return Ok(report);
+    }
+
+    /// <summary>
+    /// Generates intelligent personal study timetable with default 20-minute study session reminders.
+    /// </summary>
+    [HttpPost("timetable/generate")]
+    [ProducesResponseType(typeof(List<StudyTimetableSessionDto>), StatusCodes.Status200OK)]
+    public IActionResult GenerateTimetable([FromBody] CartCalculationRequestDto request)
+    {
+        var subjects = new List<string> { "Mathematics", "Physical Sciences", "Life Sciences", "English" };
+        var sessions = _academicService.GenerateStudyTimetable(request.LearnerId, subjects);
+        return Ok(sessions);
+    }
+
+    /// <summary>
+    /// Evaluates curriculum-specific end-of-year grade promotion requirements.
+    /// </summary>
+    [HttpPost("progression/evaluate")]
+    [ProducesResponseType(typeof(GradeProgressionResultDto), StatusCodes.Status200OK)]
+    public IActionResult EvaluateProgression([FromBody] AcademicResultsSubmissionDto submission)
+    {
+        var result = _academicService.EvaluateGradeProgression(submission);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Calculates South African APS score and matches university course eligibility & career pathways.
+    /// </summary>
+    [HttpPost("aps/calculate")]
+    [ProducesResponseType(typeof(ApsCareerPathwayDto), StatusCodes.Status200OK)]
+    public IActionResult CalculateAps([FromBody] AcademicResultsSubmissionDto submission)
+    {
+        var result = _academicService.CalculateApsAndPathways(submission);
+        return Ok(result);
+    }
+}
