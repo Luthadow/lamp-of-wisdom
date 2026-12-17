@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -13,7 +13,11 @@ import {
   Globe,
   ArrowRight,
   CheckCircle,
-  Star,
+  ShieldCheck,
+  Building2,
+  Heart,
+  School,
+  Sparkles,
   Zap
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -24,97 +28,142 @@ import { toast } from 'sonner';
 export default function LandingPage() {
   const navigate = useNavigate();
   const { login } = useAuth();
-  const [activeFeature, setActiveFeature] = useState(0);
 
   const handleDemo = async () => {
     try {
       await login('demo@lampofwisdom.com', 'demo123');
-      toast.success('Welcome to the Lamp Of Wisdom demo!');
+      toast.success('Welcome to the Lamp of Wisdom™ demonstration session!');
       navigate('/dashboard', { replace: true });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Demo login failed.');
+      toast.error(error instanceof Error ? error.message : 'Demo sign in failed.');
     }
   };
 
-  const features = [
+  const handleOwnerDemo = async () => {
+    try {
+      await login('owner@lampofwisdom.com', 'admin123');
+      toast.success('Welcome to Lamp of Wisdom™ Super Admin Command Centre!');
+      navigate('/admin', { replace: true });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Owner sign in failed.');
+    }
+  };
+
+  const workspaces = [
     {
+      title: 'Learner Universe',
+      role: 'Learners & Students',
+      description: 'AI Voice Tutors (Ralph & Melisa), Photo Solver, Exam Generators & APS Pathways',
+      icon: BookOpen,
+      action: () => navigate('/register?role=learner'),
+      color: 'border-l-4 border-l-[#44208C]',
+      badge: 'LEARNER PORTAL'
+    },
+    {
+      title: 'Parent Connect',
+      role: 'Parents & Guardians',
+      description: 'Learner linking via Account Number, academic mastery tracking & guardian oversight',
+      icon: Heart,
+      action: () => navigate('/register?role=parent'),
+      color: 'border-l-4 border-l-amber-500',
+      badge: 'GUARDIAN PORTAL'
+    },
+    {
+      title: 'Teacher Studio',
+      role: 'Educators & Content Creators',
+      description: 'Class management, lesson plans & AI material approval (DRAFT → APPROVED → PUBLISHED)',
+      icon: Users,
+      action: () => navigate('/register?role=teacher'),
+      color: 'border-l-4 border-l-indigo-600',
+      badge: 'EDUCATOR PORTAL'
+    },
+    {
+      title: 'Live Classrooms & Tutors',
+      role: 'Tutors & Live Broadcasters',
+      description: 'LiveKit Cloud WebSockets SFU classrooms, 400-learner room capacity & R6/R7/R8 payout rules',
       icon: Mic,
-      title: 'AI Voice Tutors',
-      description: 'Chat with Ralph & Melisa - your personal AI tutors available 24/7',
-      color: 'from-purple-500 to-pink-500'
+      action: () => navigate('/register?role=tutor'),
+      color: 'border-l-4 border-l-purple-600',
+      badge: 'LIVE CLASSROOMS'
     },
     {
-      icon: Camera,
-      title: 'Photo Problem Solver',
-      description: 'Upload math problems and get instant step-by-step solutions',
-      color: 'from-orange-500 to-yellow-500'
+      title: 'School Command Centre',
+      role: 'Principals & School Admins',
+      description: 'Institutional management, staff & grade enrolment, academic calendars & mastery intelligence',
+      icon: Building2,
+      action: () => navigate('/register?role=principal'),
+      color: 'border-l-4 border-l-blue-600',
+      badge: 'SCHOOL PORTAL'
     },
     {
-      icon: FileText,
-      title: 'Question Paper Generator',
-      description: 'Create custom exams and tests with AI-powered question banks',
-      color: 'from-blue-500 to-cyan-500'
-    },
-    {
-      icon: Brain,
-      title: 'Smart Study Room',
-      description: 'Interactive learning sessions adapted to your pace and style',
-      color: 'from-green-500 to-emerald-500'
-    },
-    {
-      icon: Trophy,
-      title: 'Gamified Learning',
-      description: 'Earn XP, badges, and compete on leaderboards while studying',
-      color: 'from-red-500 to-pink-500'
-    },
-    {
-      icon: Globe,
-      title: 'Global Curriculum',
-      description: 'South African CAPS, Cambridge IGCSE, IB, and university content',
-      color: 'from-indigo-500 to-purple-500'
+      title: 'District & Governance',
+      role: 'District & Governance Officials',
+      description: 'School performance analytics, district intelligence & privacy-preserving governance reports',
+      icon: School,
+      action: () => navigate('/register?role=district_user'),
+      color: 'border-l-4 border-l-slate-700',
+      badge: 'DISTRICT PORTAL'
     }
   ];
 
-  const stats = [
-    { number: '15+', label: 'Subjects Covered' },
-    { number: '11', label: 'SA Languages' },
-    { number: '100K+', label: 'Questions Generated' },
-    { number: '24/7', label: 'AI Tutor Support' }
-  ];
-
-  const testimonials = [
+  const plans = [
     {
-      name: 'Sarah M.',
-      grade: 'Grade 11',
-      text: 'The voice tutors helped me understand calculus in ways my teacher never could!',
-      rating: 5
+      name: 'Lamp Essential',
+      price: 'R149',
+      period: '/month',
+      description: 'Core CAPS/IEB study tools, exam generator & mastery tracking',
+      features: ['CAPS / IEB / Cambridge Subjects', 'Exam & Memorandum Generator', 'Smart Study Room Access', 'Mastery Progress Tracking'],
+      popular: false
     },
     {
-      name: 'Thabo K.',
-      grade: 'Grade 9',
-      text: 'Photo solver saved my homework! Just snap a picture and get detailed solutions.',
-      rating: 5
+      name: 'Lamp Plus',
+      price: 'R249',
+      period: '/month',
+      description: 'Complete AI learning ecosystem with Ralph & Melisa Voice Tutors',
+      features: ['All Essential Features', 'Ralph (Male Voice) AI Tutor', 'Melisa (Female Voice) AI Tutor', 'Photo Solver Vision Scans', 'APS Simulator & Career Guidance'],
+      popular: true
     },
     {
-      name: 'Aisha P.',
-      grade: 'Grade 12',
-      text: 'The gamification made studying addictive. I actually look forward to learning now!',
-      rating: 5
+      name: 'Lamp Premium',
+      price: 'R349',
+      period: '/month',
+      description: 'Unlimited AI capabilities, LiveKit classrooms & Custom Cart Add-ons',
+      features: ['All Plus Features', 'Unlimited AI Voice Minutes', 'LiveKit Cloud Classrooms', 'Custom Cart Add-On Eligibility', 'Priority Academic Support'],
+      popular: false
     }
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
-      {/* Navigation */}
-      <nav className="bg-white/80 backdrop-blur-md border-b sticky top-0 z-50">
+    <div className="min-h-screen bg-[#F8F6F1] text-[#11152B]">
+      {/* Navigation Bar */}
+      <nav className="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <Logo size="md" />
-            <div className="flex items-center gap-4">
-              <Button variant="ghost" onClick={() => navigate('/login')}>
+
+            <div className="flex items-center gap-3">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-[#44208C] hover:bg-purple-50 font-bold"
+                onClick={handleOwnerDemo}
+              >
+                <ShieldCheck className="h-4 w-4 mr-1 text-[#C9A34E]" />
+                Command Centre (/admin)
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('/login')}
+                className="border-slate-300"
+              >
                 Sign In
               </Button>
-              <Button onClick={() => navigate('/register')}>
+              <Button
+                size="sm"
+                onClick={() => navigate('/register')}
+                className="bg-[#44208C] hover:bg-[#33186B] text-white font-bold"
+              >
                 Get Started
               </Button>
             </div>
@@ -123,210 +172,143 @@ export default function LandingPage() {
       </nav>
 
       {/* Hero Section */}
-      <section className="py-20 px-4">
-        <div className="max-w-7xl mx-auto text-center">
-          <Badge className="mb-4 bg-gradient-to-r from-blue-600 to-purple-600">
-            🚀 Now with AI Voice Tutors & Photo Solver
-          </Badge>
-          
-          <h1 className="text-5xl md:text-7xl font-bold mb-6">
-            <span className="bg-gradient-to-r from-blue-600 via-purple-600 to-green-600 bg-clip-text text-transparent">
-              Lamp Of Wisdom
-            </span>
-          </h1>
-          
-          <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-3xl mx-auto">
-            The Ultimate AI Study Zone - Your smart learning companion for academic excellence
-          </p>
-          
-          <p className="text-lg text-muted-foreground mb-10 max-w-2xl mx-auto">
-            Illuminating minds, one lesson at a time with advanced AI tutoring, 
-            photo problem solving, and gamified learning experiences.
-          </p>
+      <section className="py-16 px-4 max-w-7xl mx-auto text-center space-y-6">
+        <div className="inline-flex items-center gap-2 bg-purple-100 border border-purple-200 text-[#44208C] px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider">
+          <Sparkles className="h-4 w-4 text-[#C9A34E]" />
+          Lamp of Wisdom™ — Unified Intelligent Education Ecosystem
+        </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16">
-            <Button 
-              size="lg" 
-              className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
-              onClick={() => navigate('/register')}
-            >
-              Start Learning Free
-              <ArrowRight className="ml-2 h-5 w-5" />
-            </Button>
-            <Button 
-              size="lg" 
-              variant="outline"
-              onClick={handleDemo}
-            >
-              <Zap className="mr-2 h-5 w-5" />
-              Try Demo
-            </Button>
-          </div>
+        <h1 className="text-4xl sm:text-6xl font-extrabold text-[#11152B] tracking-tight leading-tight max-w-4xl mx-auto">
+          Prestige & Excellence in <br className="hidden sm:block" />
+          <span className="text-[#44208C]">AI-Powered Education</span>
+        </h1>
 
-          {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-4xl mx-auto">
-            {stats.map((stat, index) => (
-              <div key={index} className="text-center">
-                <div className="text-3xl md:text-4xl font-bold text-blue-600 mb-2">
-                  {stat.number}
-                </div>
-                <div className="text-sm text-muted-foreground">
-                  {stat.label}
-                </div>
-              </div>
-            ))}
-          </div>
+        <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
+          An integrated, AI-driven, internationally competitive education platform connecting learners, parents, teachers, tutors, school principals, and district officials.
+        </p>
+
+        <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+          <Button
+            size="lg"
+            onClick={() => navigate('/register')}
+            className="bg-[#44208C] hover:bg-[#33186B] text-white font-bold px-8 py-6 text-base shadow-lg"
+          >
+            Create Account & Enroll <ArrowRight className="ml-2 h-5 w-5 text-[#C9A34E]" />
+          </Button>
+          <Button
+            size="lg"
+            variant="outline"
+            onClick={handleDemo}
+            className="border-slate-300 font-bold px-8 py-6 text-base"
+          >
+            Explore Interactive Demo
+          </Button>
         </div>
       </section>
 
-      {/* Features Section */}
-      <section className="py-20 px-4 bg-white/50">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold mb-4">
-              Powerful AI-Driven Features
-            </h2>
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              Everything you need for academic success, powered by cutting-edge artificial intelligence
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {features.map((feature, index) => (
-              <Card 
-                key={index}
-                className="group hover:shadow-xl transition-all duration-300 cursor-pointer border-0 bg-white/80 backdrop-blur-sm"
-                onMouseEnter={() => setActiveFeature(index)}
-              >
-                <CardHeader>
-                  <div className={`w-12 h-12 rounded-lg bg-gradient-to-r ${feature.color} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
-                    <feature.icon className="h-6 w-6 text-white" />
-                  </div>
-                  <CardTitle className="text-xl group-hover:text-blue-600 transition-colors">
-                    {feature.title}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-muted-foreground">
-                    {feature.description}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonials */}
-      <section className="py-20 px-4">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold mb-4">
-              Loved by Students Everywhere
-            </h2>
-            <p className="text-xl text-muted-foreground">
-              See how Lamp Of Wisdom is transforming education
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {testimonials.map((testimonial, index) => (
-              <Card key={index} className="bg-white/80 backdrop-blur-sm border-0">
-                <CardContent className="p-6">
-                  <div className="flex items-center mb-4">
-                    {[...Array(testimonial.rating)].map((_, i) => (
-                      <Star key={i} className="h-5 w-5 fill-yellow-400 text-yellow-400" />
-                    ))}
-                  </div>
-                  <p className="text-muted-foreground mb-4 italic">
-                    "{testimonial.text}"
-                  </p>
-                  <div>
-                    <p className="font-semibold">{testimonial.name}</p>
-                    <p className="text-sm text-muted-foreground">{testimonial.grade}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="py-20 px-4 bg-gradient-to-r from-blue-600 to-purple-600">
-        <div className="max-w-4xl mx-auto text-center text-white">
-          <h2 className="text-4xl font-bold mb-4">
-            Ready to Transform Your Learning?
+      {/* Multi-Role Workspace Portals */}
+      <section className="py-12 px-4 max-w-7xl mx-auto space-y-6">
+        <div className="text-center space-y-2">
+          <h2 className="text-3xl font-extrabold text-[#11152B]">
+            Unified Operational Workspaces
           </h2>
-          <p className="text-xl mb-8 opacity-90">
-            Join thousands of students already excelling with Lamp Of Wisdom
+          <p className="text-sm text-slate-600 max-w-xl mx-auto">
+            Select your role to access your dedicated Lamp of Wisdom™ workspace portal
           </p>
-          
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button 
-              size="lg" 
-              variant="secondary"
-              onClick={() => navigate('/register')}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {workspaces.map((ws, index) => (
+            <Card
+              key={index}
+              className={`bg-white shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer border border-slate-200 ${ws.color}`}
+              onClick={ws.action}
             >
-              Start Free Today
-              <ArrowRight className="ml-2 h-5 w-5" />
-            </Button>
-            <Button 
-              size="lg" 
-              variant="outline"
-              className="border-white text-white hover:bg-white hover:text-blue-600"
-              onClick={() => navigate('/login')}
-            >
-              Sign In
-            </Button>
-          </div>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="p-3 bg-purple-50 text-[#44208C] rounded-lg">
+                    <ws.icon className="h-6 w-6" />
+                  </div>
+                  <Badge variant="secondary" className="text-[10px] font-bold uppercase bg-slate-100">
+                    {ws.badge}
+                  </Badge>
+                </div>
+                <CardTitle className="text-xl font-bold text-[#11152B]">{ws.title}</CardTitle>
+                <p className="text-xs font-semibold text-[#44208C]">{ws.role}</p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-xs text-slate-600 leading-relaxed">{ws.description}</p>
+                <Button variant="ghost" size="sm" className="w-full justify-between text-[#44208C] hover:bg-purple-50 font-bold text-xs">
+                  Enter Portal <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      {/* Subscription Plans */}
+      <section className="py-12 px-4 max-w-7xl mx-auto space-y-6">
+        <div className="text-center space-y-2">
+          <Badge className="bg-[#44208C] text-white">Commercial Subscriptions</Badge>
+          <h2 className="text-3xl font-extrabold text-[#11152B]">
+            Transparent Individual & Institutional Plans
+          </h2>
+          <p className="text-sm text-slate-600 max-w-xl mx-auto">
+            All prices are 15% South African VAT inclusive. Annual billing receives a 5% discount.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {plans.map((plan, index) => (
+            <Card key={index} className={`bg-white border-2 ${plan.popular ? 'border-[#44208C] shadow-lg relative' : 'border-slate-200 shadow-sm'}`}>
+              {plan.popular && (
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#C9A34E] text-[#11152B] text-[10px] font-extrabold px-3 py-0.5 rounded-full uppercase tracking-wider">
+                  MOST POPULAR
+                </div>
+              )}
+              <CardHeader className="text-center pb-4">
+                <CardTitle className="text-xl font-bold text-[#11152B]">{plan.name}</CardTitle>
+                <div className="flex items-baseline justify-center gap-1 mt-2">
+                  <span className="text-4xl font-extrabold text-[#44208C]">{plan.price}</span>
+                  <span className="text-xs text-slate-500">{plan.period}</span>
+                </div>
+                <p className="text-xs text-slate-500 mt-2">{plan.description}</p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <ul className="space-y-2 text-xs">
+                  {plan.features.map((feat, fIdx) => (
+                    <li key={fIdx} className="flex items-center gap-2 text-slate-700">
+                      <CheckCircle className="h-4 w-4 text-[#C9A34E] flex-shrink-0" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Button
+                  onClick={() => navigate('/register')}
+                  className={`w-full font-bold ${plan.popular ? 'bg-[#44208C] hover:bg-[#33186B] text-white' : 'bg-slate-900 hover:bg-slate-800 text-white'}`}
+                >
+                  Select {plan.name}
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="bg-gray-900 text-white py-12 px-4">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <div>
-              <Logo size="md" className="mb-4" />
-              <p className="text-gray-400">
-                Illuminating minds, one lesson at a time.
-              </p>
-            </div>
-            
-            <div>
-              <h3 className="font-semibold mb-4">Features</h3>
-              <ul className="space-y-2 text-gray-400">
-                <li>AI Voice Tutors</li>
-                <li>Photo Problem Solver</li>
-                <li>Question Generator</li>
-                <li>Study Analytics</li>
-              </ul>
-            </div>
-            
-            <div>
-              <h3 className="font-semibold mb-4">Subjects</h3>
-              <ul className="space-y-2 text-gray-400">
-                <li>Mathematics</li>
-                <li>Sciences</li>
-                <li>Languages</li>
-                <li>Social Studies</li>
-              </ul>
-            </div>
-            
-            <div>
-              <h3 className="font-semibold mb-4">Support</h3>
-              <ul className="space-y-2 text-gray-400">
-                <li>Help Center</li>
-                <li>Contact Us</li>
-                <li>Community</li>
-                <li>Feedback</li>
-              </ul>
-            </div>
+      <footer className="bg-[#11152B] text-white border-t border-slate-800 py-10 px-4">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="space-y-2 text-center md:text-left">
+            <Logo size="md" variant="light-text" />
+            <p className="text-xs text-slate-400">
+              Lamp of Wisdom™ — Unified Intelligent Learning Ecosystem. All rights reserved.
+            </p>
           </div>
-          
-          <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
-            <p>&copy; 2024 Lamp Of Wisdom. All rights reserved.</p>
+          <div className="flex items-center gap-6 text-xs text-slate-300">
+            <button onClick={() => navigate('/login')} className="hover:text-white">Sign In</button>
+            <button onClick={() => navigate('/register')} className="hover:text-white">Register</button>
+            <button onClick={handleOwnerDemo} className="hover:text-[#C9A34E]">Super Admin (/admin)</button>
           </div>
         </div>
       </footer>
