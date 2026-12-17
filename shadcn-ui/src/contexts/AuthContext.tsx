@@ -56,7 +56,7 @@ const SUPER_ADMIN_ACCOUNT: StoredAccount = {
   id: 'owner-admin',
   name: 'Lamp Of Wisdom Owner (Super Admin)',
   email: 'owner@lampofwisdom.com',
-  password: 'LampOwner#2026!Secure',
+  password: 'LampOwner#2026!X9q7M4v2',
   role: 'owner',
   grade: 'Executive Command',
   school: 'Lamp Of Wisdom Command Centre',
@@ -65,35 +65,9 @@ const SUPER_ADMIN_ACCOUNT: StoredAccount = {
   createdAt: '2024-01-01T00:00:00.000Z',
 };
 
-const OWNER_RAPHAEL_ACCOUNT: StoredAccount = {
-  id: 'owner-raphael',
-  name: 'Platform Owner (Raphael)',
-  email: 'sogoniraphael@gmail.com',
-  password: 'LampOwner#2026!Secure',
-  role: 'owner',
-  grade: 'Executive Command',
-  school: 'Lamp Of Wisdom Command Centre',
-  subjects: ['Platform Administration', 'Governance'],
-  avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=raphael',
-  createdAt: '2024-01-01T00:00:00.000Z',
-};
+const INITIAL_ACCOUNTS = [DEMO_ACCOUNT, SUPER_ADMIN_ACCOUNT];
 
-const OWNER_NKATSO_ACCOUNT: StoredAccount = {
-  id: 'owner-nkatso',
-  name: 'Platform Owner (Nkatso)',
-  email: 'nkatso98@gmail.com',
-  password: 'LampOwner#2026!Secure',
-  role: 'owner',
-  grade: 'Executive Command',
-  school: 'Lamp Of Wisdom Command Centre',
-  subjects: ['Platform Administration', 'Governance'],
-  avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=nkatso',
-  createdAt: '2024-01-01T00:00:00.000Z',
-};
-
-const INITIAL_ACCOUNTS = [DEMO_ACCOUNT, SUPER_ADMIN_ACCOUNT, OWNER_RAPHAEL_ACCOUNT, OWNER_NKATSO_ACCOUNT];
-
-/** Read the persisted account list, always including built-in accounts. */
+/** Read the persisted account list, enforcing built-in accounts and credentials. */
 function readAccounts(): StoredAccount[] {
   try {
     const raw = localStorage.getItem(ACCOUNTS_KEY);
@@ -101,7 +75,11 @@ function readAccounts(): StoredAccount[] {
     if (!Array.isArray(parsed)) return INITIAL_ACCOUNTS;
     const merged = [...parsed];
     for (const initAcc of INITIAL_ACCOUNTS) {
-      if (!merged.some((acc) => acc.email.toLowerCase() === initAcc.email.toLowerCase())) {
+      const existingIdx = merged.findIndex((acc) => acc.email.toLowerCase() === initAcc.email.toLowerCase());
+      if (existingIdx >= 0) {
+        // Enforce updated credential security for built-in owner account
+        merged[existingIdx] = initAcc;
+      } else {
         merged.unshift(initAcc);
       }
     }
@@ -181,6 +159,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error('Password must be at least 6 characters.');
     }
 
+    // Safeguard: Public registration cannot grant owner/super_admin role
+    const assignedRole = (userData.role === 'owner' || userData.role === 'super_admin' || userData.role === 'admin')
+      ? 'learner'
+      : (userData.role ?? 'learner');
+
     setLoading(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 900));
@@ -195,7 +178,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         name: userData.name.trim(),
         email: normalizedEmail,
         password: userData.password,
-        role: userData.role ?? 'learner',
+        role: assignedRole,
         grade: userData.grade,
         school: userData.school,
         subjects: userData.subjects ?? [],

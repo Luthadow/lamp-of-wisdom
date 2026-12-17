@@ -38,18 +38,14 @@ import { cn } from '@/lib/utils';
 // Helper to check admin/owner access
 function isSuperAdminOrOwner(user: { email?: string; role?: string } | null): boolean {
   if (!user) return false;
-  const email = user.email?.toLowerCase() || '';
-  const role = user.role?.toLowerCase() || '';
+  const email = user.email?.trim().toLowerCase() || '';
+  const role = user.role?.trim().toLowerCase() || '';
 
   return (
     role === 'owner' ||
     role === 'admin' ||
     role === 'super_admin' ||
-    email.includes('admin') ||
-    email.includes('owner') ||
-    email === 'sogoniraphael@gmail.com' ||
-    email === 'nkatso98@gmail.com' ||
-    email === 'luthando@lampofwisdom.com'
+    email === 'owner@lampofwisdom.com'
   );
 }
 
