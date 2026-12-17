@@ -34,6 +34,8 @@ interface AuthContextType {
   logout: () => void;
 }
 
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
 const ACCOUNTS_KEY = 'lampofwisdom_accounts';
 const SESSION_KEY = 'lampofwisdom_user';
 
