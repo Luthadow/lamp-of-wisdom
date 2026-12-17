@@ -14,6 +14,7 @@ public class LampDbContext : DbContext
     public DbSet<AiBudgetReservationEntity> AiBudgetReservations => Set<AiBudgetReservationEntity>();
     public DbSet<AiIdempotencyRecordEntity> AiIdempotencyRecords => Set<AiIdempotencyRecordEntity>();
     public DbSet<AiReconciliationExceptionEntity> AiReconciliationExceptions => Set<AiReconciliationExceptionEntity>();
+    public DbSet<SavedCartEntity> SavedCarts => Set<SavedCartEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -63,6 +64,15 @@ public class LampDbContext : DbContext
             entity.HasKey(e => e.ExceptionId);
             entity.HasIndex(e => e.RequestId).HasDatabaseName("idx_exc_request_id");
         });
+
+        // 5. Persistent Customer Cart Entity Configuration
+        modelBuilder.Entity<SavedCartEntity>(entity =>
+        {
+            entity.ToTable("saved_carts");
+            entity.HasKey(e => e.LearnerId);
+            entity.Property(e => e.FinalMonthlyPriceZAR).HasColumnType("decimal(12, 6)");
+            entity.Property(e => e.VatZAR).HasColumnType("decimal(12, 6)");
+        });
     }
 }
 
@@ -103,7 +113,7 @@ public class AiBudgetReservationEntity
     public string ModelId { get; set; } = string.Empty;
     public decimal EstimatedCostZAR { get; set; } // NUMERIC(12,6) PostgreSQL Precision
     public string Tier { get; set; } = "plus";
-    public string Status { get; set; } = "PENDING"; // PENDING, DISPATCHED, RECONCILED, RELEASED, EXPIRED, FAILED_CONFIRMED, UNKNOWN_OUTCOME
+    public string Status { get; set; } = "PENDING";
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }
@@ -128,4 +138,15 @@ public class AiReconciliationExceptionEntity
     public string ErrorMessage { get; set; } = string.Empty;
     public string Status { get; set; } = "RECONCILIATION_REQUIRED";
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class SavedCartEntity
+{
+    public string LearnerId { get; set; } = string.Empty;
+    public string PlanId { get; set; } = "plus";
+    public string CartJson { get; set; } = string.Empty;
+    public decimal FinalMonthlyPriceZAR { get; set; }
+    public decimal VatZAR { get; set; }
+    public bool IsAnnualBilling { get; set; }
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }

@@ -411,6 +411,27 @@ public class PayFastService : IPayFastService
         };
     }
 
+    private static readonly Dictionary<string, CartCalculationResultDto> _savedCarts = new(StringComparer.OrdinalIgnoreCase);
+
+    public CartCalculationResultDto SaveCustomerCart(string learnerId, CartCalculationRequestDto request)
+    {
+        var calculated = CalculateCart(request);
+        lock (_savedCarts)
+        {
+            _savedCarts[learnerId.Trim().ToLower()] = calculated;
+        }
+        return calculated;
+    }
+
+    public CartCalculationResultDto? GetCustomerCart(string learnerId)
+    {
+        lock (_savedCarts)
+        {
+            _savedCarts.TryGetValue(learnerId.Trim().ToLower(), out var cart);
+            return cart;
+        }
+    }
+
     public CartCalculationResultDto GetApprovedCustomPremiumReferenceCart()
     {
         var request = new CartCalculationRequestDto

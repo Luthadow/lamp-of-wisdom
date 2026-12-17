@@ -147,6 +147,38 @@ public class PayFastController : ControllerBase
     }
 
     /// <summary>
+    /// Saves customer cart to server-side store mapped to authenticated learner identity.
+    /// </summary>
+    [HttpPost("cart/save")]
+    [ProducesResponseType(typeof(CartCalculationResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public IActionResult SaveCart([FromBody] CartCalculationRequestDto request)
+    {
+        if (string.IsNullOrWhiteSpace(request.LearnerId))
+        {
+            return BadRequest(new { Error = "LearnerId is required for authenticated cart persistence." });
+        }
+        var result = _payFastService.SaveCustomerCart(request.LearnerId, request);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Retrieves authenticated customer cart from server-side store.
+    /// </summary>
+    [HttpGet("cart/user/{learnerId}")]
+    [ProducesResponseType(typeof(CartCalculationResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public IActionResult GetUserCart(string learnerId)
+    {
+        var cart = _payFastService.GetCustomerCart(learnerId);
+        if (cart == null)
+        {
+            return NotFound(new { Error = $"No saved cart found for learner identity '{learnerId}'." });
+        }
+        return Ok(cart);
+    }
+
+    /// <summary>
     /// Returns the reconciled R1,184/month Custom Premium reference cart calculation.
     /// </summary>
     [HttpGet("cart/reference")]

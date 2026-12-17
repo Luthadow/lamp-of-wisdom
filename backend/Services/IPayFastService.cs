@@ -15,4 +15,6 @@ public interface IPayFastService
     IEnumerable<AddOnCatalogueItemDto> GetAddOnCatalogue();
     CartCalculationResultDto CalculateCart(CartCalculationRequestDto request);
     CartCalculationResultDto GetApprovedCustomPremiumReferenceCart();
+    CartCalculationResultDto SaveCustomerCart(string learnerId, CartCalculationRequestDto request);
+    CartCalculationResultDto? GetCustomerCart(string learnerId);
 }

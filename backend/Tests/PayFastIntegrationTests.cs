@@ -170,6 +170,53 @@ public class PayFastIntegrationTests
 
         Assert("Test 15", validTotals15, $"Reconciled R1,184/mo Custom Premium Cart verified (Base: R349, Add-Ons: R835, Total: R{refCart15.FinalMonthlyPriceZAR}, VAT: R{refCart15.VatZAR}).");
 
+        // Test 16: Authenticated Server-Side Cart Persistence & Customer Isolation
+        var service16 = CreateService();
+        service16.SaveCustomerCart("learner_alpha", new CartCalculationRequestDto
+        {
+            PlanId = "plus",
+            LearnerId = "learner_alpha",
+            AddOns = new List<CartItemDto> { new CartItemDto { ServiceKey = "exam_paper", Quantity = 5 } }
+        });
+
+        var alphaCart = service16.GetCustomerCart("learner_alpha");
+        var betaCart = service16.GetCustomerCart("learner_beta");
+
+        bool test16Passed = alphaCart != null &&
+                            alphaCart.PlanId == "plus" &&
+                            alphaCart.CalculatedLineItems.Count == 1 &&
+                            alphaCart.CalculatedLineItems[0].LineTotalZAR == 60.00m &&
+                            betaCart == null;
+
+        Assert("Test 16", test16Passed, "Authenticated cross-device server-side cart persistence & customer isolation verified.");
+
+        // Test 17: 5% Annual Discount Calculation across all 4 plans
+        var service17 = CreateService();
+        var essentialAnnual = service17.CalculateCart(new CartCalculationRequestDto { PlanId = "essential", IsAnnualBilling = true });
+        var plusAnnual = service17.CalculateCart(new CartCalculationRequestDto { PlanId = "plus", IsAnnualBilling = true });
+        var premiumAnnual = service17.CalculateCart(new CartCalculationRequestDto { PlanId = "premium", IsAnnualBilling = true });
+        var customAnnual = service17.CalculateCart(new CartCalculationRequestDto
+        {
+            PlanId = "custom_premium",
+            IsAnnualBilling = true,
+            AddOns = new List<CartItemDto>
+            {
+                new CartItemDto { ServiceKey = "exam_paper", Quantity = 20 },
+                new CartItemDto { ServiceKey = "live_tutor_class", Quantity = 4 },
+                new CartItemDto { ServiceKey = "voice_ai_minutes", Quantity = 60 },
+                new CartItemDto { ServiceKey = "photo_solver", Quantity = 25 },
+                new CartItemDto { ServiceKey = "practice_question_set", Quantity = 20 },
+                new CartItemDto { ServiceKey = "ai_tutor_session", Quantity = 20 }
+            }
+        });
+
+        bool test17Passed = essentialAnnual.AnnualDiscountZAR == 7.45m && essentialAnnual.FinalMonthlyPriceZAR == 141.55m &&
+                            plusAnnual.AnnualDiscountZAR == 12.45m && plusAnnual.FinalMonthlyPriceZAR == 236.55m &&
+                            premiumAnnual.AnnualDiscountZAR == 17.45m && premiumAnnual.FinalMonthlyPriceZAR == 331.55m &&
+                            customAnnual.AnnualDiscountZAR == 59.20m && customAnnual.FinalMonthlyPriceZAR == 1124.80m;
+
+        Assert("Test 17", test17Passed, "Approved 5% annual discount calculations verified across Essential, Plus, Premium & Custom Premium.");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");
