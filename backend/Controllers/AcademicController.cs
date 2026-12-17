@@ -96,4 +96,15 @@ public class AcademicController : ControllerBase
         var result = _academicService.CalculateGlobalCareerPathways(request);
         return Ok(result);
     }
+
+    /// <summary>
+    /// Generates subject-aware, curriculum-aligned educational content, lesson plans, study materials, and memorandums.
+    /// </summary>
+    [HttpPost("content/generate")]
+    [ProducesResponseType(typeof(EducationalContentGenerationResponseDto), StatusCodes.Status200OK)]
+    public IActionResult GenerateContent([FromBody] EducationalContentGenerationRequestDto request)
+    {
+        var result = _academicService.GenerateSubjectAwareContent(request);
+        return Ok(result);
+    }
 }

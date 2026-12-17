@@ -133,3 +133,37 @@ public class SubjectCatalogueItemDto
     public bool HasPracticalAssessment { get; set; }
     public bool HasSvgVisuals { get; set; }
 }
+
+public class EducationalContentGenerationRequestDto
+{
+    public string LearnerId { get; set; } = "learner_001";
+    public string ContentType { get; set; } = "learning_material"; // learning_material, lesson_plan, study_notes, worksheet, exam_paper, memorandum, revision_guide
+    public string Country { get; set; } = "South Africa";
+    public string Curriculum { get; set; } = "CAPS";
+    public string Grade { get; set; } = "Grade 11";
+    public string Subject { get; set; } = "Geography";
+    public string Topic { get; set; } = "Geomorphology & Mapwork";
+    public string Subtopic { get; set; } = "Fluvial Processes & Contour Analysis";
+    public int TargetDurationMinutes { get; set; } = 45;
+    public int TotalMarks { get; set; } = 50;
+    public string DifficultyLevel { get; set; } = "medium";
+    public string Language { get; set; } = "English";
+}
+
+public class EducationalContentGenerationResponseDto
+{
+    public string ContentId { get; set; } = string.Empty;
+    public string ContentType { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Subject { get; set; } = string.Empty;
+    public string Grade { get; set; } = string.Empty;
+    public string Curriculum { get; set; } = string.Empty;
+    public string GeneratedMarkdownBody { get; set; } = string.Empty;
+    public string MemorandumMarkdown { get; set; } = string.Empty;
+    public List<string> LearningObjectives { get; set; } = new();
+    public List<string> Misconceptions { get; set; } = new();
+    public string VisualSvgMarkup { get; set; } = string.Empty;
+    public string Status { get; set; } = "APPROVED"; // DRAFT, TECHNICAL_VALIDATION, MODERATION, APPROVED, PUBLISHED
+    public int QualityScore { get; set; } = 95;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
