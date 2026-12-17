@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Logo from '@/components/ui/logo';
+import LampOfWisdomLogo from '@/components/common/LampOfWisdomLogo';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import CinematicHeroBackground from '@/components/common/CinematicHeroBackground';
@@ -150,10 +151,15 @@ export default function LandingPage() {
 
       {/* Cinematic 3D Hero Video Background Section */}
       <CinematicHeroBackground>
-        <div className="text-center space-y-4 sm:space-y-6">
-          <div className="inline-flex items-center gap-2 bg-[#C9A34E]/20 border border-[#C9A34E]/40 text-[#C9A34E] px-3 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider backdrop-blur-md">
-            <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#C9A34E]" />
-            The Future of Intelligent Learning — Lamp of Wisdom™
+        <div className="text-center space-y-4 sm:space-y-6 flex flex-col items-center">
+          {/* Big Visible Official Lamp of Wisdom Logo in Hero Center */}
+          <div className="mb-2 transition-transform hover:scale-105 duration-300 drop-shadow-xl">
+            <LampOfWisdomLogo height={95} variant="light-text" />
+          </div>
+
+          <div className="inline-flex items-center gap-2 bg-[#C9A34E]/20 border border-[#C9A34E]/40 text-[#C9A34E] px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-widest backdrop-blur-md shadow-lg">
+            <Sparkles className="h-4 w-4 text-[#C9A34E]" />
+            The Future of Intelligent Learning
           </div>
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight max-w-4xl mx-auto drop-shadow-md">
