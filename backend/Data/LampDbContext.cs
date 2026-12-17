@@ -9,6 +9,7 @@ public class LampDbContext : DbContext
     {
     }
 
+    public DbSet<AiBudgetAccountEntity> AiBudgetAccounts => Set<AiBudgetAccountEntity>();
     public DbSet<AiUsageRecordEntity> AiUsageRecords => Set<AiUsageRecordEntity>();
     public DbSet<AiBudgetReservationEntity> AiBudgetReservations => Set<AiBudgetReservationEntity>();
     public DbSet<AiIdempotencyRecordEntity> AiIdempotencyRecords => Set<AiIdempotencyRecordEntity>();
@@ -17,6 +18,17 @@ public class LampDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        // 0. AI Budget Accounts Entity Configuration (NUMERIC 12,6 Precision)
+        modelBuilder.Entity<AiBudgetAccountEntity>(entity =>
+        {
+            entity.ToTable("ai_budget_accounts");
+            entity.HasKey(e => e.LearnerId);
+            entity.Property(e => e.HardLimitZAR).HasColumnType("decimal(12, 6)");
+            entity.Property(e => e.SettledSpendZAR).HasColumnType("decimal(12, 6)");
+            entity.Property(e => e.PendingExposureZAR).HasColumnType("decimal(12, 6)");
+            entity.Property(e => e.AvailableBalanceZAR).HasColumnType("decimal(12, 6)");
+        });
 
         // 1. AI Usage Records Entity Configuration (NUMERIC 12,6 Precision)
         modelBuilder.Entity<AiUsageRecordEntity>(entity =>
@@ -54,6 +66,17 @@ public class LampDbContext : DbContext
     }
 }
 
+public class AiBudgetAccountEntity
+{
+    public string LearnerId { get; set; } = string.Empty;
+    public string Tier { get; set; } = "plus";
+    public decimal HardLimitZAR { get; set; } = 25.00m; // NUMERIC(12,6) PostgreSQL Precision
+    public decimal SettledSpendZAR { get; set; } // NUMERIC(12,6) PostgreSQL Precision
+    public decimal PendingExposureZAR { get; set; } // NUMERIC(12,6) PostgreSQL Precision
+    public decimal AvailableBalanceZAR { get; set; } = 25.00m; // NUMERIC(12,6) PostgreSQL Precision
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
 public class AiUsageRecordEntity
 {
     public string RequestId { get; set; } = string.Empty;
@@ -80,7 +103,7 @@ public class AiBudgetReservationEntity
     public string ModelId { get; set; } = string.Empty;
     public decimal EstimatedCostZAR { get; set; } // NUMERIC(12,6) PostgreSQL Precision
     public string Tier { get; set; } = "plus";
-    public string Status { get; set; } = "PENDING"; // PENDING, RECONCILED, RELEASED, EXPIRED
+    public string Status { get; set; } = "PENDING"; // PENDING, DISPATCHED, RECONCILED, RELEASED, EXPIRED, FAILED_CONFIRMED, UNKNOWN_OUTCOME
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }

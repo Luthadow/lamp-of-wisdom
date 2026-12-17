@@ -122,6 +122,23 @@ public class AiCostGovernanceService : IAiCostGovernanceService
 
             if (dbContext != null)
             {
+                var account = dbContext.AiBudgetAccounts.Find(learnerId);
+                if (account == null)
+                {
+                    account = new AiBudgetAccountEntity
+                    {
+                        LearnerId = learnerId,
+                        Tier = tier,
+                        HardLimitZAR = policy.HardLimit100,
+                        SettledSpendZAR = 0m,
+                        PendingExposureZAR = 0m,
+                        AvailableBalanceZAR = policy.HardLimit100,
+                        UpdatedAtUtc = DateTime.UtcNow
+                    };
+                    dbContext.AiBudgetAccounts.Add(account);
+                    dbContext.SaveChanges();
+                }
+
                 settledSpend = dbContext.AiUsageRecords
                     .Where(r => r.LearnerId == learnerId && r.Success)
                     .Select(r => r.CalculatedCostZAR)
@@ -133,6 +150,12 @@ public class AiCostGovernanceService : IAiCostGovernanceService
                     .Select(r => r.EstimatedCostZAR)
                     .ToList()
                     .Sum();
+
+                account.SettledSpendZAR = settledSpend;
+                account.PendingExposureZAR = pendingSpend;
+                account.AvailableBalanceZAR = account.HardLimitZAR - (settledSpend + pendingSpend);
+                account.UpdatedAtUtc = DateTime.UtcNow;
+                dbContext.SaveChanges();
             }
             else
             {
