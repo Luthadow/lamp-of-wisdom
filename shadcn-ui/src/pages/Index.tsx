@@ -113,8 +113,8 @@ export default function LandingPage() {
       name: 'Lamp Premium',
       price: 'R349',
       period: '/month',
-      description: 'Unlimited AI capabilities, LiveKit classrooms & Custom Cart Add-ons',
-      features: ['All Plus Features', 'Unlimited AI Voice Minutes', 'LiveKit Cloud Classrooms', 'Custom Cart Add-On Eligibility', 'Priority Academic Support'],
+      description: 'Full Premium learning ecosystem, LiveKit classrooms & Custom Cart Add-ons',
+      features: ['All Plus Features', '30 Included AI Voice Minutes/mo', 'LiveKit Cloud Classrooms', 'Custom Cart Add-On Eligibility', 'Priority Academic Support'],
       popular: false
     }
   ];

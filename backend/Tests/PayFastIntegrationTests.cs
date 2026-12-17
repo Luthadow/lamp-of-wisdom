@@ -217,6 +217,18 @@ public class PayFastIntegrationTests
 
         Assert("Test 17", test17Passed, "Approved 5% annual discount calculations verified across Essential, Plus, Premium & Custom Premium.");
 
+        // Test 18: Finite AI Voice Allowance Verification
+        var service18 = CreateService();
+        var essentialCart = service18.CalculateCart(new CartCalculationRequestDto { PlanId = "essential" });
+        var plusCart = service18.CalculateCart(new CartCalculationRequestDto { PlanId = "plus" });
+        var premiumCart = service18.CalculateCart(new CartCalculationRequestDto { PlanId = "premium" });
+
+        bool test18Passed = essentialCart.IncludedVoiceMinutes == 0 &&
+                            plusCart.IncludedVoiceMinutes == 15 &&
+                            premiumCart.IncludedVoiceMinutes == 30;
+
+        Assert("Test 18", test18Passed, "Authoritative finite AI Voice allowances verified: Essential (0 mins), Plus (15 mins), Premium (30 mins).");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");

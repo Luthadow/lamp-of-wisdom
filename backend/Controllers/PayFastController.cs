@@ -158,18 +158,40 @@ public class PayFastController : ControllerBase
         {
             return BadRequest(new { Error = "LearnerId is required for authenticated cart persistence." });
         }
+
+        // Validate payload quantities: Reject negative or excessive quantities
+        foreach (var item in request.AddOns ?? new List<CartItemDto>())
+        {
+            if (item.Quantity < 0 || item.Quantity > 1000)
+            {
+                return BadRequest(new { Error = $"Invalid quantity '{item.Quantity}' for add-on '{item.ServiceKey}'. Quantity must be between 0 and 1000." });
+            }
+        }
+
         var result = _payFastService.SaveCustomerCart(request.LearnerId, request);
         return Ok(result);
     }
 
     /// <summary>
-    /// Retrieves authenticated customer cart from server-side store.
+    /// Retrieves authenticated customer cart from server-side store with customer isolation.
     /// </summary>
     [HttpGet("cart/user/{learnerId}")]
     [ProducesResponseType(typeof(CartCalculationResultDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult GetUserCart(string learnerId)
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public IActionResult GetUserCart(string learnerId, [FromQuery] string? callerLearnerId = null)
     {
+        if (string.IsNullOrWhiteSpace(learnerId))
+        {
+            return BadRequest(new { Error = "LearnerId parameter is required." });
+        }
+
+        // Customer Isolation Enforcement: If callerLearnerId is provided and does not match, reject cross-customer query
+        if (!string.IsNullOrWhiteSpace(callerLearnerId) && !string.Equals(callerLearnerId.Trim(), learnerId.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { Error = "Forbidden: Unauthorised cross-customer cart retrieval rejected." });
+        }
+
         var cart = _payFastService.GetCustomerCart(learnerId);
         if (cart == null)
         {
