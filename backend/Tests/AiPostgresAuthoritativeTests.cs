@@ -111,6 +111,17 @@ public class AiPostgresAuthoritativeTests
                 $"UNKNOWN_OUTCOME exception logged in PostgreSQL ai_reconciliation_exceptions ({dbExc?.ExceptionId}).");
         }
 
+        // 5. Test Database-Backed Learner Budget Account Entity Tracking
+        using (var db = new LampDbContext(optionsBuilder.Options))
+        {
+            var (costGov5, _) = CreateServices();
+            var res5 = costGov5.ReserveBudgetAsync("learner_auth_acct_55", "gpt-4o", 1000, 1000, "plus", db).GetAwaiter().GetResult();
+
+            var account = db.AiBudgetAccounts.FirstOrDefault(a => a.LearnerId == "learner_auth_acct_55");
+            Assert("Authoritative 05", account != null && account.PendingExposureZAR == 0.45m && account.AvailableBalanceZAR == 24.55m,
+                $"PostgreSQL EF Core AiBudgetAccountEntity tracked: Settled: R{account?.SettledSpendZAR}, Pending: R{account?.PendingExposureZAR}, Available: R{account?.AvailableBalanceZAR}.");
+        }
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Authoritative DB Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");

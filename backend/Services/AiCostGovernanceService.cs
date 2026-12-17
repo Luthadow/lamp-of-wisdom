@@ -210,6 +210,15 @@ public class AiCostGovernanceService : IAiCostGovernanceService
                     CreatedAtUtc = DateTime.UtcNow,
                     UpdatedAtUtc = DateTime.UtcNow
                 });
+
+                var account = dbContext.AiBudgetAccounts.Find(learnerId);
+                if (account != null)
+                {
+                    account.PendingExposureZAR += estimatedCost;
+                    account.AvailableBalanceZAR = account.HardLimitZAR - (account.SettledSpendZAR + account.PendingExposureZAR);
+                    account.UpdatedAtUtc = DateTime.UtcNow;
+                }
+
                 dbContext.SaveChanges();
             }
 
