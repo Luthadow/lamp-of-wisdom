@@ -56,7 +56,7 @@ const SUPER_ADMIN_ACCOUNT: StoredAccount = {
   id: 'owner-admin',
   name: 'Lamp Of Wisdom Owner (Super Admin)',
   email: 'owner@lampofwisdom.com',
-  password: 'admin123',
+  password: 'LampOwner#2026!Secure',
   role: 'owner',
   grade: 'Executive Command',
   school: 'Lamp Of Wisdom Command Centre',
@@ -65,7 +65,33 @@ const SUPER_ADMIN_ACCOUNT: StoredAccount = {
   createdAt: '2024-01-01T00:00:00.000Z',
 };
 
-const INITIAL_ACCOUNTS = [DEMO_ACCOUNT, SUPER_ADMIN_ACCOUNT];
+const OWNER_RAPHAEL_ACCOUNT: StoredAccount = {
+  id: 'owner-raphael',
+  name: 'Platform Owner (Raphael)',
+  email: 'sogoniraphael@gmail.com',
+  password: 'LampOwner#2026!Secure',
+  role: 'owner',
+  grade: 'Executive Command',
+  school: 'Lamp Of Wisdom Command Centre',
+  subjects: ['Platform Administration', 'Governance'],
+  avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=raphael',
+  createdAt: '2024-01-01T00:00:00.000Z',
+};
+
+const OWNER_NKATSO_ACCOUNT: StoredAccount = {
+  id: 'owner-nkatso',
+  name: 'Platform Owner (Nkatso)',
+  email: 'nkatso98@gmail.com',
+  password: 'LampOwner#2026!Secure',
+  role: 'owner',
+  grade: 'Executive Command',
+  school: 'Lamp Of Wisdom Command Centre',
+  subjects: ['Platform Administration', 'Governance'],
+  avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=nkatso',
+  createdAt: '2024-01-01T00:00:00.000Z',
+};
+
+const INITIAL_ACCOUNTS = [DEMO_ACCOUNT, SUPER_ADMIN_ACCOUNT, OWNER_RAPHAEL_ACCOUNT, OWNER_NKATSO_ACCOUNT];
 
 /** Read the persisted account list, always including built-in accounts. */
 function readAccounts(): StoredAccount[] {
