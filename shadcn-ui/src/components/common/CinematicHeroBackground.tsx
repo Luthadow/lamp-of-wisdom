@@ -9,17 +9,17 @@ interface CinematicHeroBackgroundProps {
 export default function CinematicHeroBackground({
   children,
   posterUrl = 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1920&q=80',
-  videoUrl = 'https://assets.mixkit.co/videos/preview/mixkit-group-of-young-students-studying-together-41549-large.mp4'
+  videoUrl = 'https://vjs.zencdn.net/v/oceans.mp4'
 }: CinematicHeroBackgroundProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Force Autoplay & Loop execution on mount
+  // Programmatic Autoplay & Loop execution on mount
   useEffect(() => {
     if (videoRef.current) {
       videoRef.current.muted = true;
       videoRef.current.play().catch((err) => {
-        console.warn('Hero video autoplay fallback:', err);
+        console.warn('Hero video playback fallback:', err);
       });
     }
   }, [videoUrl]);
