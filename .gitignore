@@ -1,0 +1,50 @@
+# Node & Dependencies
+node_modules/
+dist/
+dist-ssr/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Python Build Outputs & Pycache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# .NET Build Outputs
+bin/
+obj/
+*.user
+*.userosscache
+*.sln.docstates
+
+# Database Files
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# Environment & Credentials
+.env
+.env.local
+.env.development
+.env.production
+.env*.local
+*.pem
+*.key
+
+# IDE & OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+*.pending.json
+.last_project_mode.json
+
+# All environment files (keep example template tracked)
+.env.*
+!.env.example
