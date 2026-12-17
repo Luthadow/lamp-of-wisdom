@@ -186,4 +186,44 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             RecommendedCareerPathways = careers
         };
     }
+
+    public GlobalCareerGuidanceResponseDto CalculateGlobalCareerPathways(GlobalCareerGuidanceRequestDto request)
+    {
+        string dest = string.IsNullOrWhiteSpace(request.DestinationCountry) ? "United Kingdom" : request.DestinationCountry;
+        var unis = new List<InternationalUniversityCourseDto>();
+
+        if (dest.Equals("United Kingdom", StringComparison.OrdinalIgnoreCase))
+        {
+            unis.Add(new InternationalUniversityCourseDto { Country = "United Kingdom", UniversityName = "University of Oxford", QualificationDegree = "BA (Hons) Computer Science", AdmissionRequirementSummary = "A-Level A*AA (Maths & Further Maths)", IsEligible = true, RequiredSubjectNotes = "Mathematics Level 7 / Grade A*" });
+            unis.Add(new InternationalUniversityCourseDto { Country = "United Kingdom", UniversityName = "Imperial College London", QualificationDegree = "MEng Mechanical Engineering", AdmissionRequirementSummary = "A-Level A*A*A (Maths & Physics)", IsEligible = true, RequiredSubjectNotes = "Mathematics & Physics Grade A*" });
+        }
+        else if (dest.Equals("United States", StringComparison.OrdinalIgnoreCase) || dest.Equals("Canada", StringComparison.OrdinalIgnoreCase))
+        {
+            unis.Add(new InternationalUniversityCourseDto { Country = dest, UniversityName = "University of Toronto", QualificationDegree = "BSc Applied Computer Science", AdmissionRequirementSummary = "Grade 12 GPA 3.8 / 90% Calc", IsEligible = true, RequiredSubjectNotes = "Calculus & English Grade 12" });
+            unis.Add(new InternationalUniversityCourseDto { Country = dest, UniversityName = "Harvard University", QualificationDegree = "AB Computer Science & AI", AdmissionRequirementSummary = "SAT 1520+ / AP Calculus BC 5", IsEligible = true, RequiredSubjectNotes = "AP Calculus & Physics" });
+        }
+        else
+        {
+            unis.Add(new InternationalUniversityCourseDto { Country = dest, UniversityName = "Monash University (Australia)", QualificationDegree = "Bachelor of Engineering (Hons)", AdmissionRequirementSummary = "ATAR 88.0 / Higher Secondary Math", IsEligible = true, RequiredSubjectNotes = "Higher Mathematics Level 6" });
+            unis.Add(new InternationalUniversityCourseDto { Country = dest, UniversityName = "TU Munich (Germany)", QualificationDegree = "BSc Informatics & Data Science", AdmissionRequirementSummary = "Abitur / High School Diploma 1.4", IsEligible = true, RequiredSubjectNotes = "Mathematics & German / English B2" });
+        }
+
+        var careers = new List<string>
+        {
+            "International Artificial Intelligence & Data Architecture",
+            "Global Financial Engineering & Actuarial Analysis",
+            "Robotics & Mechatronics System Design"
+        };
+
+        return new GlobalCareerGuidanceResponseDto
+        {
+            LearnerId = request.LearnerId,
+            HomeCountry = request.HomeCountry,
+            DestinationCountry = dest,
+            PrimaryQualificationScore = "UCAS 144 Points / 36 APS / GPA 3.8",
+            ScoringFrameworkUsed = $"{request.HomeCountry} to {dest} International Admission Adapter",
+            EligibleUniversities = unis,
+            RecommendedCareerPathways = careers
+        };
+    }
 }

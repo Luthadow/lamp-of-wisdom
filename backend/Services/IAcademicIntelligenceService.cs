@@ -9,4 +9,5 @@ public interface IAcademicIntelligenceService
     List<StudyTimetableSessionDto> GenerateStudyTimetable(string learnerId, List<string> subjects);
     GradeProgressionResultDto EvaluateGradeProgression(AcademicResultsSubmissionDto submission);
     ApsCareerPathwayDto CalculateApsAndPathways(AcademicResultsSubmissionDto submission);
+    GlobalCareerGuidanceResponseDto CalculateGlobalCareerPathways(GlobalCareerGuidanceRequestDto request);
 }

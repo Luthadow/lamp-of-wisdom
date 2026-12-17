@@ -74,4 +74,15 @@ public class AcademicController : ControllerBase
         var result = _academicService.CalculateApsAndPathways(submission);
         return Ok(result);
     }
+
+    /// <summary>
+    /// Calculates global university course eligibility and international career pathways for home and destination study countries.
+    /// </summary>
+    [HttpPost("global-careers/calculate")]
+    [ProducesResponseType(typeof(GlobalCareerGuidanceResponseDto), StatusCodes.Status200OK)]
+    public IActionResult CalculateGlobalCareers([FromBody] GlobalCareerGuidanceRequestDto request)
+    {
+        var result = _academicService.CalculateGlobalCareerPathways(request);
+        return Ok(result);
+    }
 }

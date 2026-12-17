@@ -90,3 +90,34 @@ public class UniversityCourseEligibilityDto
     public bool IsEligible { get; set; }
     public string PrerequisiteSubjectNotes { get; set; } = string.Empty;
 }
+
+public class GlobalCareerGuidanceRequestDto
+{
+    public string LearnerId { get; set; } = "learner_001";
+    public string HomeCountry { get; set; } = "South Africa";
+    public string DestinationCountry { get; set; } = "United Kingdom";
+    public string Curriculum { get; set; } = "CAPS";
+    public string QualificationFramework { get; set; } = "NSC_APS";
+    public List<LearnerSubjectResultDto> SubjectResults { get; set; } = new();
+}
+
+public class GlobalCareerGuidanceResponseDto
+{
+    public string LearnerId { get; set; } = string.Empty;
+    public string HomeCountry { get; set; } = "South Africa";
+    public string DestinationCountry { get; set; } = "United Kingdom";
+    public string PrimaryQualificationScore { get; set; } = "36 APS / 3 A-Level AAA";
+    public string ScoringFrameworkUsed { get; set; } = "UCAS / South African APS";
+    public List<InternationalUniversityCourseDto> EligibleUniversities { get; set; } = new();
+    public List<string> RecommendedCareerPathways { get; set; } = new();
+}
+
+public class InternationalUniversityCourseDto
+{
+    public string Country { get; set; } = string.Empty;
+    public string UniversityName { get; set; } = string.Empty;
+    public string QualificationDegree { get; set; } = string.Empty;
+    public string AdmissionRequirementSummary { get; set; } = string.Empty;
+    public bool IsEligible { get; set; }
+    public string RequiredSubjectNotes { get; set; } = string.Empty;
+}
