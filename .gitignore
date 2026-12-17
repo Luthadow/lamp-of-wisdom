@@ -44,3 +44,7 @@ obj/
 .DS_Store
 *.pending.json
 .last_project_mode.json
+
+# All environment files (keep example template tracked)
+.env.*
+!.env.example

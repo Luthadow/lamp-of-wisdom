@@ -14,7 +14,7 @@
 ## 1. Executive Verdict & Final Classification
 
 ```text
-FINAL VERDICT: 2. IMPLEMENTATION PRESENT — RUNTIME VERIFICATION INCOMPLETE
+FINAL VERDICT: IMPLEMENTATION PRESENT — RUNTIME VERIFICATION INCOMPLETE
 ```
 
 - **Source Implementation**: **`VERIFIED IN SOURCE`**. [`AiCostGovernanceService.cs`](file:///C:/Users/User/Downloads/nkanyezi/backend/Services/AiCostGovernanceService.cs) contains asynchronous EF Core database persistence methods (`ReserveBudgetAsync`, `ReconcileReservationAsync`, `CheckIdempotencyAsync`, `CacheIdempotentResponseAsync`, `RecordReconciliationExceptionAsync`, `CleanupOrphanedReservationsAsync`) that operate directly on [`LampDbContext`](file:///C:/Users/User/Downloads/nkanyezi/backend/Data/LampDbContext.cs).
@@ -25,7 +25,7 @@ FINAL VERDICT: 2. IMPLEMENTATION PRESENT — RUNTIME VERIFICATION INCOMPLETE
 
 ---
 
-## 2. Source Code Inspection Summary
+## 2. Source Code Inspection Summary ([`AiCostGovernanceService.cs`](file:///C:/Users/User/Downloads/nkanyezi/backend/Services/AiCostGovernanceService.cs))
 
 ```csharp
 // AiCostGovernanceService.cs Lines 213-222
