@@ -17,6 +17,8 @@ if (args.Contains("--test"))
     AiPostgresDistributedTests.RunAllTests();
     Console.WriteLine();
     AiPostgresMultiProcessRunner.RunAllTests();
+    Console.WriteLine();
+    AiPostgresAuthoritativeTests.RunAllTests();
     return;
 }
 

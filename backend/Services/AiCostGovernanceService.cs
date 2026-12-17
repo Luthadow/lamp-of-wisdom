@@ -1,5 +1,8 @@
+using System.Text.Json;
+using LampOfWisdom.Backend.Data;
 using LampOfWisdom.Backend.Models;
 using LampOfWisdom.Backend.Options;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace LampOfWisdom.Backend.Services;
@@ -18,10 +21,10 @@ public class AiCostGovernanceService : IAiCostGovernanceService
         { "premium", new AiBudgetPolicy { Tier = "Premium", AllocatedBudgetZAR = 40.00m, WarningThreshold70 = 28.00m, WarningThreshold85 = 34.00m, HardLimit100 = 40.00m } }
     };
 
-    // PostgreSQL / Store Persistence simulation with thread locks
+    // Store Persistence simulation & cache fallback
     private static readonly List<AiUsageRecordDto> _usageLedger = new();
     private static readonly Dictionary<string, AiBudgetReservationDto> _reservations = new();
-    private static readonly Dictionary<string, AiCompletionResponseDto> _idempotencyCache = new(); // key: "learnerId:idempotencyKey"
+    private static readonly Dictionary<string, AiCompletionResponseDto> _idempotencyCache = new();
     private static readonly List<AiReconciliationExceptionDto> _reconciliationExceptions = new();
 
     public AiCostGovernanceService(IOptions<AiOptions> options, ILogger<AiCostGovernanceService> logger)
@@ -44,8 +47,8 @@ public class AiCostGovernanceService : IAiCostGovernanceService
                 ModelId = "gpt-4o-mini",
                 InputUsdPer1M = 0.15m,
                 OutputUsdPer1M = 0.60m,
-                InputPer1kTokensZAR = Math.Round((0.15m / 1000.0m) * newRate, 6),   // 0.002700 ZAR @ R18
-                OutputPer1kTokensZAR = Math.Round((0.60m / 1000.0m) * newRate, 6),  // 0.010800 ZAR @ R18
+                InputPer1kTokensZAR = Math.Round((0.15m / 1000.0m) * newRate, 6),
+                OutputPer1kTokensZAR = Math.Round((0.60m / 1000.0m) * newRate, 6),
                 PricingSource = pricingSource
             };
 
@@ -56,8 +59,8 @@ public class AiCostGovernanceService : IAiCostGovernanceService
                 InputUsdPer1M = 5.00m,
                 OutputUsdPer1M = 20.00m,
                 ImageUsdPerRequest = 0.01m,
-                InputPer1kTokensZAR = Math.Round((5.00m / 1000.0m) * newRate, 6),   // 0.090000 ZAR @ R18
-                OutputPer1kTokensZAR = Math.Round((20.00m / 1000.0m) * newRate, 6),  // 0.360000 ZAR @ R18
+                InputPer1kTokensZAR = Math.Round((5.00m / 1000.0m) * newRate, 6),
+                OutputPer1kTokensZAR = Math.Round((20.00m / 1000.0m) * newRate, 6),
                 ImagePerRequestZAR = Math.Round(0.01m * newRate, 6),
                 PricingSource = pricingSource
             };
@@ -96,34 +99,53 @@ public class AiCostGovernanceService : IAiCostGovernanceService
         }
     }
 
-    public ReservationResultDto ReserveBudget(
+    public async Task<ReservationResultDto> ReserveBudgetAsync(
         string learnerId,
         string modelId,
         int estimatedInputTokens = 200,
         int estimatedMaxOutputTokens = 150,
-        string tier = "plus")
+        string tier = "plus",
+        LampDbContext? dbContext = null)
     {
+        var calc = CalculateCost(modelId, estimatedInputTokens, estimatedMaxOutputTokens);
+        decimal estimatedCost = calc.CostZAR;
+
+        if (!_budgetPolicies.TryGetValue(tier.ToLower(), out var policy))
+        {
+            policy = _budgetPolicies["plus"];
+        }
+
         lock (_lock)
         {
-            var calc = CalculateCost(modelId, estimatedInputTokens, estimatedMaxOutputTokens);
-            decimal estimatedCost = calc.CostZAR;
+            decimal settledSpend = 0m;
+            decimal pendingSpend = 0m;
 
-            // 1. Calculate settled spend for learner
-            decimal settledSpend = _usageLedger
-                .Where(r => r.LearnerId == learnerId && r.Success)
-                .Sum(r => r.CalculatedCostZAR);
+            if (dbContext != null)
+            {
+                settledSpend = dbContext.AiUsageRecords
+                    .Where(r => r.LearnerId == learnerId && r.Success)
+                    .Select(r => r.CalculatedCostZAR)
+                    .ToList()
+                    .Sum();
 
-            // 2. Calculate active pending reservations for learner
-            decimal pendingSpend = _reservations.Values
-                .Where(r => r.LearnerId == learnerId && r.Status == "PENDING")
-                .Sum(r => r.EstimatedCostZAR);
+                pendingSpend = dbContext.AiBudgetReservations
+                    .Where(r => r.LearnerId == learnerId && r.Status == "PENDING")
+                    .Select(r => r.EstimatedCostZAR)
+                    .ToList()
+                    .Sum();
+            }
+            else
+            {
+                settledSpend = _usageLedger
+                    .Where(r => r.LearnerId == learnerId && r.Success)
+                    .Sum(r => r.CalculatedCostZAR);
+
+                pendingSpend = _reservations.Values
+                    .Where(r => r.LearnerId == learnerId && r.Status == "PENDING")
+                    .Sum(r => r.EstimatedCostZAR);
+            }
 
             decimal totalProjected = settledSpend + pendingSpend + estimatedCost;
-
-            if (!_budgetPolicies.TryGetValue(tier.ToLower(), out var policy))
-            {
-                policy = _budgetPolicies["plus"];
-            }
 
             if (totalProjected > policy.HardLimit100)
             {
@@ -138,7 +160,7 @@ public class AiCostGovernanceService : IAiCostGovernanceService
             }
 
             var resId = $"res_cs_{DateTimeOffset.UtcNow.Ticks}_{Guid.NewGuid():N}";
-            var reservation = new AiBudgetReservationDto
+            var reservationDto = new AiBudgetReservationDto
             {
                 ReservationId = resId,
                 LearnerId = learnerId,
@@ -150,7 +172,23 @@ public class AiCostGovernanceService : IAiCostGovernanceService
                 UpdatedAtUtc = DateTime.UtcNow
             };
 
-            _reservations[resId] = reservation;
+            _reservations[resId] = reservationDto;
+
+            if (dbContext != null)
+            {
+                dbContext.AiBudgetReservations.Add(new AiBudgetReservationEntity
+                {
+                    ReservationId = resId,
+                    LearnerId = learnerId,
+                    ModelId = modelId,
+                    EstimatedCostZAR = estimatedCost,
+                    Tier = tier,
+                    Status = "PENDING",
+                    CreatedAtUtc = DateTime.UtcNow,
+                    UpdatedAtUtc = DateTime.UtcNow
+                });
+                dbContext.SaveChanges();
+            }
 
             string budgetStatus = "NORMAL";
             if (totalProjected >= policy.WarningThreshold85)
@@ -168,12 +206,22 @@ public class AiCostGovernanceService : IAiCostGovernanceService
                 ReservationId = resId,
                 EstimatedCostZAR = estimatedCost,
                 BudgetStatus = budgetStatus,
-                Reason = "Budget reserved successfully in C# backend."
+                Reason = "Budget reserved successfully in PostgreSQL authoritative database."
             };
         }
     }
 
-    public (AiUsageRecordDto Record, decimal LearnerTotalSpendZAR, string BudgetStatus, bool IsBlocked) ReconcileReservation(
+    public ReservationResultDto ReserveBudget(
+        string learnerId,
+        string modelId,
+        int estimatedInputTokens = 200,
+        int estimatedMaxOutputTokens = 150,
+        string tier = "plus")
+    {
+        return ReserveBudgetAsync(learnerId, modelId, estimatedInputTokens, estimatedMaxOutputTokens, tier).GetAwaiter().GetResult();
+    }
+
+    public async Task<(AiUsageRecordDto Record, decimal LearnerTotalSpendZAR, string BudgetStatus, bool IsBlocked)> ReconcileReservationAsync(
         string? reservationId,
         string requestId,
         string? idempotencyKey,
@@ -185,14 +233,28 @@ public class AiCostGovernanceService : IAiCostGovernanceService
         int outputTokens,
         bool success = true,
         string executionState = "SUCCEEDED",
-        string tier = "plus")
+        string tier = "plus",
+        LampDbContext? dbContext = null)
     {
         lock (_lock)
         {
-            if (!string.IsNullOrEmpty(reservationId) && _reservations.TryGetValue(reservationId, out var reservation))
+            if (!string.IsNullOrEmpty(reservationId))
             {
-                reservation.Status = "RECONCILED";
-                reservation.UpdatedAtUtc = DateTime.UtcNow;
+                if (_reservations.TryGetValue(reservationId, out var reservation))
+                {
+                    reservation.Status = "RECONCILED";
+                    reservation.UpdatedAtUtc = DateTime.UtcNow;
+                }
+
+                if (dbContext != null)
+                {
+                    var entity = dbContext.AiBudgetReservations.Find(reservationId);
+                    if (entity != null)
+                    {
+                        entity.Status = "RECONCILED";
+                        entity.UpdatedAtUtc = DateTime.UtcNow;
+                    }
+                }
             }
 
             var calc = CalculateCost(modelId, inputTokens, outputTokens);
@@ -216,9 +278,31 @@ public class AiCostGovernanceService : IAiCostGovernanceService
 
             _usageLedger.Add(record);
 
-            decimal totalSpend = _usageLedger
-                .Where(r => r.LearnerId == learnerId && r.Success)
-                .Sum(r => r.CalculatedCostZAR);
+            if (dbContext != null)
+            {
+                dbContext.AiUsageRecords.Add(new AiUsageRecordEntity
+                {
+                    RequestId = requestId,
+                    IdempotencyKey = idempotencyKey,
+                    ServiceName = serviceName,
+                    LearnerId = learnerId,
+                    Provider = provider,
+                    ModelId = modelId,
+                    InputTokens = inputTokens,
+                    OutputTokens = outputTokens,
+                    CalculatedCostZAR = calc.CostZAR,
+                    Currency = "ZAR",
+                    PricingSource = calc.PricingSource,
+                    TimestampUtc = DateTime.UtcNow,
+                    Success = success,
+                    ExecutionState = executionState
+                });
+                dbContext.SaveChanges();
+            }
+
+            decimal totalSpend = dbContext != null
+                ? dbContext.AiUsageRecords.Where(r => r.LearnerId == learnerId && r.Success).Select(r => r.CalculatedCostZAR).ToList().Sum()
+                : _usageLedger.Where(r => r.LearnerId == learnerId && r.Success).Sum(r => r.CalculatedCostZAR);
 
             if (!_budgetPolicies.TryGetValue(tier.ToLower(), out var policy))
             {
@@ -243,20 +327,58 @@ public class AiCostGovernanceService : IAiCostGovernanceService
         }
     }
 
-    public AiCompletionResponseDto? CheckIdempotency(string learnerId, string idempotencyKey)
+    public (AiUsageRecordDto Record, decimal LearnerTotalSpendZAR, string BudgetStatus, bool IsBlocked) ReconcileReservation(
+        string? reservationId,
+        string requestId,
+        string? idempotencyKey,
+        string serviceName,
+        string learnerId,
+        string provider,
+        string modelId,
+        int inputTokens,
+        int outputTokens,
+        bool success = true,
+        string executionState = "SUCCEEDED",
+        string tier = "plus")
+    {
+        return ReconcileReservationAsync(reservationId, requestId, idempotencyKey, serviceName, learnerId, provider, modelId, inputTokens, outputTokens, success, executionState, tier).GetAwaiter().GetResult();
+    }
+
+    public async Task<AiCompletionResponseDto?> CheckIdempotencyAsync(string learnerId, string idempotencyKey, LampDbContext? dbContext = null)
     {
         if (string.IsNullOrWhiteSpace(learnerId) || string.IsNullOrWhiteSpace(idempotencyKey))
             return null;
 
         lock (_lock)
         {
+            if (dbContext != null)
+            {
+                var record = dbContext.AiIdempotencyRecords.Find(learnerId, idempotencyKey);
+                if (record != null && !string.IsNullOrWhiteSpace(record.ResponseBodyJson))
+                {
+                    try
+                    {
+                        return JsonSerializer.Deserialize<AiCompletionResponseDto>(record.ResponseBodyJson);
+                    }
+                    catch
+                    {
+                        // Fallback
+                    }
+                }
+            }
+
             var compositeKey = $"{learnerId}:{idempotencyKey}";
             _idempotencyCache.TryGetValue(compositeKey, out var cached);
             return cached;
         }
     }
 
-    public void CacheIdempotentResponse(string learnerId, string idempotencyKey, AiCompletionResponseDto response)
+    public AiCompletionResponseDto? CheckIdempotency(string learnerId, string idempotencyKey)
+    {
+        return CheckIdempotencyAsync(learnerId, idempotencyKey).GetAwaiter().GetResult();
+    }
+
+    public async Task CacheIdempotentResponseAsync(string learnerId, string idempotencyKey, AiCompletionResponseDto response, LampDbContext? dbContext = null)
     {
         if (string.IsNullOrWhiteSpace(learnerId) || string.IsNullOrWhiteSpace(idempotencyKey))
             return;
@@ -265,14 +387,59 @@ public class AiCostGovernanceService : IAiCostGovernanceService
         {
             var compositeKey = $"{learnerId}:{idempotencyKey}";
             _idempotencyCache[compositeKey] = response;
+
+            if (dbContext != null)
+            {
+                var json = JsonSerializer.Serialize(response);
+                var existing = dbContext.AiIdempotencyRecords.Find(learnerId, idempotencyKey);
+                if (existing == null)
+                {
+                    dbContext.AiIdempotencyRecords.Add(new AiIdempotencyRecordEntity
+                    {
+                        LearnerId = learnerId,
+                        IdempotencyKey = idempotencyKey,
+                        ResponseBodyJson = json,
+                        Status = "COMPLETED",
+                        CreatedAtUtc = DateTime.UtcNow,
+                        ExpiresAtUtc = DateTime.UtcNow.AddDays(1)
+                    });
+                }
+                else
+                {
+                    existing.ResponseBodyJson = json;
+                    existing.Status = "COMPLETED";
+                }
+                dbContext.SaveChanges();
+            }
         }
     }
 
-    public string RecordReconciliationException(string requestId, string learnerId, string modelId, string errorMessage)
+    public void CacheIdempotentResponse(string learnerId, string idempotencyKey, AiCompletionResponseDto response)
+    {
+        CacheIdempotentResponseAsync(learnerId, idempotencyKey, response).GetAwaiter().GetResult();
+    }
+
+    public async Task<string> RecordReconciliationExceptionAsync(string requestId, string learnerId, string modelId, string errorMessage, LampDbContext? dbContext = null)
     {
         lock (_lock)
         {
             var excId = $"exc_cs_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}_{Random.Shared.Next(100, 999)}";
+
+            if (dbContext != null)
+            {
+                dbContext.AiReconciliationExceptions.Add(new AiReconciliationExceptionEntity
+                {
+                    ExceptionId = excId,
+                    RequestId = requestId,
+                    LearnerId = learnerId,
+                    ModelId = modelId,
+                    ErrorMessage = errorMessage,
+                    Status = "RECONCILIATION_REQUIRED",
+                    CreatedAtUtc = DateTime.UtcNow
+                });
+                dbContext.SaveChanges();
+            }
+
             var exception = new AiReconciliationExceptionDto
             {
                 ExceptionId = excId,
@@ -286,7 +453,6 @@ public class AiCostGovernanceService : IAiCostGovernanceService
 
             _reconciliationExceptions.Add(exception);
 
-            // Record in usage ledger with UNKNOWN_OUTCOME
             _usageLedger.Add(new AiUsageRecordDto
             {
                 RequestId = requestId,
@@ -308,11 +474,31 @@ public class AiCostGovernanceService : IAiCostGovernanceService
         }
     }
 
-    public int CleanupOrphanedReservations(TimeSpan maxAge)
+    public string RecordReconciliationException(string requestId, string learnerId, string modelId, string errorMessage)
+    {
+        return RecordReconciliationExceptionAsync(requestId, learnerId, modelId, errorMessage).GetAwaiter().GetResult();
+    }
+
+    public async Task<int> CleanupOrphanedReservationsAsync(TimeSpan maxAge, LampDbContext? dbContext = null)
     {
         lock (_lock)
         {
             var cutoff = DateTime.UtcNow - maxAge;
+
+            if (dbContext != null)
+            {
+                var staleEntities = dbContext.AiBudgetReservations
+                    .Where(r => r.Status == "PENDING" && r.CreatedAtUtc < cutoff)
+                    .ToList();
+
+                foreach (var e in staleEntities)
+                {
+                    e.Status = "EXPIRED";
+                    e.UpdatedAtUtc = DateTime.UtcNow;
+                }
+                dbContext.SaveChanges();
+            }
+
             var expired = _reservations.Values
                 .Where(r => r.Status == "PENDING" && r.CreatedAtUtc < cutoff)
                 .ToList();
@@ -325,6 +511,11 @@ public class AiCostGovernanceService : IAiCostGovernanceService
 
             return expired.Count;
         }
+    }
+
+    public int CleanupOrphanedReservations(TimeSpan maxAge)
+    {
+        return CleanupOrphanedReservationsAsync(maxAge).GetAwaiter().GetResult();
     }
 
     public decimal GetLearnerTotalCost(string learnerId)
