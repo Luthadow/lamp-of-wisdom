@@ -19,6 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import Logo from '@/components/ui/logo';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import CinematicHeroBackground from '@/components/common/CinematicHeroBackground';
 
 export default function LandingPage() {
   const navigate = useNavigate();
@@ -147,40 +148,42 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      {/* Hero Section */}
-      <section className="py-10 sm:py-16 px-4 max-w-7xl mx-auto text-center space-y-4 sm:space-y-6">
-        <div className="inline-flex items-center gap-2 bg-purple-100 border border-purple-200 text-[#44208C] px-3 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider">
-          <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#C9A34E]" />
-          Lamp of Wisdom™ — Unified Intelligent Education Ecosystem
+      {/* Cinematic 3D Hero Video Background Section */}
+      <CinematicHeroBackground>
+        <div className="text-center space-y-4 sm:space-y-6">
+          <div className="inline-flex items-center gap-2 bg-[#C9A34E]/20 border border-[#C9A34E]/40 text-[#C9A34E] px-3 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider backdrop-blur-md">
+            <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#C9A34E]" />
+            The Future of Intelligent Learning — Lamp of Wisdom™
+          </div>
+
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight max-w-4xl mx-auto drop-shadow-md">
+            Prestige & Excellence in <br className="hidden sm:block" />
+            <span className="text-[#C9A34E]">AI-Powered Education</span>
+          </h1>
+
+          <p className="text-xs sm:text-base text-slate-200 max-w-2xl mx-auto leading-relaxed drop-shadow-sm">
+            An integrated, AI-driven, internationally competitive education platform connecting learners, parents, teachers, tutors, school principals, and district officials.
+          </p>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-2 w-full max-w-md mx-auto sm:max-w-none">
+            <Button
+              size="lg"
+              onClick={() => navigate('/register')}
+              className="bg-[#C9A34E] hover:bg-amber-600 text-[#11152B] font-extrabold w-full sm:w-auto px-6 sm:px-8 py-5 sm:py-6 text-sm sm:text-base shadow-xl"
+            >
+              Create Account & Enroll <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5 text-[#11152B]" />
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={handleDemo}
+              className="border-white/40 bg-white/10 hover:bg-white/20 text-white font-bold w-full sm:w-auto px-6 sm:px-8 py-5 sm:py-6 text-sm sm:text-base backdrop-blur-sm"
+            >
+              Explore Interactive Demo
+            </Button>
+          </div>
         </div>
-
-        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-[#11152B] tracking-tight leading-tight max-w-4xl mx-auto">
-          Prestige & Excellence in <br className="hidden sm:block" />
-          <span className="text-[#44208C]">AI-Powered Education</span>
-        </h1>
-
-        <p className="text-xs sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
-          An integrated, AI-driven, internationally competitive education platform connecting learners, parents, teachers, tutors, school principals, and district officials.
-        </p>
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-2 w-full max-w-md mx-auto sm:max-w-none">
-          <Button
-            size="lg"
-            onClick={() => navigate('/register')}
-            className="bg-[#44208C] hover:bg-[#33186B] text-white font-bold w-full sm:w-auto px-6 sm:px-8 py-5 sm:py-6 text-sm sm:text-base shadow-lg"
-          >
-            Create Account & Enroll <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5 text-[#C9A34E]" />
-          </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            onClick={handleDemo}
-            className="border-slate-300 font-bold w-full sm:w-auto px-6 sm:px-8 py-5 sm:py-6 text-sm sm:text-base"
-          >
-            Explore Interactive Demo
-          </Button>
-        </div>
-      </section>
+      </CinematicHeroBackground>
 
       {/* Multi-Role Workspace Portals */}
       <section className="py-8 sm:py-12 px-4 max-w-7xl mx-auto space-y-6">
