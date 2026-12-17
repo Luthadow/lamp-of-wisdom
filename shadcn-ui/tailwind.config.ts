@@ -22,24 +22,24 @@ export default {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
+          DEFAULT: "#44208C",
+          foreground: "#FFFFFF",
         },
         secondary: {
-          DEFAULT: "hsl(var(--secondary))",
-          foreground: "hsl(var(--secondary-foreground))",
+          DEFAULT: "#F8F6F1",
+          foreground: "#11152B",
         },
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
         },
         muted: {
-          DEFAULT: "hsl(var(--muted))",
-          foreground: "hsl(var(--muted-foreground))",
+          DEFAULT: "#E8E3F0",
+          foreground: "#7351B8",
         },
         accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
+          DEFAULT: "#C9A34E",
+          foreground: "#11152B",
         },
         popover: {
           DEFAULT: "hsl(var(--popover))",
@@ -48,6 +48,14 @@ export default {
         card: {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
+        },
+        brand: {
+          purple: "#44208C",
+          gold: "#C9A34E",
+          navy: "#11152B",
+          ivory: "#F8F6F1",
+          lavender: "#7351B8",
+          lilac: "#E8E3F0",
         },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
