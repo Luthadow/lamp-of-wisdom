@@ -83,10 +83,18 @@ public class OpenAiService : IOpenAiService
 
             var jsonContent = JsonSerializer.Serialize(payload);
             using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "https://api.openai.com/v1/chat/completions");
-            httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.OpenAiApiKey);
+
+            var cleanApiKey = _options.OpenAiApiKey?.Trim(' ', '\t', '\r', '\n', '"', '\'') ?? string.Empty;
+            if (cleanApiKey.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            {
+                cleanApiKey = cleanApiKey.Substring(7).Trim();
+            }
+            httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", cleanApiKey);
+
             if (!string.IsNullOrWhiteSpace(_options.OpenAiOrganizationId))
             {
-                httpRequest.Headers.Add("OpenAI-Organization", _options.OpenAiOrganizationId);
+                var cleanOrgId = _options.OpenAiOrganizationId.Trim(' ', '\t', '\r', '\n', '"', '\'');
+                httpRequest.Headers.Add("OpenAI-Organization", cleanOrgId);
             }
             httpRequest.Content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 

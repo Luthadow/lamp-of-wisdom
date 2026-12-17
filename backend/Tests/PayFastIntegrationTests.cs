@@ -149,6 +149,16 @@ public class PayFastIntegrationTests
         bool hasRawPass = summaryStr.Contains("lamp_sandbox_passphrase_2026");
         Assert("Test 13", !hasRawKey && !hasRawPass && summaryStr.Contains("***REDACTED***"), "Redacted summary masks raw credentials completely.");
 
+        // Test 14: Unblocked Commercial Activation Route Execution (Sandbox Mode)
+        var service14 = CreateService(subscriptionPaymentActivation: true);
+        var initResult14 = service14.InitiatePayment(new PaymentInitiationRequest
+        {
+            LearnerId = "learner_001",
+            ItemName = "Lamp Essential Subscription",
+            AmountZAR = 149.00m
+        });
+        Assert("Test 14", initResult14.IsPermitted && initResult14.Status == "CREATED", "Unblocked commercial payment route executed successfully in PayFast Sandbox mode.");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");

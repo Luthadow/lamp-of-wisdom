@@ -13,13 +13,34 @@ public static class AiServiceCollectionExtensions
         // 1. Bind Options
         services.Configure<AiOptions>(configuration.GetSection(AiOptions.SectionName));
 
-        // 2. Register Options Validator
+        // 2. Post-configure to sanitize whitespace/newlines and support OPENAI_API_KEY fallback
+        services.PostConfigure<AiOptions>(options =>
+        {
+            if (string.IsNullOrWhiteSpace(options.OpenAiApiKey))
+            {
+                options.OpenAiApiKey = configuration["OPENAI_API_KEY"] ?? string.Empty;
+            }
+            if (!string.IsNullOrWhiteSpace(options.OpenAiApiKey))
+            {
+                options.OpenAiApiKey = options.OpenAiApiKey.Trim(' ', '\t', '\r', '\n', '"', '\'');
+                if (options.OpenAiApiKey.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.OpenAiApiKey = options.OpenAiApiKey.Substring(7).Trim();
+                }
+            }
+            if (!string.IsNullOrWhiteSpace(options.OpenAiOrganizationId))
+            {
+                options.OpenAiOrganizationId = options.OpenAiOrganizationId.Trim(' ', '\t', '\r', '\n', '"', '\'');
+            }
+        });
+
+        // 3. Register Options Validator
         services.AddSingleton<IValidateOptions<AiOptions>, AiOptionsValidator>();
 
-        // 3. Register HttpClient for OpenAiService
+        // 4. Register HttpClient for OpenAiService
         services.AddHttpClient<IOpenAiService, OpenAiService>();
 
-        // 4. Register Cost Governance Service
+        // 5. Register Cost Governance Service
         services.AddSingleton<IAiCostGovernanceService, AiCostGovernanceService>();
 
         return services;
