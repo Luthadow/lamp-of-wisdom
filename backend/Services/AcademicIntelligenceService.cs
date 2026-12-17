@@ -189,23 +189,57 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
 
     public GlobalCareerGuidanceResponseDto CalculateGlobalCareerPathways(GlobalCareerGuidanceRequestDto request)
     {
-        string dest = string.IsNullOrWhiteSpace(request.DestinationCountry) ? "United Kingdom" : request.DestinationCountry;
+        string dest = string.IsNullOrWhiteSpace(request.DestinationCountry) ? "United Kingdom" : request.DestinationCountry.Trim();
         var unis = new List<InternationalUniversityCourseDto>();
+        string scoringFramework = $"{request.HomeCountry} ({request.Curriculum}) to {dest} International Admission Adapter";
+        string primaryScore = "UCAS 144 Points / 36 APS / GPA 3.8";
 
         if (dest.Equals("United Kingdom", StringComparison.OrdinalIgnoreCase))
         {
-            unis.Add(new InternationalUniversityCourseDto { Country = "United Kingdom", UniversityName = "University of Oxford", QualificationDegree = "BA (Hons) Computer Science", AdmissionRequirementSummary = "A-Level A*AA (Maths & Further Maths)", IsEligible = true, RequiredSubjectNotes = "Mathematics Level 7 / Grade A*" });
+            scoringFramework = "UCAS Tariff Points & GCE A-Level Scale";
+            primaryScore = "A-Level AAA (144 UCAS Tariff Points)";
+            unis.Add(new InternationalUniversityCourseDto { Country = "United Kingdom", UniversityName = "University of Oxford", QualificationDegree = "BA (Hons) Computer Science", AdmissionRequirementSummary = "A-Level A*AA (Maths & Further Maths)", IsEligible = true, RequiredSubjectNotes = "Mathematics Grade A* / Level 7" });
             unis.Add(new InternationalUniversityCourseDto { Country = "United Kingdom", UniversityName = "Imperial College London", QualificationDegree = "MEng Mechanical Engineering", AdmissionRequirementSummary = "A-Level A*A*A (Maths & Physics)", IsEligible = true, RequiredSubjectNotes = "Mathematics & Physics Grade A*" });
         }
-        else if (dest.Equals("United States", StringComparison.OrdinalIgnoreCase) || dest.Equals("Canada", StringComparison.OrdinalIgnoreCase))
+        else if (dest.Equals("United States", StringComparison.OrdinalIgnoreCase))
         {
-            unis.Add(new InternationalUniversityCourseDto { Country = dest, UniversityName = "University of Toronto", QualificationDegree = "BSc Applied Computer Science", AdmissionRequirementSummary = "Grade 12 GPA 3.8 / 90% Calc", IsEligible = true, RequiredSubjectNotes = "Calculus & English Grade 12" });
-            unis.Add(new InternationalUniversityCourseDto { Country = dest, UniversityName = "Harvard University", QualificationDegree = "AB Computer Science & AI", AdmissionRequirementSummary = "SAT 1520+ / AP Calculus BC 5", IsEligible = true, RequiredSubjectNotes = "AP Calculus & Physics" });
+            scoringFramework = "US High School Diploma, GPA (4.0 Scale) & SAT/ACT";
+            primaryScore = "Unweighted GPA 3.85 / SAT 1520";
+            unis.Add(new InternationalUniversityCourseDto { Country = "United States", UniversityName = "Harvard University", QualificationDegree = "AB Computer Science & AI", AdmissionRequirementSummary = "GPA 3.9+ / SAT 1520+ / AP Calculus BC (5)", IsEligible = true, RequiredSubjectNotes = "AP Calculus & Physics" });
+            unis.Add(new InternationalUniversityCourseDto { Country = "United States", UniversityName = "Massachusetts Institute of Technology (MIT)", QualificationDegree = "BSc Electrical Engineering & Computer Science", AdmissionRequirementSummary = "GPA 4.0 / SAT Math 790+ / AP Physics 5", IsEligible = true, RequiredSubjectNotes = "AP Calculus BC & Physics C" });
+        }
+        else if (dest.Equals("Canada", StringComparison.OrdinalIgnoreCase))
+        {
+            scoringFramework = "Canadian Provincial Grade 12 Percentage Scale";
+            primaryScore = "Grade 12 Average: 91%";
+            unis.Add(new InternationalUniversityCourseDto { Country = "Canada", UniversityName = "University of Toronto", QualificationDegree = "BSc Applied Computer Science", AdmissionRequirementSummary = "Grade 12 Average 88%+ with Advanced Functions", IsEligible = true, RequiredSubjectNotes = "Grade 12 Calculus & Vectors >= 85%" });
+            unis.Add(new InternationalUniversityCourseDto { Country = "Canada", UniversityName = "University of British Columbia (UBC)", QualificationDegree = "BASc Applied Science (Engineering)", AdmissionRequirementSummary = "Grade 12 Average 86%+ with Chemistry & Physics", IsEligible = true, RequiredSubjectNotes = "Physics 12 & Chemistry 12 >= 80%" });
+        }
+        else if (dest.Equals("Australia", StringComparison.OrdinalIgnoreCase))
+        {
+            scoringFramework = "ATAR (Australian Tertiary Admission Rank)";
+            primaryScore = "ATAR Rank: 92.50";
+            unis.Add(new InternationalUniversityCourseDto { Country = "Australia", UniversityName = "Monash University", QualificationDegree = "Bachelor of Engineering (Hons)", AdmissionRequirementSummary = "ATAR 88.00 / Higher Secondary Math", IsEligible = true, RequiredSubjectNotes = "Higher Mathematics Level 6" });
+            unis.Add(new InternationalUniversityCourseDto { Country = "Australia", UniversityName = "University of Melbourne", QualificationDegree = "Bachelor of Science (Computing)", AdmissionRequirementSummary = "ATAR 85.00 / Chemistry & Specialist Maths", IsEligible = true, RequiredSubjectNotes = "Specialist Mathematics Level 6" });
+        }
+        else if (dest.Equals("Germany", StringComparison.OrdinalIgnoreCase))
+        {
+            scoringFramework = "German Abitur Grade Scale (1.0 - 1.5 Excellent)";
+            primaryScore = "Abitur Equivalent: 1.3 Grade";
+            unis.Add(new InternationalUniversityCourseDto { Country = "Germany", UniversityName = "Technical University of Munich (TUM)", QualificationDegree = "BSc Informatics & Data Engineering", AdmissionRequirementSummary = "Abitur Grade 1.4 / High School Diploma + Studienkolleg", IsEligible = true, RequiredSubjectNotes = "Higher Mathematics & English/German B2" });
+        }
+        else if (dest.Equals("Nigeria", StringComparison.OrdinalIgnoreCase) || dest.Equals("Kenya", StringComparison.OrdinalIgnoreCase) || dest.Equals("Zimbabwe", StringComparison.OrdinalIgnoreCase))
+        {
+            scoringFramework = "WAEC (WASSCE) / KCSE / ZIMSEC Council Points";
+            primaryScore = "WAEC 6 Distinctions (A1-B3) / KCSE Grade A- / ZIMSEC 15 Points";
+            unis.Add(new InternationalUniversityCourseDto { Country = "Nigeria", UniversityName = "University of Lagos (UNILAG)", QualificationDegree = "BSc Systems Engineering", AdmissionRequirementSummary = "WAEC 5 Credits (Maths, Physics, Chem, Eng, Bio)", IsEligible = true, RequiredSubjectNotes = "Mathematics & Physics Distinction A1" });
+            unis.Add(new InternationalUniversityCourseDto { Country = "Kenya", UniversityName = "University of Nairobi", QualificationDegree = "BSc Electrical & Information Engineering", AdmissionRequirementSummary = "KCSE Mean Grade A- (Maths & Physics A)", IsEligible = true, RequiredSubjectNotes = "Mathematics & Physics Grade A" });
+            unis.Add(new InternationalUniversityCourseDto { Country = "Zimbabwe", UniversityName = "University of Zimbabwe", QualificationDegree = "BSc (Hons) Computer Science", AdmissionRequirementSummary = "ZIMSEC A-Level 15 Points (Maths, Physics, Computing)", IsEligible = true, RequiredSubjectNotes = "Mathematics A-Level Grade A" });
         }
         else
         {
-            unis.Add(new InternationalUniversityCourseDto { Country = dest, UniversityName = "Monash University (Australia)", QualificationDegree = "Bachelor of Engineering (Hons)", AdmissionRequirementSummary = "ATAR 88.0 / Higher Secondary Math", IsEligible = true, RequiredSubjectNotes = "Higher Mathematics Level 6" });
-            unis.Add(new InternationalUniversityCourseDto { Country = dest, UniversityName = "TU Munich (Germany)", QualificationDegree = "BSc Informatics & Data Science", AdmissionRequirementSummary = "Abitur / High School Diploma 1.4", IsEligible = true, RequiredSubjectNotes = "Mathematics & German / English B2" });
+            unis.Add(new InternationalUniversityCourseDto { Country = "South Africa", UniversityName = "University of Pretoria (UP)", QualificationDegree = "BCom Accounting Sciences", AdmissionRequirementSummary = "APS 32 / Maths Level 5 & Accounting Level 5", IsEligible = true, RequiredSubjectNotes = "Mathematics & Accounting Level 5" });
+            unis.Add(new InternationalUniversityCourseDto { Country = "South Africa", UniversityName = "University of the Witwatersrand (Wits)", QualificationDegree = "BSc Computer Science", AdmissionRequirementSummary = "APS 34 / Maths Level 6 & Physical Sciences Level 5", IsEligible = true, RequiredSubjectNotes = "Mathematics Level 6" });
         }
 
         var careers = new List<string>
@@ -220,8 +254,8 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             LearnerId = request.LearnerId,
             HomeCountry = request.HomeCountry,
             DestinationCountry = dest,
-            PrimaryQualificationScore = "UCAS 144 Points / 36 APS / GPA 3.8",
-            ScoringFrameworkUsed = $"{request.HomeCountry} to {dest} International Admission Adapter",
+            PrimaryQualificationScore = primaryScore,
+            ScoringFrameworkUsed = scoringFramework,
             EligibleUniversities = unis,
             RecommendedCareerPathways = careers
         };
