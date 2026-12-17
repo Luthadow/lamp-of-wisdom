@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from '@/components/ui/sonner';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
@@ -31,7 +31,7 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
-import { Bell, Search, Settings, User, LogOut, LayoutDashboard, BookOpen, Mic, Upload, Camera, FileText, ShieldCheck } from 'lucide-react';
+import { Bell, Search, Settings, User, LogOut, LayoutDashboard, BookOpen, Mic, Upload, Camera, FileText, ShieldCheck, Menu, X } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 
@@ -50,7 +50,7 @@ function isSuperAdminOrOwner(user: { email?: string; role?: string } | null): bo
 }
 
 // Header Component
-function Header() {
+function Header({ onToggleMobileMenu, isMobileMenuOpen }: { onToggleMobileMenu: () => void; isMobileMenuOpen: boolean }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -63,34 +63,43 @@ function Header() {
 
   return (
     <header className="bg-white border-b border-gray-200 h-16 fixed top-0 left-0 right-0 z-50">
-      <div className="flex items-center justify-between h-full px-6">
-        <div className="flex items-center">
+      <div className="flex items-center justify-between h-full px-4 sm:px-6">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="md:hidden p-1.5"
+            onClick={onToggleMobileMenu}
+            aria-label="Toggle Mobile Menu"
+          >
+            {isMobileMenuOpen ? <X className="h-5 w-5 text-slate-700" /> : <Menu className="h-5 w-5 text-slate-700" />}
+          </Button>
           <Logo size="sm" />
         </div>
 
-        <div className="flex items-center space-x-4">
+        <div className="flex items-center space-x-2 sm:space-x-4">
           {isOwner && (
-            <Link to="/admin">
-              <Button size="sm" className="bg-[#44208C] hover:bg-[#33186B] text-white">
-                <ShieldCheck className="h-4 w-4 mr-2 text-[#C9A34E]" />
+            <Link to="/admin" className="hidden sm:inline-block">
+              <Button size="sm" className="bg-[#44208C] hover:bg-[#33186B] text-white font-bold text-xs">
+                <ShieldCheck className="h-4 w-4 mr-1.5 text-[#C9A34E]" />
                 Command Centre
               </Button>
             </Link>
           )}
 
-          <Button variant="ghost" size="sm">
-            <Search className="h-4 w-4" />
+          <Button variant="ghost" size="sm" className="hidden sm:inline-flex">
+            <Search className="h-4 w-4 text-slate-500" />
           </Button>
 
-          <Button variant="ghost" size="sm">
-            <Bell className="h-4 w-4" />
+          <Button variant="ghost" size="sm" className="hidden sm:inline-flex">
+            <Bell className="h-4 w-4 text-slate-500" />
           </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback>
+                <Avatar className="h-8 w-8 border border-slate-200">
+                  <AvatarFallback className="bg-[#44208C] text-white font-bold text-xs">
                     {user?.name?.charAt(0)?.toUpperCase() || 'U'}
                   </AvatarFallback>
                 </Avatar>
@@ -122,8 +131,8 @@ function Header() {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout}>
-                <LogOut className="mr-2 h-4 w-4" />
-                <span>Log out</span>
+                <LogOut className="mr-2 h-4 w-4 text-red-500" />
+                <span className="text-red-600">Log out</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -134,7 +143,7 @@ function Header() {
 }
 
 // Sidebar Component
-function Sidebar() {
+function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const location = useLocation();
   const { user } = useAuth();
   const isOwner = isSuperAdminOrOwner(user);
@@ -153,46 +162,71 @@ function Sidebar() {
   }
 
   return (
-    <div className="fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-200 pt-16">
-      <div className="flex flex-col h-full">
-        <nav className="flex-1 px-4 py-6 space-y-2">
-          {navigation.map((item) => {
-            const isActive = location.pathname === item.href;
-            return (
-              <Link
-                key={item.name}
-                to={item.href}
-                className={cn(
-                  'group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors',
-                  isActive
-                    ? 'bg-blue-50 text-blue-700 border-r-2 border-blue-700'
-                    : 'text-gray-700 hover:text-gray-900 hover:bg-gray-50'
-                )}
-              >
-                <item.icon
+    <>
+      {/* Mobile Backdrop */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 md:hidden"
+          onClick={onClose}
+        />
+      )}
+
+      {/* Sidebar Container */}
+      <div
+        className={cn(
+          "fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 pt-16 transition-transform duration-300 ease-in-out md:translate-x-0",
+          isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
+        )}
+      >
+        <div className="flex flex-col h-full">
+          <nav className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+            {navigation.map((item) => {
+              const isActive = location.pathname === item.href;
+              return (
+                <Link
+                  key={item.name}
+                  to={item.href}
+                  onClick={onClose}
                   className={cn(
-                    'mr-3 h-5 w-5 flex-shrink-0',
-                    isActive ? 'text-blue-700' : 'text-gray-400 group-hover:text-gray-500'
+                    'group flex items-center px-3 py-2.5 text-sm font-semibold rounded-lg transition-all',
+                    isActive
+                      ? 'bg-purple-50 text-[#44208C] border-r-4 border-[#44208C]'
+                      : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50'
                   )}
-                />
-                {item.name}
-              </Link>
-            );
-          })}
-        </nav>
+                >
+                  <item.icon
+                    className={cn(
+                      'mr-3 h-5 w-5 flex-shrink-0',
+                      isActive ? 'text-[#44208C]' : 'text-slate-400 group-hover:text-slate-600'
+                    )}
+                  />
+                  {item.name}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
 // Layout Component
 function Layout({ children }: { children: React.ReactNode }) {
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header />
+    <div className="min-h-screen bg-[#F8F6F1]">
+      <Header
+        onToggleMobileMenu={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+        isMobileMenuOpen={isMobileMenuOpen}
+      />
       <div className="flex">
-        <Sidebar />
-        <main className="flex-1 ml-64 pt-16 p-6">
+        <Sidebar
+          isOpen={isMobileMenuOpen}
+          onClose={() => setIsMobileMenuOpen(false)}
+        />
+        <main className="flex-1 md:ml-64 pt-16 p-4 sm:p-6 min-h-screen">
           {children}
         </main>
       </div>
@@ -205,8 +239,8 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
+      <div className="min-h-screen flex items-center justify-center bg-[#F8F6F1]">
+        <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-[#44208C]"></div>
       </div>
     );
   }
@@ -219,8 +253,8 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
+      <div className="min-h-screen flex items-center justify-center bg-[#F8F6F1]">
+        <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-[#44208C]"></div>
       </div>
     );
   }
@@ -241,8 +275,8 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
   
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
+      <div className="min-h-screen flex items-center justify-center bg-[#F8F6F1]">
+        <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-[#44208C]"></div>
       </div>
     );
   }
