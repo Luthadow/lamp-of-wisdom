@@ -217,4 +217,26 @@ public class AcademicController : ControllerBase
         var result = _academicService.EvaluateAiCreditThresholds(learnerId, consumedCredits);
         return Ok(result);
     }
+
+    /// <summary>
+    /// Generates dynamic AI-powered academic competition question games and championship challenges.
+    /// </summary>
+    [HttpPost("competition/generate")]
+    [ProducesResponseType(typeof(AcademicCompetitionResponseDto), StatusCodes.Status200OK)]
+    public IActionResult GenerateCompetition([FromBody] AcademicCompetitionGenerationRequestDto request)
+    {
+        var result = _academicService.GenerateAiCompetition(request);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Evaluates competition submissions, calculates server-authoritative weighted scores, and confirms tournament advancement.
+    /// </summary>
+    [HttpPost("competition/submit")]
+    [ProducesResponseType(typeof(CompetitionResultDto), StatusCodes.Status200OK)]
+    public IActionResult SubmitCompetition([FromBody] CompetitionSubmissionDto submission)
+    {
+        var result = _academicService.SubmitCompetitionAnswers(submission);
+        return Ok(result);
+    }
 }

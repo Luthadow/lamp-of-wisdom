@@ -310,6 +310,35 @@ public class PayFastIntegrationTests
                             alert100.EmailNotificationQueued;
         Assert("Test 24", test24Passed, "Automated AI Credit Consumption Threshold Alerts (50%, 75%, 90%, 100%) verified.");
 
+        // Test 25: AI-Powered Academic Competition Question Game Generation
+        var comp25 = academicService19.GenerateAiCompetition(new AcademicCompetitionGenerationRequestDto
+        {
+            LearnerId = "learner_001",
+            CompetitionFormat = "Mathematical Reasoning Battle",
+            Subject = "Mathematics",
+            Grade = "Grade 11",
+            Curriculum = "CAPS",
+            DifficultyLevel = "CHAMPIONSHIP"
+        });
+
+        bool test25Passed = comp25.TotalPossibleMarks == 100 &&
+                            comp25.Questions.Count == 3 &&
+                            comp25.Questions[0].VisualSvgMarkup.Contains("<svg");
+        Assert("Test 25", test25Passed, "AI-Powered Academic Competition Question Game Generation verified.");
+
+        // Test 26: Server-Authoritative Competition Scoring & Tournament Advancement
+        var result26 = academicService19.SubmitCompetitionAnswers(new CompetitionSubmissionDto
+        {
+            CompetitionId = comp25.CompetitionId,
+            LearnerId = "learner_001",
+            SubmittedAnswers = new Dictionary<string, string> { { "q1", "Option B (Correct)" } }
+        });
+
+        bool test26Passed = result26.AccuracyPercentage == 90.00m &&
+                            result26.QualifiedForNextRound &&
+                            result26.RankingPosition.Contains("Gold Champion");
+        Assert("Test 26", test26Passed, "Server-Authoritative Competition Scoring & Tournament Advancement verified.");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");

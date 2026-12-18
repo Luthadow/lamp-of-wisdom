@@ -306,3 +306,61 @@ public class AiCreditThresholdAlertDto
     public bool EmailNotificationQueued { get; set; } = true;
     public DateTime AlertTimestampUtc { get; set; } = DateTime.UtcNow;
 }
+
+public class AcademicCompetitionGenerationRequestDto
+{
+    public string LearnerId { get; set; } = "learner_001";
+    public string CompetitionFormat { get; set; } = "Mathematical Reasoning Battle";
+    public string Country { get; set; } = "South Africa";
+    public string Curriculum { get; set; } = "CAPS";
+    public string Grade { get; set; } = "Grade 11";
+    public string Subject { get; set; } = "Mathematics";
+    public string Topic { get; set; } = "Algebra & Functions";
+    public string DifficultyLevel { get; set; } = "CHAMPIONSHIP";
+    public int TargetDurationMinutes { get; set; } = 30;
+    public int QuestionCount { get; set; } = 10;
+}
+
+public class AcademicCompetitionResponseDto
+{
+    public string CompetitionId { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string CompetitionFormat { get; set; } = string.Empty;
+    public string Subject { get; set; } = string.Empty;
+    public string Grade { get; set; } = string.Empty;
+    public string Curriculum { get; set; } = string.Empty;
+    public List<CompetitionQuestionDto> Questions { get; set; } = new();
+    public int TotalPossibleMarks { get; set; } = 100;
+    public int TimeLimitSeconds { get; set; } = 1800;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class CompetitionQuestionDto
+{
+    public string QuestionId { get; set; } = string.Empty;
+    public string QuestionText { get; set; } = string.Empty;
+    public List<string> Options { get; set; } = new();
+    public int Points { get; set; } = 10;
+    public string Difficulty { get; set; } = "CHAMPIONSHIP";
+    public string VisualSvgMarkup { get; set; } = string.Empty;
+}
+
+public class CompetitionSubmissionDto
+{
+    public string CompetitionId { get; set; } = string.Empty;
+    public string LearnerId { get; set; } = string.Empty;
+    public Dictionary<string, string> SubmittedAnswers { get; set; } = new();
+    public int TimeTakenSeconds { get; set; } = 1200;
+}
+
+public class CompetitionResultDto
+{
+    public string ResultId { get; set; } = string.Empty;
+    public string CompetitionId { get; set; } = string.Empty;
+    public string LearnerId { get; set; } = string.Empty;
+    public decimal AccuracyPercentage { get; set; }
+    public int WeightedScore { get; set; }
+    public string RankingPosition { get; set; } = "1st Place (Gold Champion)";
+    public bool QualifiedForNextRound { get; set; } = true;
+    public DateTime SubmittedAtUtc { get; set; } = DateTime.UtcNow;
+}

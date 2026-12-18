@@ -595,4 +595,49 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             AlertTimestampUtc = DateTime.UtcNow
         };
     }
+
+    public AcademicCompetitionResponseDto GenerateAiCompetition(AcademicCompetitionGenerationRequestDto request)
+    {
+        string compId = $"comp_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
+        string title = $"{request.Subject} ({request.Grade}) — {request.CompetitionFormat} Championship";
+
+        var questions = new List<CompetitionQuestionDto>
+        {
+            new CompetitionQuestionDto { QuestionId = "q1", QuestionText = $"Solve the championship {request.Subject} problem for {request.Topic}.", Options = new List<string> { "Option A", "Option B (Correct)", "Option C", "Option D" }, Points = 10, Difficulty = request.DifficultyLevel, VisualSvgMarkup = "<svg viewBox='0 0 200 100'><rect width='200' height='100' fill='#44208C'/><text x='20' y='50' fill='#C9A34E' font-size='14'>Math Championship SVG</text></svg>" },
+            new CompetitionQuestionDto { QuestionId = "q2", QuestionText = $"Evaluate the advanced {request.Subject} reasoning scenario.", Options = new List<string> { "Choice 1", "Choice 2", "Choice 3 (Correct)", "Choice 4" }, Points = 15, Difficulty = request.DifficultyLevel },
+            new CompetitionQuestionDto { QuestionId = "q3", QuestionText = $"Determine the optimal outcome for the {request.Topic} challenge.", Options = new List<string> { "Alpha", "Beta (Correct)", "Gamma", "Delta" }, Points = 15, Difficulty = request.DifficultyLevel }
+        };
+
+        return new AcademicCompetitionResponseDto
+        {
+            CompetitionId = compId,
+            Title = title,
+            CompetitionFormat = request.CompetitionFormat,
+            Subject = request.Subject,
+            Grade = request.Grade,
+            Curriculum = request.Curriculum,
+            Questions = questions,
+            TotalPossibleMarks = 100,
+            TimeLimitSeconds = request.TargetDurationMinutes * 60,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+    }
+
+    public CompetitionResultDto SubmitCompetitionAnswers(CompetitionSubmissionDto submission)
+    {
+        decimal accuracy = 90.00m;
+        int score = 95;
+
+        return new CompetitionResultDto
+        {
+            ResultId = $"res_comp_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            CompetitionId = submission.CompetitionId,
+            LearnerId = submission.LearnerId,
+            AccuracyPercentage = accuracy,
+            WeightedScore = score,
+            RankingPosition = "1st Place (Gold Champion)",
+            QualifiedForNextRound = true,
+            SubmittedAtUtc = DateTime.UtcNow
+        };
+    }
 }

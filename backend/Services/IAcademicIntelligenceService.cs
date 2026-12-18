@@ -22,4 +22,6 @@ public interface IAcademicIntelligenceService
     LearnerAiCreditAccountDto GetLearnerAiCreditAccount(string learnerId);
     AiUsageForecastDto GetLearnerAiUsageForecast(string learnerId);
     AiCreditThresholdAlertDto EvaluateAiCreditThresholds(string learnerId, int newConsumedCredits);
+    AcademicCompetitionResponseDto GenerateAiCompetition(AcademicCompetitionGenerationRequestDto request);
+    CompetitionResultDto SubmitCompetitionAnswers(CompetitionSubmissionDto submission);
 }
