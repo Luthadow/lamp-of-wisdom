@@ -118,4 +118,37 @@ public class AcademicController : ControllerBase
         var languages = _academicService.GetGlobalLanguageRegistry();
         return Ok(languages);
     }
+
+    /// <summary>
+    /// Initiates mandatory R99 tutor onboarding fee payment initiation.
+    /// </summary>
+    [HttpPost("tutor/onboard/initiate")]
+    [ProducesResponseType(typeof(TutorOnboardingInitiationDto), StatusCodes.Status200OK)]
+    public IActionResult InitiateOnboarding([FromBody] TutorOnboardingInitiationDto request)
+    {
+        var result = _academicService.InitiateTutorOnboarding(request.TutorId, request.FullName, request.Email);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Evaluates tutor subject-grade qualification assessment and enforces mandatory 89% pass mark threshold.
+    /// </summary>
+    [HttpPost("tutor/qualification/submit")]
+    [ProducesResponseType(typeof(TutorQualificationDto), StatusCodes.Status200OK)]
+    public IActionResult SubmitQualification([FromBody] TutorAssessmentSubmissionDto submission)
+    {
+        var result = _academicService.EvaluateTutorQualification(submission);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Retrieves verified academic qualifications for a specific tutor identity.
+    /// </summary>
+    [HttpGet("tutor/qualifications/{tutorId}")]
+    [ProducesResponseType(typeof(List<TutorQualificationDto>), StatusCodes.Status200OK)]
+    public IActionResult GetTutorQualifications(string tutorId)
+    {
+        var result = _academicService.GetTutorQualifications(tutorId);
+        return Ok(result);
+    }
 }

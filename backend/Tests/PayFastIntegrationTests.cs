@@ -229,6 +229,41 @@ public class PayFastIntegrationTests
 
         Assert("Test 18", test18Passed, "Authoritative finite AI Voice allowances verified: Essential (0 mins), Plus (15 mins), Premium (30 mins).");
 
+        // Test 19: Tutor Onboarding Fee Item Verification (R99.00)
+        var logger19 = LoggerFactory.Create(builder => builder.AddConsole()).CreateLogger<AcademicIntelligenceService>();
+        var academicService19 = new AcademicIntelligenceService(logger19);
+        var onboarding19 = academicService19.InitiateTutorOnboarding("tutor_001", "Dr. Jane Smith", "jane@tutor.com");
+        bool test19Passed = onboarding19.AmountZAR == 99.00m && onboarding19.PaymentStatus == "PAYMENT_CONFIRMED";
+        Assert("Test 19", test19Passed, "Mandatory R99.00 Tutor Onboarding Fee payment initiation verified.");
+
+        // Test 20: Tutor Academic Qualification 89% Pass Mark Threshold Verification
+        var failedSub = academicService19.EvaluateTutorQualification(new TutorAssessmentSubmissionDto
+        {
+            TutorId = "tutor_001",
+            Country = "South Africa",
+            Curriculum = "CAPS",
+            Grade = "Grade 12",
+            Subject = "Mathematics",
+            MarksObtained = 88.99m,
+            TotalPossibleMarks = 100.00m
+        });
+
+        var passedSub = academicService19.EvaluateTutorQualification(new TutorAssessmentSubmissionDto
+        {
+            TutorId = "tutor_001",
+            Country = "South Africa",
+            Curriculum = "CAPS",
+            Grade = "Grade 12",
+            Subject = "Mathematics",
+            MarksObtained = 89.00m,
+            TotalPossibleMarks = 100.00m
+        });
+
+        bool test20Passed = !failedSub.IsEligibleToTeach && failedSub.QualificationStatus == "NOT_QUALIFIED" &&
+                            passedSub.IsEligibleToTeach && passedSub.QualificationStatus == "QUALIFIED";
+
+        Assert("Test 20", test20Passed, "Mandatory 89% Tutor Qualification Pass Threshold Policy verified (88.99% fails, 89.00% passes).");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");

@@ -15,6 +15,7 @@ public class LampDbContext : DbContext
     public DbSet<AiIdempotencyRecordEntity> AiIdempotencyRecords => Set<AiIdempotencyRecordEntity>();
     public DbSet<AiReconciliationExceptionEntity> AiReconciliationExceptions => Set<AiReconciliationExceptionEntity>();
     public DbSet<SavedCartEntity> SavedCarts => Set<SavedCartEntity>();
+    public DbSet<TutorQualificationEntity> TutorQualifications => Set<TutorQualificationEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -72,6 +73,14 @@ public class LampDbContext : DbContext
             entity.HasKey(e => e.LearnerId);
             entity.Property(e => e.FinalMonthlyPriceZAR).HasColumnType("decimal(12, 6)");
             entity.Property(e => e.VatZAR).HasColumnType("decimal(12, 6)");
+        });
+
+        // 6. Tutor Qualification Entity Configuration
+        modelBuilder.Entity<TutorQualificationEntity>(entity =>
+        {
+            entity.ToTable("tutor_qualifications");
+            entity.HasKey(e => e.QualificationId);
+            entity.Property(e => e.ScorePercentage).HasColumnType("decimal(12, 6)");
         });
     }
 }
@@ -149,4 +158,19 @@ public class SavedCartEntity
     public decimal VatZAR { get; set; }
     public bool IsAnnualBilling { get; set; }
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class TutorQualificationEntity
+{
+    public string QualificationId { get; set; } = string.Empty;
+    public string TutorId { get; set; } = string.Empty;
+    public string Country { get; set; } = "South Africa";
+    public string Curriculum { get; set; } = "CAPS";
+    public string Grade { get; set; } = "Grade 12";
+    public string Subject { get; set; } = "Mathematics";
+    public string TeachingLanguage { get; set; } = "English";
+    public decimal ScorePercentage { get; set; }
+    public string QualificationStatus { get; set; } = "QUALIFIED";
+    public bool IsEligibleToTeach { get; set; }
+    public DateTime QualifiedAtUtc { get; set; } = DateTime.UtcNow;
 }

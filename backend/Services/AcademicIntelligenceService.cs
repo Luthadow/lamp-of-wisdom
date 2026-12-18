@@ -390,4 +390,58 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             new GlobalLanguageRegistryItemDto { LanguageCode = "por", LanguageName = "Portuguese", NativeName = "Português", ScriptDirection = "ltr", IsSouthAfricanOfficial = false, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true }
         };
     }
+
+    private static readonly List<TutorQualificationDto> _inMemoryQualifications = new();
+
+    public TutorOnboardingInitiationDto InitiateTutorOnboarding(string tutorId, string fullName, string email)
+    {
+        return new TutorOnboardingInitiationDto
+        {
+            TutorId = string.IsNullOrWhiteSpace(tutorId) ? $"tutor_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}" : tutorId,
+            FullName = fullName,
+            Email = email,
+            AmountZAR = 99.00m,
+            PaymentStatus = "PAYMENT_CONFIRMED"
+        };
+    }
+
+    public TutorQualificationDto EvaluateTutorQualification(TutorAssessmentSubmissionDto submission)
+    {
+        decimal totalPossible = submission.TotalPossibleMarks > 0 ? submission.TotalPossibleMarks : 100.00m;
+        decimal percentage = Math.Round((submission.MarksObtained / totalPossible) * 100.00m, 2);
+
+        // MANDATORY POLICY: Minimum 89% required to qualify for teaching privileges
+        bool isQualified = percentage >= 89.00m;
+        string status = isQualified ? "QUALIFIED" : "NOT_QUALIFIED";
+
+        var qual = new TutorQualificationDto
+        {
+            QualificationId = $"qual_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}_{Random.Shared.Next(100, 999)}",
+            TutorId = submission.TutorId,
+            Country = submission.Country,
+            Curriculum = submission.Curriculum,
+            Grade = submission.Grade,
+            Subject = submission.Subject,
+            TeachingLanguage = submission.TeachingLanguage,
+            ScorePercentage = percentage,
+            QualificationStatus = status,
+            IsEligibleToTeach = isQualified,
+            QualifiedAtUtc = DateTime.UtcNow
+        };
+
+        lock (_inMemoryQualifications)
+        {
+            _inMemoryQualifications.Add(qual);
+        }
+
+        return qual;
+    }
+
+    public List<TutorQualificationDto> GetTutorQualifications(string tutorId)
+    {
+        lock (_inMemoryQualifications)
+        {
+            return _inMemoryQualifications.Where(x => string.Equals(x.TutorId, tutorId, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+    }
 }

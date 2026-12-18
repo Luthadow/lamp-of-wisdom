@@ -13,4 +13,7 @@ public interface IAcademicIntelligenceService
     List<SubjectCatalogueItemDto> GetDynamicSubjectCatalogue(string country, string curriculum, string grade);
     EducationalContentGenerationResponseDto GenerateSubjectAwareContent(EducationalContentGenerationRequestDto request);
     List<GlobalLanguageRegistryItemDto> GetGlobalLanguageRegistry();
+    TutorOnboardingInitiationDto InitiateTutorOnboarding(string tutorId, string fullName, string email);
+    TutorQualificationDto EvaluateTutorQualification(TutorAssessmentSubmissionDto submission);
+    List<TutorQualificationDto> GetTutorQualifications(string tutorId);
 }

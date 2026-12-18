@@ -189,3 +189,39 @@ public class LearnerMultilingualPreferencesDto
     public string ExaminationLanguage { get; set; } = "English";
     public bool EnableSaslVisualAccessibility { get; set; } = false;
 }
+
+public class TutorQualificationDto
+{
+    public string QualificationId { get; set; } = string.Empty;
+    public string TutorId { get; set; } = string.Empty;
+    public string Country { get; set; } = "South Africa";
+    public string Curriculum { get; set; } = "CAPS";
+    public string Grade { get; set; } = "Grade 12";
+    public string Subject { get; set; } = "Mathematics";
+    public string TeachingLanguage { get; set; } = "English";
+    public decimal ScorePercentage { get; set; }
+    public string QualificationStatus { get; set; } = "QUALIFIED";
+    public bool IsEligibleToTeach { get; set; }
+    public DateTime QualifiedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class TutorOnboardingInitiationDto
+{
+    public string TutorId { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public decimal AmountZAR { get; set; } = 99.00m;
+    public string PaymentStatus { get; set; } = "PAYMENT_CONFIRMED";
+}
+
+public class TutorAssessmentSubmissionDto
+{
+    public string TutorId { get; set; } = string.Empty;
+    public string Country { get; set; } = "South Africa";
+    public string Curriculum { get; set; } = "CAPS";
+    public string Grade { get; set; } = "Grade 12";
+    public string Subject { get; set; } = "Mathematics";
+    public string TeachingLanguage { get; set; } = "English";
+    public decimal MarksObtained { get; set; }
+    public decimal TotalPossibleMarks { get; set; } = 100.00m;
+}
