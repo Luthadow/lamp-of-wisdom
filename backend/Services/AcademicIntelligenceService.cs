@@ -640,4 +640,53 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             SubmittedAtUtc = DateTime.UtcNow
         };
     }
+
+    private static readonly Dictionary<string, TutorTaxAcknowledgementDto> _taxAcknowledgements = new(StringComparer.OrdinalIgnoreCase);
+
+    public TutorTaxAcknowledgementDto AcknowledgeTaxPolicy(TutorTaxAcknowledgementDto request)
+    {
+        string tutorId = string.IsNullOrWhiteSpace(request.TutorId) ? "tutor_001" : request.TutorId;
+        string ackId = $"tax_ack_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
+        string contentHash = $"hash_tax_v1_{tutorId}_{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
+
+        var ack = new TutorTaxAcknowledgementDto
+        {
+            AcknowledgementId = ackId,
+            TutorId = tutorId,
+            PolicyId = "TUTOR_TAX_POLICY_SA_v1",
+            PolicyVersion = "1.0.0",
+            HasAcknowledgedTaxPolicy = request.HasAcknowledgedTaxPolicy,
+            AcceptanceReferenceHash = contentHash,
+            ServerTimestampUtc = DateTime.UtcNow
+        };
+
+        lock (_taxAcknowledgements)
+        {
+            _taxAcknowledgements[tutorId] = ack;
+        }
+
+        return ack;
+    }
+
+    public TutorTaxAcknowledgementDto GetTaxAcknowledgementStatus(string tutorId)
+    {
+        lock (_taxAcknowledgements)
+        {
+            if (_taxAcknowledgements.TryGetValue(tutorId, out var ack))
+            {
+                return ack;
+            }
+        }
+
+        return new TutorTaxAcknowledgementDto
+        {
+            AcknowledgementId = string.Empty,
+            TutorId = tutorId,
+            PolicyId = "TUTOR_TAX_POLICY_SA_v1",
+            PolicyVersion = "1.0.0",
+            HasAcknowledgedTaxPolicy = false,
+            AcceptanceReferenceHash = string.Empty,
+            ServerTimestampUtc = DateTime.UtcNow
+        };
+    }
 }

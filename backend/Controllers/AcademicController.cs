@@ -239,4 +239,26 @@ public class AcademicController : ControllerBase
         var result = _academicService.SubmitCompetitionAnswers(submission);
         return Ok(result);
     }
+
+    /// <summary>
+    /// Records tutor tax responsibility and statutory compliance policy acknowledgement and reference hash.
+    /// </summary>
+    [HttpPost("tutor/tax-policy/acknowledge")]
+    [ProducesResponseType(typeof(TutorTaxAcknowledgementDto), StatusCodes.Status200OK)]
+    public IActionResult AcknowledgeTaxPolicy([FromBody] TutorTaxAcknowledgementDto request)
+    {
+        var result = _academicService.AcknowledgeTaxPolicy(request);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Retrieves tutor tax policy acknowledgement status and server acceptance timestamp.
+    /// </summary>
+    [HttpGet("tutor/tax-policy/status/{tutorId}")]
+    [ProducesResponseType(typeof(TutorTaxAcknowledgementDto), StatusCodes.Status200OK)]
+    public IActionResult GetTaxStatus(string tutorId)
+    {
+        var result = _academicService.GetTaxAcknowledgementStatus(tutorId);
+        return Ok(result);
+    }
 }

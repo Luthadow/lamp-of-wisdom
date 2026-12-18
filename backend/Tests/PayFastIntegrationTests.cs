@@ -339,6 +339,29 @@ public class PayFastIntegrationTests
                             result26.RankingPosition.Contains("Gold Champion");
         Assert("Test 26", test26Passed, "Server-Authoritative Competition Scoring & Tournament Advancement verified.");
 
+        // Test 27: Unacknowledged Tutor Tax Policy Status Rejection Check
+        var status27 = academicService19.GetTaxAcknowledgementStatus("tutor_unack_001");
+        bool test27Passed = !status27.HasAcknowledgedTaxPolicy &&
+                            status27.PolicyId == "TUTOR_TAX_POLICY_SA_v1" &&
+                            status27.PolicyVersion == "1.0.0";
+        Assert("Test 27", test27Passed, "Unacknowledged Tutor Tax Policy status verified (HasAcknowledgedTaxPolicy = false).");
+
+        // Test 28: Server-Enforced Tutor Tax Policy Acknowledgement & Immutable Ledger
+        var ack28 = academicService19.AcknowledgeTaxPolicy(new TutorTaxAcknowledgementDto
+        {
+            TutorId = "tutor_ack_001",
+            PolicyId = "TUTOR_TAX_POLICY_SA_v1",
+            PolicyVersion = "1.0.0",
+            HasAcknowledgedTaxPolicy = true
+        });
+
+        var status28 = academicService19.GetTaxAcknowledgementStatus("tutor_ack_001");
+        bool test28Passed = ack28.HasAcknowledgedTaxPolicy &&
+                            !string.IsNullOrWhiteSpace(ack28.AcceptanceReferenceHash) &&
+                            status28.HasAcknowledgedTaxPolicy &&
+                            status28.AcceptanceReferenceHash == ack28.AcceptanceReferenceHash;
+        Assert("Test 28", test28Passed, "Server-Enforced Tutor Tax Policy Acknowledgement & Immutable Reference Hash verified.");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");

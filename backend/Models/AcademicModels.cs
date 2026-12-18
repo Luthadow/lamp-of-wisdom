@@ -226,6 +226,17 @@ public class TutorAssessmentSubmissionDto
     public decimal TotalPossibleMarks { get; set; } = 100.00m;
 }
 
+public class TutorTaxAcknowledgementDto
+{
+    public string AcknowledgementId { get; set; } = string.Empty;
+    public string TutorId { get; set; } = string.Empty;
+    public string PolicyId { get; set; } = "TUTOR_TAX_POLICY_SA_v1";
+    public string PolicyVersion { get; set; } = "1.0.0";
+    public bool HasAcknowledgedTaxPolicy { get; set; } = true;
+    public string AcceptanceReferenceHash { get; set; } = string.Empty;
+    public DateTime ServerTimestampUtc { get; set; } = DateTime.UtcNow;
+}
+
 public class LearnerAcademicBaselineDto
 {
     public string BaselineId { get; set; } = string.Empty;

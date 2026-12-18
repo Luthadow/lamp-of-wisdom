@@ -24,4 +24,6 @@ public interface IAcademicIntelligenceService
     AiCreditThresholdAlertDto EvaluateAiCreditThresholds(string learnerId, int newConsumedCredits);
     AcademicCompetitionResponseDto GenerateAiCompetition(AcademicCompetitionGenerationRequestDto request);
     CompetitionResultDto SubmitCompetitionAnswers(CompetitionSubmissionDto submission);
+    TutorTaxAcknowledgementDto AcknowledgeTaxPolicy(TutorTaxAcknowledgementDto request);
+    TutorTaxAcknowledgementDto GetTaxAcknowledgementStatus(string tutorId);
 }
