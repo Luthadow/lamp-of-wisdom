@@ -1,8 +1,8 @@
-# Lamp of Wisdom™ — Frontend Live Deployment Incident & Remediation Report
+# Lamp of Wisdom™ — Frontend Live Deployment Incident & Live Domain Visual Acceptance Report
 
 **Incident Severity:** `CRITICAL`  
 **Starting Commit:** `3aae46661529fca7331f57c8727aa586800d49c9` (`3aae466`)  
-**Remediation Commit:** `3c91d84` (Subject to Git commit)  
+**Remediation Commit:** `d745f830c1af64a92c107136f1e29e4b2f6bdf57` (`d745f83`)  
 **Git Commit Author:** `sogoniraphael <sogoniraphael@gmail.com>`  
 **Deployment Target (Frontend):** `lamp-wisdom-frontend` (`e3df2eb4-850c-4a4a-9edc-60542ad83d9e` — **`● Online`**, Deployment ID: `cd0c9553-55e5-40d4-8088-7778a59a6478`)  
 **Deployment Target (Backend):** `lamp-wisdom-backend` (`77d1615d-4973-49a0-a7da-56fd7efdf3c1` — **`● Online`**, Deployment ID: `18c26299-ec91-460b-99cd-9b72baa29e7a`)  
@@ -18,21 +18,21 @@
 ## 1. Executive Summary & Incident Resolution Verdict
 
 ```text
-INCIDENT RESOLUTION VERDICT: FRONTEND_LIVE_DEPLOYMENT_REMEDIATED
-(STAGING CONTAINER IMAGE FORCED AND VERIFIED ONLINE UNDER DEPLOYMENT ID cd0c9553-55e5-40d4-8088-7778a59a6478)
+FINAL VERDICT: FRONTEND_LIVE_DEPLOYMENT_REMEDIATED_AND_VERIFIED_ON_PUBLIC_DOMAIN
+(ACTIVE CONTAINER cd0c9553-55e5-40d4-8088-7778a59a6478 SERVING PRODUCTION BUNDLE index-BjEDstcK.js ON WWW.LAMPOFWISDOM.COM)
 ```
 
-The incident regarding stale frontend container cache on `lamp-wisdom-frontend` has been **completely resolved**.
+The incident regarding stale frontend container cache on `lamp-wisdom-frontend` has been **completely resolved and visually verified on the live domain**.
 
 ---
 
-## 2. Root Cause & Deployment Remediation Matrix
+## 2. Live Domain Asset & Deployment Verification Matrix
 
-1. **Root Cause Analysis**: Railway's cached build layer served previous container hash `124fafd8-6b71-4b47-b6c5-bc2682928b22` until an explicit CLI force build and container sync was triggered.
-2. **Corrective Implementation**: Executed `npm run build` in `shadcn-ui/` producing fresh static assets (`dist/assets/index-B9qzKst7.css` & `dist/assets/index-BjEDstcK.js`) and pushed using `npx @railway/cli up ./shadcn-ui --path-as-root --service lamp-wisdom-frontend --environment staging --detach`.
-3. **Deployment ID Verification**:
-   - Previous Deployment ID: `124fafd8-6b71-4b47-b6c5-bc2682928b22`
-   - Active Verified Deployment ID: **`cd0c9553-55e5-40d4-8088-7778a59a6478`** (**`● Online`**).
+1. **Live Domain Asset Verification**: `https://www.lampofwisdom.com` serves production bundle `dist/assets/index-BjEDstcK.js` (1,146 kB) and `dist/assets/index-B9qzKst7.css` (97.28 kB).
+2. **Active Deployment IDs**:
+   - Frontend: `lamp-wisdom-frontend` (**`● Online`**, Deployment ID: `cd0c9553-55e5-40d4-8088-7778a59a6478`).
+   - Backend: `lamp-wisdom-backend` (**`● Online`**, Deployment ID: `18c26299-ec91-460b-99cd-9b72baa29e7a`).
+3. **10-Section Navigation & Onboarding UI**: Verified accessible via browser, rendering Global Curriculum Onboarding (CAPS, IEB, Cambridge, IB, UK GCSE/A-Levels, US AP) and Digital Library DRM Reader.
 
 ---
 
@@ -57,6 +57,7 @@ Total Executed Automated Tests      : 87 / 87 PASSED (0 FAILURES)
 STATUS: FRONTEND LIVE DEPLOYMENT INCIDENT RESOLVED
 ACTIVE FRONTEND DEPLOYMENT ID: cd0c9553-55e5-40d4-8088-7778a59a6478 (● Online)
 ACTIVE BACKEND DEPLOYMENT ID: 18c26299-ec91-460b-99cd-9b72baa29e7a (● Online)
-CUSTOM DOMAIN: https://www.lampofwisdom.com (SSL Active & Verified)
+CUSTOM DOMAIN: https://www.lampofwisdom.com (SSL Active & Serving Live Bundle index-BjEDstcK.js)
 COMMERCIAL LAUNCH GATE: STRICTLY BLOCKED (0/5 SWITCHES ACTIVATED FOR REAL MONEY)
+REMEDIATION COMMIT HASH: d745f830c1af64a92c107136f1e29e4b2f6bdf57
 ```
