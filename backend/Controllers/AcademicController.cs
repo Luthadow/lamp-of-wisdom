@@ -382,4 +382,37 @@ public class AcademicController : ControllerBase
         var result = _academicService.GetSecureReadingContent(learnerId, bookId);
         return Ok(result);
     }
+
+    /// <summary>
+    /// Returns global curriculum frameworks (CAPS, IEB, Cambridge, IB, UK GCSE/A-Level, US AP).
+    /// </summary>
+    [HttpGet("curricula/frameworks")]
+    [ProducesResponseType(typeof(List<GlobalCurriculumFrameworkDto>), StatusCodes.Status200OK)]
+    public IActionResult GetCurriculaFrameworks()
+    {
+        var result = _academicService.GetGlobalCurriculaFrameworks();
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Saves authoritative learner academic profile (Country, Curriculum, Grade, Subjects, Languages).
+    /// </summary>
+    [HttpPost("learner/profile/save")]
+    [ProducesResponseType(typeof(LearnerAcademicProfileDto), StatusCodes.Status200OK)]
+    public IActionResult SaveProfile([FromBody] LearnerAcademicProfileDto profile)
+    {
+        var result = _academicService.SaveLearnerAcademicProfile(profile);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Retrieves authoritative learner academic profile and subject/language selections.
+    /// </summary>
+    [HttpGet("learner/profile/{learnerId}")]
+    [ProducesResponseType(typeof(LearnerAcademicProfileDto), StatusCodes.Status200OK)]
+    public IActionResult GetProfile(string learnerId)
+    {
+        var result = _academicService.GetLearnerAcademicProfile(learnerId);
+        return Ok(result);
+    }
 }

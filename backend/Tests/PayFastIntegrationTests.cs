@@ -447,6 +447,36 @@ public class PayFastIntegrationTests
                             reader37.ReadingContentHtml.Contains("Chapter 1");
         Assert("Test 37", test37Passed, "Secure Online Reader Content Endpoint & Dynamic Security Watermark Verification verified (Direct PDF file downloads strictly blocked).");
 
+        // Test 38: Global Curriculum Frameworks Registry Verification (6 Frameworks)
+        var frameworks38 = academicService19.GetGlobalCurriculaFrameworks();
+        bool test38Passed = frameworks38.Count == 6 &&
+                            frameworks38.Any(f => f.CurriculumId == "caps") &&
+                            frameworks38.Any(f => f.CurriculumId == "ieb") &&
+                            frameworks38.Any(f => f.CurriculumId == "cambridge") &&
+                            frameworks38.Any(f => f.CurriculumId == "ib") &&
+                            frameworks38.Any(f => f.CurriculumId == "uk_a_level") &&
+                            frameworks38.Any(f => f.CurriculumId == "us_ap");
+        Assert("Test 38", test38Passed, "Global Curriculum Frameworks Registry (CAPS, IEB, Cambridge, IB, UK GCSE/A-Level, US AP) verified.");
+
+        // Test 39: Authoritative Learner Academic Profile Onboarding & Multi-Language Pathway Persistence
+        var savedProf39 = academicService19.SaveLearnerAcademicProfile(new LearnerAcademicProfileDto
+        {
+            LearnerId = "learner_glob_001",
+            Country = "United Kingdom",
+            Curriculum = "Cambridge International",
+            Grade = "A-Level",
+            SelectedSubjects = new List<string> { "Mathematics 0580", "Physics 0625", "English Language 0500" },
+            HomeLanguage = "English (UK)",
+            FirstAdditionalLanguage = "French"
+        });
+
+        var retrievedProf39 = academicService19.GetLearnerAcademicProfile("learner_glob_001");
+        bool test39Passed = retrievedProf39.Curriculum == "Cambridge International" &&
+                            retrievedProf39.Grade == "A-Level" &&
+                            retrievedProf39.SelectedSubjects.Count == 3 &&
+                            retrievedProf39.HomeLanguage == "English (UK)";
+        Assert("Test 39", test39Passed, "Authoritative Learner Academic Profile Onboarding & Multi-Language Pathway Persistence verified.");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");

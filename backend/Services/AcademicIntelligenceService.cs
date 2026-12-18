@@ -913,4 +913,58 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             IsDownloadable = false
         };
     }
+
+    private static readonly Dictionary<string, LearnerAcademicProfileDto> _learnerProfiles = new(StringComparer.OrdinalIgnoreCase);
+
+    public List<GlobalCurriculumFrameworkDto> GetGlobalCurriculaFrameworks()
+    {
+        return new List<GlobalCurriculumFrameworkDto>
+        {
+            new GlobalCurriculumFrameworkDto { CurriculumId = "caps", OfficialName = "CAPS", Country = "South Africa", JurisdictionAuthority = "Department of Basic Education", AvailableGrades = new List<string> { "Grade 4", "Grade 5", "Grade 6", "Grade 7", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12" }, CoreSubjects = new List<string> { "Mathematics", "Physical Sciences", "Life Sciences", "English Home Language", "Afrikaans FAL", "isiZulu HL", "Geography", "History", "Accounting", "Information Technology" }, SupportedLanguages = new List<string> { "English", "Afrikaans", "isiZulu", "isiXhosa", "Sepedi", "Setswana", "Sesotho", "siSwati", "Tshivenda", "Xitsonga", "isiNdebele", "SASL" } },
+            new GlobalCurriculumFrameworkDto { CurriculumId = "ieb", OfficialName = "IEB", Country = "South Africa", JurisdictionAuthority = "Independent Examinations Board", AvailableGrades = new List<string> { "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12" }, CoreSubjects = new List<string> { "Mathematics", "Physical Sciences", "Life Sciences", "English HL", "Afrikaans FAL", "Geography", "History", "Accounting", "Advanced Programme Mathematics" }, SupportedLanguages = new List<string> { "English", "Afrikaans", "isiZulu" } },
+            new GlobalCurriculumFrameworkDto { CurriculumId = "cambridge", OfficialName = "Cambridge International", Country = "Global", JurisdictionAuthority = "Cambridge Assessment International Education", AvailableGrades = new List<string> { "Primary", "Lower Secondary", "IGCSE", "AS-Level", "A-Level" }, CoreSubjects = new List<string> { "Mathematics 0580", "Physics 0625", "Chemistry 0620", "Biology 0610", "English Language 0500", "Geography 0460", "History 0470", "Computer Science 0478" }, SupportedLanguages = new List<string> { "English (UK)", "French", "Spanish", "German" } },
+            new GlobalCurriculumFrameworkDto { CurriculumId = "ib", OfficialName = "International Baccalaureate", Country = "Global", JurisdictionAuthority = "IB Organization", AvailableGrades = new List<string> { "PYP", "MYP", "Diploma Programme (DP)" }, CoreSubjects = new List<string> { "Analysis & Approaches HL/SL", "Physics HL", "Chemistry HL", "Biology HL", "English A Literature", "History HL", "Business Management" }, SupportedLanguages = new List<string> { "English", "French", "Spanish" } },
+            new GlobalCurriculumFrameworkDto { CurriculumId = "uk_a_level", OfficialName = "UK GCSE & A-Levels", Country = "United Kingdom", JurisdictionAuthority = "Ofqual (AQA, Edexcel, OCR)", AvailableGrades = new List<string> { "GCSE Year 10-11", "A-Level Year 12-13" }, CoreSubjects = new List<string> { "Mathematics", "Further Mathematics", "Physics", "Chemistry", "Biology", "English Literature", "History", "Economics" }, SupportedLanguages = new List<string> { "English (UK)" } },
+            new GlobalCurriculumFrameworkDto { CurriculumId = "us_ap", OfficialName = "US Common Core & AP", Country = "United States", JurisdictionAuthority = "College Board & State Boards", AvailableGrades = new List<string> { "Grade 9 (Freshman)", "Grade 10 (Sophomore)", "Grade 11 (Junior)", "Grade 12 (Senior)" }, CoreSubjects = new List<string> { "AP Calculus BC", "AP Physics C", "AP Chemistry", "AP Biology", "AP English Language", "AP US History", "AP Computer Science A" }, SupportedLanguages = new List<string> { "English (US)", "Spanish" } }
+        };
+    }
+
+    public LearnerAcademicProfileDto SaveLearnerAcademicProfile(LearnerAcademicProfileDto profile)
+    {
+        string learnerId = string.IsNullOrWhiteSpace(profile.LearnerId) ? "learner_001" : profile.LearnerId;
+        profile.LearnerId = learnerId;
+        profile.ProfileStatus = "ACTIVE";
+        profile.UpdatedAtUtc = DateTime.UtcNow;
+
+        lock (_learnerProfiles)
+        {
+            _learnerProfiles[learnerId] = profile;
+        }
+
+        return profile;
+    }
+
+    public LearnerAcademicProfileDto GetLearnerAcademicProfile(string learnerId)
+    {
+        lock (_learnerProfiles)
+        {
+            if (_learnerProfiles.TryGetValue(learnerId, out var profile))
+            {
+                return profile;
+            }
+        }
+
+        return new LearnerAcademicProfileDto
+        {
+            LearnerId = learnerId,
+            Country = "South Africa",
+            Curriculum = "CAPS",
+            Grade = "Grade 12",
+            SelectedSubjects = new List<string> { "Mathematics", "Physical Sciences", "Life Sciences", "English Home Language", "Afrikaans First Additional Language" },
+            HomeLanguage = "English",
+            FirstAdditionalLanguage = "Afrikaans",
+            ProfileStatus = "ACTIVE",
+            UpdatedAtUtc = DateTime.UtcNow
+        };
+    }
 }

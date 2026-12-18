@@ -370,6 +370,30 @@ public class LibraryPublisherRoyaltyDto
     public decimal AccruedRoyaltyZAR { get; set; }
 }
 
+public class LearnerAcademicProfileDto
+{
+    public string LearnerId { get; set; } = "learner_001";
+    public string Country { get; set; } = "South Africa";
+    public string Curriculum { get; set; } = "CAPS";
+    public string Grade { get; set; } = "Grade 12";
+    public List<string> SelectedSubjects { get; set; } = new() { "Mathematics", "Physical Sciences", "Life Sciences", "English Home Language", "Afrikaans First Additional Language" };
+    public string HomeLanguage { get; set; } = "English";
+    public string FirstAdditionalLanguage { get; set; } = "Afrikaans";
+    public string ProfileStatus { get; set; } = "ACTIVE";
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class GlobalCurriculumFrameworkDto
+{
+    public string CurriculumId { get; set; } = string.Empty;
+    public string OfficialName { get; set; } = string.Empty;
+    public string Country { get; set; } = string.Empty;
+    public string JurisdictionAuthority { get; set; } = string.Empty;
+    public List<string> AvailableGrades { get; set; } = new();
+    public List<string> CoreSubjects { get; set; } = new();
+    public List<string> SupportedLanguages { get; set; } = new();
+}
+
 public class LearnerAcademicBaselineDto
 {
     public string BaselineId { get; set; } = string.Empty;
