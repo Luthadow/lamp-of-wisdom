@@ -84,8 +84,8 @@ export default function VoiceChat() {
     Ralph: {
       name: 'Ralph',
       gender: 'male',
-      personality: 'Encouraging and structured male AI tutor specializing in Mathematics, Physical Sciences & Problem Solving',
-      specialties: ['Mathematics', 'Physical Sciences', 'CAPS & IEB', 'Socratic Problem Solving'],
+      personality: 'Encouraging, structured male AI tutor. Teaches ALL subjects (Mathematics, Sciences, Languages, Geography, History, Accounting, IT/CAT/EGD) with step-by-step Socratic clarity.',
+      specialties: ['All Subjects', 'Mathematics & STEM', 'Languages & Humanities', 'Socratic Problem Solving'],
       avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Ralph&backgroundColor=b6e3f4&clothesColor=262e33&eyebrowType=default&eyeType=happy&facialHairColor=auburn&facialHairType=light&hairColor=auburn&hatColor=black&mouthType=smile&skinColor=light&topType=shortHairShortFlat',
       voice: 'male',
       active: true
@@ -93,8 +93,8 @@ export default function VoiceChat() {
     Melisa: {
       name: 'Melisa',
       gender: 'female',
-      personality: 'Warm and creative female AI tutor specializing in Languages, Humanities, Essay Writing & Conceptual Analysis',
-      specialties: ['Languages', 'Literature', 'History', 'Creative Writing', 'Life Sciences'],
+      personality: 'Warm, expressive female AI tutor. Teaches ALL subjects (Mathematics, Sciences, Languages, Geography, History, Accounting, IT/CAT/EGD) with deep conceptual analysis.',
+      specialties: ['All Subjects', 'Languages & Humanities', 'Mathematics & STEM', 'Critical Thinking & Analysis'],
       avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Melisa&backgroundColor=ffd93d&clothesColor=ff488e&eyebrowType=default&eyeType=happy&facialHairType=blank&hairColor=blonde&hatColor=black&mouthType=smile&skinColor=light&topType=longHairStraight',
       voice: 'female',
       active: false
