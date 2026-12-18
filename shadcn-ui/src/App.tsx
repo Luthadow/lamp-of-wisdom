@@ -32,7 +32,7 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
-import { Bell, Search, Settings, User, LogOut, LayoutDashboard, BookOpen, Mic, Upload, Camera, FileText, ShieldCheck, Menu, X } from 'lucide-react';
+import { Bell, Search, Settings, User, LogOut, LayoutDashboard, BookOpen, Mic, Upload, Camera, FileText, ShieldCheck, Menu, X, Sparkles } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 
