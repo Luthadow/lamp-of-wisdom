@@ -28,6 +28,8 @@ import { toast } from 'sonner';
 import { examinationIntelligence, ExaminationValidationReport } from '@/lib/examinationIntelligence';
 import { questionGenerator, QuestionPaper, Question } from '@/lib/questionGenerator';
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://lamp-wisdom-backend-staging.up.railway.app';
+
 export default function QuestionPaperGenerator() {
   const [paperConfig, setPaperConfig] = useState({
     title: '',
