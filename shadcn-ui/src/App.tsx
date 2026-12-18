@@ -149,20 +149,84 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
   const location = useLocation();
   const { user } = useAuth();
   const isOwner = isSuperAdminOrOwner(user);
+  const isLearner = user?.role === 'learner';
 
-  const navigation = [
-    { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-    { name: 'Academic Intelligence', href: '/academic-intelligence', icon: Sparkles },
-    { name: 'Digital Library', href: '/library', icon: BookOpen },
-    { name: 'Study Room', href: '/study-room', icon: BookOpen },
-    { name: 'Voice Chat', href: '/voice-chat', icon: Mic },
-    { name: 'Content Manager', href: '/content-manager', icon: Upload },
-    { name: 'Photo Solver', href: '/photo-solver', icon: Camera },
-    { name: 'Question Generator', href: '/question-generator', icon: FileText },
+  const navGroups = [
+    {
+      group: 'A. HOME',
+      items: [
+        { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard }
+      ]
+    },
+    {
+      group: 'B. MY LEARNING',
+      items: [
+        { name: 'Academic Profile', href: '/academic-intelligence', icon: Sparkles },
+        { name: 'Study Rooms', href: '/study-room', icon: BookOpen }
+      ]
+    },
+    {
+      group: 'C. AI LEARNING TOOLS',
+      items: [
+        { name: 'Voice AI Tutor', href: '/voice-chat', icon: Mic },
+        { name: 'Photo Solver', href: '/photo-solver', icon: Camera }
+      ]
+    },
+    {
+      group: 'D. DIGITAL LIBRARY',
+      items: [
+        { name: 'Digital Library', href: '/library', icon: BookOpen }
+      ]
+    },
+    {
+      group: 'E. LIVE LEARNING',
+      items: [
+        { name: 'Live Classes & Tutors', href: '/study-room', icon: BookOpen }
+      ]
+    },
+    {
+      group: 'F. ASSESSMENTS & PRACTICE',
+      items: [
+        { name: 'Question Generator', href: '/question-generator', icon: FileText }
+      ]
+    },
+    {
+      group: 'G. COMPETITIONS & ACHIEVEMENTS',
+      items: [
+        { name: 'Academic Competitions', href: '/academic-intelligence', icon: Award }
+      ]
+    },
+    {
+      group: 'H. ACADEMIC PROGRESS',
+      items: [
+        { name: 'Mastery Ledger', href: '/academic-intelligence', icon: Sparkles }
+      ]
+    },
+    {
+      group: 'I. CAREER & GUIDANCE',
+      items: [
+        { name: 'APS & Global Careers', href: '/academic-intelligence', icon: Target }
+      ]
+    },
+    {
+      group: 'J. ACCOUNT & SUPPORT',
+      items: [
+        { name: 'Parent Connect', href: '/parent-connect', icon: Heart }
+      ]
+    }
   ];
 
+  if (!isLearner) {
+    navGroups[1].items.push({ name: 'Content Manager', href: '/content-manager', icon: Upload });
+  }
+
   if (isOwner) {
-    navigation.push({ name: 'Command Centre', href: '/admin', icon: ShieldCheck });
+    navGroups.push({
+      group: 'ADMINISTRATION',
+      items: [
+        { name: 'Command Centre', href: '/admin', icon: ShieldCheck }
+      ]
+    });
   }
 
   return (
@@ -183,31 +247,38 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
         )}
       >
         <div className="flex flex-col h-full">
-          <nav className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
-            {navigation.map((item) => {
-              const isActive = location.pathname === item.href;
-              return (
-                <Link
-                  key={item.name}
-                  to={item.href}
-                  onClick={onClose}
-                  className={cn(
-                    'group flex items-center px-3 py-2.5 text-sm font-semibold rounded-lg transition-all',
-                    isActive
-                      ? 'bg-purple-50 text-[#44208C] border-r-4 border-[#44208C]'
-                      : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50'
-                  )}
-                >
-                  <item.icon
-                    className={cn(
-                      'mr-3 h-5 w-5 flex-shrink-0',
-                      isActive ? 'text-[#44208C]' : 'text-slate-400 group-hover:text-slate-600'
-                    )}
-                  />
-                  {item.name}
-                </Link>
-              );
-            })}
+          <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto">
+            {navGroups.map((group) => (
+              <div key={group.group} className="space-y-1">
+                <h4 className="px-3 text-[10px] font-extrabold text-[#44208C] uppercase tracking-wider">
+                  {group.group}
+                </h4>
+                {group.items.map((item) => {
+                  const isActive = location.pathname === item.href;
+                  return (
+                    <Link
+                      key={item.name}
+                      to={item.href}
+                      onClick={onClose}
+                      className={cn(
+                        'group flex items-center px-3 py-2 text-xs font-semibold rounded-lg transition-all',
+                        isActive
+                          ? 'bg-purple-50 text-[#44208C] border-r-4 border-[#44208C]'
+                          : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50'
+                      )}
+                    >
+                      <item.icon
+                        className={cn(
+                          'mr-2.5 h-4 w-4 flex-shrink-0',
+                          isActive ? 'text-[#44208C]' : 'text-slate-400 group-hover:text-slate-600'
+                        )}
+                      />
+                      {item.name}
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
           </nav>
         </div>
       </div>
