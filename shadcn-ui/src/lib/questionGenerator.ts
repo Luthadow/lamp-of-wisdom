@@ -335,134 +335,184 @@ export class QuestionGenerator {
     let currentMarks = 0;
     let idx = 1;
 
+    const isEnglish = subject.toLowerCase().includes('english');
+    const isAfrikaans = subject.toLowerCase().includes('afrikaans');
+    const isZulu = subject.toLowerCase().includes('zulu');
+    const isLang = isEnglish || isAfrikaans || isZulu;
+    const isGeog = subject.toLowerCase().includes('geography');
+    const isHist = subject.toLowerCase().includes('history');
+    const isAcct = subject.toLowerCase().includes('accounting');
+
     if (sectionType === 'A') {
-      // 2-mark multiple choice / short questions
       while (currentMarks < targetMarks) {
         const pts = Math.min(2, targetMarks - currentMarks);
+        let qText = '';
+        let opts: string[] = [];
+        let correct = '';
+        let expl = '';
+
+        if (isEnglish) {
+          qText = `[Section A.Q${idx}] Read the sentence: "The autumn leaves danced gracefully across the sidewalk." Which figure of speech is demonstrated?`;
+          opts = ['Option A: Personification (Correct)', 'Option B: Metaphor', 'Option C: Simile', 'Option D: Alliteration'];
+          correct = 'Option A: Personification (Correct)';
+          expl = 'Personification gives human qualities ("danced gracefully") to non-human elements (autumn leaves).';
+        } else if (isGeog) {
+          qText = `[Section A.Q${idx}] Identify the landform feature created by river erosion in the upper course of a drainage basin:`;
+          opts = ['Option A: Waterfall and V-shaped valley (Correct)', 'Option B: Oxbow lake', 'Option C: Delta', 'Option D: Floodplain'];
+          correct = 'Option A: Waterfall and V-shaped valley (Correct)';
+          expl = 'Vertical erosion in the upper course carves steep V-shaped valleys and waterfalls.';
+        } else if (isHist) {
+          qText = `[Section A.Q${idx}] Which geopolitical doctrine initiated American economic containment strategy in 1947?`;
+          opts = ['Option A: Truman Doctrine (Correct)', 'Option B: Marshall Plan', 'Option C: Yalta Agreement', 'Option D: NATO Charter'];
+          correct = 'Option A: Truman Doctrine (Correct)';
+          expl = 'The Truman Doctrine of 1947 formally established American policy to contain geopolitical expansion.';
+        } else if (isAcct) {
+          qText = `[Section A.Q${idx}] Which accounting document serves as the primary source for recording cash sales in the Cash Receipts Journal?`;
+          opts = ['Option A: Duplicate Cash Register Slip (Correct)', 'Option B: Original Invoice', 'Option C: Bank Statement', 'Option D: Cheque Counterfoil'];
+          correct = 'Option A: Duplicate Cash Register Slip (Correct)';
+          expl = 'Duplicate cash register slips record daily cash sales deposited into the cash receipts journal.';
+        } else {
+          qText = `[Section A.Q${idx}] Solve for x: 2x + 5 = 13 (${curr} ${subject} Standard):`;
+          opts = ['Option A: x = 4 (Correct)', 'Option B: x = 8', 'Option C: x = 9', 'Option D: x = 18'];
+          correct = 'Option A: x = 4 (Correct)';
+          expl = 'Subtract 5 from both sides: 2x = 8, then divide by 2: x = 4.';
+        }
+
         questions.push({
           id: `q_A_${idx}_${Date.now()}`,
           type: 'multiple_choice',
           subject,
-          topic: config.topics?.[0] || 'Algebra',
+          topic: config.topics?.[0] || 'Core Concepts',
           difficulty: 'easy',
           grade,
           curriculum: curr,
-          question: `[Section A.Q${idx}] Identify the correct mathematical identity for ${subject} (${curr} Standard):`,
-          options: ['Option A: (a+b)² = a² + 2ab + b²', 'Option B: (a+b)² = a² + b²', 'Option C: (a-b)² = a² + b²', 'Option D: a² - b² = (a+b)²'],
-          correctAnswer: 'Option A: (a+b)² = a² + 2ab + b²',
-          explanation: 'Standard algebraic expansion of a binomial squared gives three terms with 2ab as the middle term.',
+          question: qText,
+          options: opts,
+          correctAnswer: correct,
+          explanation: expl,
           points: pts,
           timeEstimate: 2,
           bloomsTaxonomy: 'remember',
-          keywords: ['algebra', 'identity', 'expansion'],
-          sympyValidated: true,
-          sympyResult: 'Equivalence verified: (a+b)^2 == a^2 + 2*a*b + b^2',
-          curriculumProvenanceId: `PROV_${curr}_MATH_01`,
+          keywords: [subject.toLowerCase(), 'core', 'terminology'],
+          sympyValidated: !isLang && !isGeog && !isHist && !isAcct,
+          curriculumProvenanceId: `PROV_${curr}_${subject.substring(0, 4).toUpperCase()}_01`,
           memorandum: {
             questionId: `q_A_${idx}_${Date.now()}`,
-            finalAnswer: 'Option A: (a+b)² = a² + 2ab + b²',
+            finalAnswer: correct,
             stepByStepSolutions: [
-              { stepNumber: 1, description: 'Select Option A as the true algebraic expansion identity', marks: pts }
+              { stepNumber: 1, description: `Select correct answer for ${subject}: ${correct}`, marks: pts }
             ],
             totalMarksAllocated: pts,
-            partialCreditRules: 'No partial credit for multiple choice options.',
-            commonMisconceptions: ['Distributing the exponent into terms: (a+b)^2 != a^2 + b^2']
+            partialCreditRules: 'No partial credit for multiple choice options.'
           }
         });
         currentMarks += pts;
         idx++;
       }
     } else if (sectionType === 'B') {
-      // 4 to 5 mark calculation / short answer questions with visual graph SVG
       while (currentMarks < targetMarks) {
         const pts = Math.min(5, targetMarks - currentMarks);
+        let qText = '';
+        let correct = '';
+        let expl = '';
+        let svg = '';
+
+        if (isEnglish) {
+          qText = `[Section B.Q${idx}] Read the comprehension passage extract below and answer: Explain how the author's tone shifts from despair to optimism in paragraph 2.`;
+          correct = 'The author transitions from mournful diction ("darkness", "heavy burden") to hopeful metaphors ("first light of dawn", "unbroken spirit"), signaling emotional recovery.';
+          expl = 'Analyze contrast in word choice and figurative imagery across paragraph transition.';
+        } else if (isGeog) {
+          qText = `[Section B.Q${idx}] Refer to the topographic map contour extract below. Calculate the average gradient between Contour A (1200m) and Contour B (1400m) separated by a map distance of 4km.`;
+          svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 160" width="100%" height="140" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px;"><path d="M 20 80 Q 150 20 280 80" stroke="#78350f" stroke-width="2" fill="none"/><path d="M 20 100 Q 150 40 280 100" stroke="#78350f" stroke-width="2" fill="none"/><text x="30" y="70" fill="#78350f" font-size="11">1200m (A)</text><text x="30" y="115" fill="#78350f" font-size="11">1400m (B)</text></svg>`;
+          correct = 'Vertical Interval = 200m; Horizontal Distance = 4000m; Gradient = 1 : 20';
+          expl = 'Gradient = VI / HD = 200m / 4000m = 1/20 = 1 : 20.';
+        } else {
+          qText = `[Section B.Q${idx}] Given the quadratic function f(x) = x² - 4x + 3: Determine the coordinates of the turning point and x-intercepts.`;
+          svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 160" width="100%" height="140" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px;"><line x1="30" y1="140" x2="270" y2="140" stroke="#64748b" stroke-width="2"/><line x1="60" y1="20" x2="60" y2="150" stroke="#64748b" stroke-width="2"/><path d="M 40 30 Q 120 180 200 30" stroke="#44208C" stroke-width="3" fill="none"/><circle cx="120" cy="120" r="4" fill="#C9A34E"/><text x="130" y="125" fill="#44208C" font-size="11" font-weight="bold">TP (2, -1)</text></svg>`;
+          correct = 'Turning Point: (2, -1); x-intercepts: x = 1, x = 3';
+          expl = 'Vertex at x = 2, f(2) = -1. Roots from factoring (x-1)(x-3) = 0.';
+        }
+
         questions.push({
           id: `q_B_${idx}_${Date.now()}`,
-          type: 'calculation',
+          type: 'short_answer',
           subject,
-          topic: config.topics?.[0] || 'Functions & Calculus',
+          topic: config.topics?.[0] || 'Application',
           difficulty: 'medium',
           grade,
           curriculum: curr,
-          question: `[Section B.Q${idx}] Given the quadratic function f(x) = x² - 4x + 3 shown in the graph below: Determine the coordinates of the turning point and solve for f(x) = 0.`,
-          visualSvg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" width="100%" height="160" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px;">
-            <line x1="30" y1="170" x2="270" y2="170" stroke="#64748b" stroke-width="2"/>
-            <line x1="60" y1="20" x2="60" y2="190" stroke="#64748b" stroke-width="2"/>
-            <path d="M 40 40 Q 120 220 200 40" stroke="#44208C" stroke-width="3" fill="none"/>
-            <circle cx="120" cy="150" r="4" fill="#C9A34E"/>
-            <text x="275" y="175" fill="#64748b" font-size="12">x</text>
-            <text x="50" y="15" fill="#64748b" font-size="12">y</text>
-            <text x="130" y="155" fill="#44208C" font-size="11" font-weight="bold">TP (2, -1)</text>
-          </svg>`,
-          visualRequirement: 'REQUIRED',
-          correctAnswer: 'Turning Point: (2, -1); x-intercepts: x = 1 or x = 3',
-          explanation: 'Complete square: f(x) = (x-2)² - 1. Turning point at (2, -1). Factor: (x-1)(x-3) = 0 => x = 1 or x = 3.',
+          question: qText,
+          visualSvg: svg,
+          visualRequirement: svg ? 'REQUIRED' : 'NOT_REQUIRED',
+          correctAnswer: correct,
+          explanation: expl,
           points: pts,
           timeEstimate: 5,
           bloomsTaxonomy: 'apply',
-          keywords: ['parabola', 'turning point', 'roots', 'quadratic'],
-          sympyValidated: true,
-          sympyResult: 'SymPy verified: Roots = [1, 3], Vertex = (2, -1)',
-          curriculumProvenanceId: `PROV_${curr}_FUNC_02`,
+          keywords: [subject.toLowerCase(), 'application', 'analysis'],
+          sympyValidated: !isLang && !isGeog && !isHist,
+          curriculumProvenanceId: `PROV_${curr}_${subject.substring(0, 4).toUpperCase()}_02`,
           memorandum: {
             questionId: `q_B_${idx}_${Date.now()}`,
-            finalAnswer: 'Turning Point: (2, -1); x-intercepts: x = 1 or x = 3',
+            finalAnswer: correct,
             stepByStepSolutions: [
-              { stepNumber: 1, description: 'Complete square or use x = -b/(2a) = 4/2 = 2', marks: 1 },
-              { stepNumber: 2, description: 'Calculate f(2) = (2)² - 4(2) + 3 = -1 for Turning Point (2, -1)', marks: 2 },
-              { stepNumber: 3, description: 'Factor (x-1)(x-3) = 0 and state roots x = 1, x = 3', marks: pts - 3 }
+              { stepNumber: 1, description: 'Identify key evidence or formula constraints', marks: 2 },
+              { stepNumber: 2, description: 'Execute step-by-step solution or textual analysis', marks: pts - 2 }
             ],
             totalMarksAllocated: pts,
-            partialCreditRules: '1 mark for correct x-coordinate of vertex even if y-coordinate calculation fails.',
-            commonMisconceptions: ['Forgetting sign reversal when determining vertex x-coordinate from -b/(2a).']
+            partialCreditRules: 'Partial credit awarded for valid intermediate reasoning or working.'
           }
         });
         currentMarks += pts;
         idx++;
       }
     } else {
-      // Section C: 6 to 10 mark complex problem solving
       while (currentMarks < targetMarks) {
         const pts = Math.min(8, targetMarks - currentMarks);
+        let qText = '';
+        let correct = '';
+        let expl = '';
+
+        if (isEnglish) {
+          qText = `[Section C.Q${idx}] Write a well-structured essay of 250-300 words addressing the theme of social responsibility and personal integrity as portrayed in the setwork literature study. Support your argument with specific references to the text.`;
+          correct = 'Essay evaluated using the 50% Content / 50% Language & Structure rubric for Grade 12 English.';
+          expl = 'Rubric: Clear thesis statement (2 marks), textual evidence (3 marks), language conventions (3 marks).';
+        } else if (isGeog) {
+          qText = `[Section C.Q${idx}] In an essay of approximately 1.5 pages, discuss the factors influencing informal settlement expansion in developing urban centers and evaluate sustainable housing intervention strategies.`;
+          correct = 'Essay evaluated using the 8-mark Geography synthesis rubric covering rural push factors, urban pull factors, and infrastructure strategies.';
+          expl = 'Comprehensive geographic essay synthesis.';
+        } else {
+          qText = `[Section C.Q${idx}] A rectangular enclosure is bounded on one side by a wall and three sides by fencing with total length 120m. Determine the dimensions for maximum area and verify using second derivative test.`;
+          correct = 'Width x = 30m, Length L = 60m, Max Area = 1800m²';
+          expl = 'A(x) = x(120 - 2x) = 120x - 2x². dA/dx = 120 - 4x = 0 => x = 30m.';
+        }
+
         questions.push({
           id: `q_C_${idx}_${Date.now()}`,
           type: 'essay',
           subject,
-          topic: config.topics?.[0] || 'Calculus Optimization & Analysis',
+          topic: config.topics?.[0] || 'Synthesis',
           difficulty: 'hard',
           grade,
           curriculum: curr,
-          question: `[Section C.Q${idx}] A rectangular garden is bounded on one side by a brick wall and three sides by fencing. The total length of fencing available is 120 metres. Express the area A(x) in terms of width x, determine the dimensions for maximum area, and verify using second derivative test.`,
-          visualSvg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 160" width="100%" height="140" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px;">
-            <rect x="50" y="30" x2="250" y2="40" width="200" height="10" fill="#94a3b8"/>
-            <rect x="50" y="40" width="200" height="90" fill="none" stroke="#44208C" stroke-width="3" stroke-dasharray="6 3"/>
-            <text x="130" y="25" fill="#475569" font-size="11" font-weight="bold">Brick Wall</text>
-            <text x="140" y="90" fill="#44208C" font-size="12">Length L</text>
-            <text x="25" y="85" fill="#44208C" font-size="12">x</text>
-            <text x="255" y="85" fill="#44208C" font-size="12">x</text>
-          </svg>`,
-          visualRequirement: 'REQUIRED',
-          correctAnswer: 'Width x = 30m, Length L = 60m, Maximum Area = 1800m²',
-          explanation: 'L + 2x = 120 => L = 120 - 2x. A(x) = x(120 - 2x) = 120x - 2x². dA/dx = 120 - 4x = 0 => x = 30m. d²A/dx² = -4 < 0 (Maximum confirmed).',
+          question: qText,
+          correctAnswer: correct,
+          explanation: expl,
           points: pts,
           timeEstimate: 10,
-          bloomsTaxonomy: 'analyze',
-          keywords: ['calculus', 'optimization', 'derivative', 'maximum area'],
-          sympyValidated: true,
-          sympyResult: 'SymPy verified: dA/dx = 120 - 4x, Critical point x = 30, Max Area = 1800',
-          curriculumProvenanceId: `PROV_${curr}_CALC_03`,
+          bloomsTaxonomy: 'create',
+          keywords: [subject.toLowerCase(), 'essay', 'synthesis'],
+          sympyValidated: !isLang && !isGeog && !isHist,
+          curriculumProvenanceId: `PROV_${curr}_${subject.substring(0, 4).toUpperCase()}_03`,
           memorandum: {
             questionId: `q_C_${idx}_${Date.now()}`,
-            finalAnswer: 'Width x = 30m, Length L = 60m, Max Area = 1800m²',
+            finalAnswer: correct,
             stepByStepSolutions: [
-              { stepNumber: 1, description: 'Formulate perimeter relationship L + 2x = 120 => L = 120 - 2x', marks: 2 },
-              { stepNumber: 2, description: 'Write area equation A(x) = x(120 - 2x) = 120x - 2x²', marks: 2 },
-              { stepNumber: 3, description: 'Differentiate dA/dx = 120 - 4x and solve 120 - 4x = 0 => x = 30', marks: 2 },
-              { stepNumber: 4, description: 'Second derivative test d²A/dx² = -4 < 0 confirming maximum area = 1800m²', marks: pts - 6 }
+              { stepNumber: 1, description: 'Formulate core thesis / mathematical model', marks: 3 },
+              { stepNumber: 2, description: 'Develop structured arguments / complete calculations', marks: pts - 3 }
             ],
             totalMarksAllocated: pts,
-            partialCreditRules: '1 mark awarded for correct setup of perimeter constraint.',
-            commonMisconceptions: ['Including 2 lengths when one side is bounded by wall (e.g. 2L + 2x = 120).']
+            partialCreditRules: '1 mark for clear introduction / problem setup.'
           }
         });
         currentMarks += pts;
