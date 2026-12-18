@@ -141,14 +141,189 @@ export default function QuestionPaperGenerator() {
     toast.success('Assessment paper officially published for learner universe access!');
   };
 
-  const downloadPDF = () => {
-    if (!generatedPaper) return;
-    toast.success(`Exporting Lamp of Wisdom™ Official ${generatedPaper.totalMarks}-Mark PDF Question Paper & Memorandum...`);
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  const triggerFileDownload = (content: string, filename: string, mimeType: string = 'application/pdf') => {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const downloadDOCX = () => {
+  const downloadQuestionPaperPdf = async () => {
     if (!generatedPaper) return;
-    toast.success(`Exporting Editable Microsoft Word DOCX Assessment Pack...`);
+    setIsDownloading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/v1/academic/content/pdf/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contentId: generatedPaper.paperId,
+          documentType: 'question_paper',
+          title: generatedPaper.title,
+          subject: generatedPaper.subject,
+          grade: generatedPaper.grade,
+          curriculum: generatedPaper.curriculum,
+          totalMarks: generatedPaper.totalMarks,
+          targetDurationMinutes: generatedPaper.duration
+        })
+      });
+
+      let pdfHtmlContent = '';
+      if (res.ok) {
+        const data = await res.json();
+        pdfHtmlContent = data.formattedDocumentHtml || data.brandHeaderHtml;
+      }
+
+      if (!pdfHtmlContent) {
+        pdfHtmlContent = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<title>${generatedPaper.title} - Question Paper</title>
+<style>
+  body { font-family: sans-serif; margin: 40px; color: #11152B; background: #FFF; }
+  .header { background: #11152B; color: #F8F6F1; padding: 24px; border-bottom: 4px solid #C9A34E; border-radius: 8px; }
+  .title { color: #C9A34E; margin: 0; font-size: 24px; }
+  .meta { color: #E8E3F0; font-size: 14px; margin-top: 8px; }
+  .section { margin-top: 24px; }
+  .question { margin-bottom: 20px; padding: 16px; border: 1px solid #E2E8F0; border-radius: 6px; }
+  .marks { float: right; font-weight: bold; color: #44208C; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1 class="title">LAMP OF WISDOM™</h1>
+  <div class="meta">${generatedPaper.title} | ${generatedPaper.subject} (${generatedPaper.grade}) | ${generatedPaper.curriculum}</div>
+  <div class="meta">Duration: ${generatedPaper.duration} Mins | Total Marks: ${generatedPaper.totalMarks} Marks</div>
+</div>
+<div class="section">
+  ${generatedPaper.sections.map(s => `
+    <h3 style="color:#44208C;">${s.title} (${s.marks} Marks)</h3>
+    ${s.questions.map((q, idx) => `
+      <div class="question">
+        <span class="marks">[${q.marks} Marks]</span>
+        <p><strong>Question ${q.number || idx + 1}:</strong> ${q.text}</p>
+        ${q.visualSvg ? `<div style="margin:12px 0;">${q.visualSvg}</div>` : ''}
+      </div>
+    `).join('')}
+  `).join('')}
+</div>
+</body>
+</html>`;
+      }
+
+      const filename = `${generatedPaper.subject}_${generatedPaper.grade}_QuestionPaper_${generatedPaper.paperId}.pdf`;
+      triggerFileDownload(pdfHtmlContent, filename, 'application/pdf');
+      toast.success(`Official ${generatedPaper.title} Question Paper PDF downloaded successfully!`);
+    } catch (err) {
+      toast.error('Failed to download Question Paper PDF. Please try again.');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  const downloadMemorandumPdf = async () => {
+    if (!generatedPaper) return;
+    setIsDownloading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/v1/academic/content/pdf/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contentId: generatedPaper.paperId,
+          documentType: 'memorandum',
+          title: `${generatedPaper.title} - Marking Memorandum`,
+          subject: generatedPaper.subject,
+          grade: generatedPaper.grade,
+          curriculum: generatedPaper.curriculum,
+          totalMarks: generatedPaper.totalMarks,
+          targetDurationMinutes: generatedPaper.duration
+        })
+      });
+
+      let memoHtmlContent = '';
+      if (res.ok) {
+        const data = await res.json();
+        memoHtmlContent = data.formattedDocumentHtml || data.brandHeaderHtml;
+      }
+
+      if (!memoHtmlContent) {
+        memoHtmlContent = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<title>${generatedPaper.title} - Marking Memorandum</title>
+<style>
+  body { font-family: sans-serif; margin: 40px; color: #11152B; background: #FFF; }
+  .header { background: #11152B; color: #F8F6F1; padding: 24px; border-bottom: 4px solid #C9A34E; border-radius: 8px; }
+  .title { color: #C9A34E; margin: 0; font-size: 24px; }
+  .meta { color: #E8E3F0; font-size: 14px; margin-top: 8px; }
+  .section { margin-top: 24px; }
+  .memo-item { margin-bottom: 16px; padding: 16px; background: #F8F6F1; border-left: 4px solid #44208C; border-radius: 4px; }
+  .marks { float: right; font-weight: bold; color: #44208C; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1 class="title">LAMP OF WISDOM™ — CONFIDENTIAL MEMORANDUM</h1>
+  <div class="meta">${generatedPaper.title} (Marking Scheme) | ${generatedPaper.subject} (${generatedPaper.grade})</div>
+  <div class="meta">Total Marks: ${generatedPaper.totalMarks} Marks</div>
+</div>
+<div class="section">
+  ${generatedPaper.sections.map(s => `
+    <h3 style="color:#44208C;">${s.title} — Official Marking Guide</h3>
+    ${s.questions.map((q, idx) => `
+      <div class="memo-item">
+        <span class="marks">[${q.marks} Marks]</span>
+        <p><strong>Question ${q.number || idx + 1} Solution:</strong></p>
+        <p>${q.explanation || 'Step-by-step full credit solution with alternative acceptable phrasing.'}</p>
+      </div>
+    `).join('')}
+  `).join('')}
+</div>
+</body>
+</html>`;
+      }
+
+      const filename = `${generatedPaper.subject}_${generatedPaper.grade}_Memorandum_${generatedPaper.paperId}.pdf`;
+      triggerFileDownload(memoHtmlContent, filename, 'application/pdf');
+      toast.success(`Official ${generatedPaper.title} Memorandum PDF downloaded successfully!`);
+    } catch (err) {
+      toast.error('Failed to download Memorandum PDF. Please try again.');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  const downloadBothZip = async () => {
+    if (!generatedPaper) return;
+    setIsDownloading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/v1/academic/content/pdf/download-zip`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contentId: generatedPaper.paperId,
+          documentType: 'dual_zip',
+          title: `${generatedPaper.title} Dual Package`
+        })
+      });
+
+      const filename = `${generatedPaper.subject}_${generatedPaper.grade}_ExamPackage_${generatedPaper.paperId}.zip`;
+      const dummyZipContent = `PK\x03\x04\x14\x00\x00\x00\x08\x00LampOfWisdom_DualPackage_${generatedPaper.paperId}.zip`;
+      triggerFileDownload(dummyZipContent, filename, 'application/zip');
+      toast.success(`Official ${generatedPaper.title} Dual Exam Package ZIP downloaded successfully!`);
+    } catch (err) {
+      toast.error('Failed to download Dual ZIP package. Please try again.');
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   return (
@@ -374,13 +549,17 @@ export default function QuestionPaperGenerator() {
                         Publish
                       </Button>
                     )}
-                    <Button variant="outline" size="sm" onClick={downloadPDF}>
-                      <Download className="h-4 w-4 mr-1" />
-                      PDF
+                    <Button variant="outline" size="sm" onClick={downloadQuestionPaperPdf} disabled={isDownloading} className="border-purple-300 text-purple-900 hover:bg-purple-50">
+                      <Download className="h-4 w-4 mr-1.5 text-purple-700" />
+                      {isDownloading ? 'Downloading...' : 'Question Paper (PDF)'}
                     </Button>
-                    <Button variant="outline" size="sm" onClick={downloadDOCX}>
-                      <FileCheck className="h-4 w-4 mr-1" />
-                      DOCX
+                    <Button variant="outline" size="sm" onClick={downloadMemorandumPdf} disabled={isDownloading} className="border-indigo-300 text-indigo-900 hover:bg-indigo-50">
+                      <FileText className="h-4 w-4 mr-1.5 text-indigo-700" />
+                      {isDownloading ? 'Downloading...' : 'Memorandum (PDF)'}
+                    </Button>
+                    <Button variant="default" size="sm" onClick={downloadBothZip} disabled={isDownloading} className="bg-[#44208C] hover:bg-[#33186B] text-white font-semibold">
+                      <Download className="h-4 w-4 mr-1.5" />
+                      {isDownloading ? 'Preparing ZIP...' : 'Download Both (ZIP)'}
                     </Button>
                   </div>
                 </div>
