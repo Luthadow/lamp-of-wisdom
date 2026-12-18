@@ -25,12 +25,15 @@ import {
   Sparkles
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
 import { examinationIntelligence, ExaminationValidationReport } from '@/lib/examinationIntelligence';
 import { questionGenerator, QuestionPaper, Question } from '@/lib/questionGenerator';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://lamp-wisdom-backend-staging.up.railway.app';
 
 export default function QuestionPaperGenerator() {
+  const { user } = useAuth();
+  const isLearner = user?.role === 'learner';
   const [paperConfig, setPaperConfig] = useState({
     title: '',
     subject: 'Mathematics',
@@ -539,37 +542,55 @@ export default function QuestionPaperGenerator() {
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
-                    {generatedPaper.status === 'DRAFT' && (
+                    {/* Educator / Admin Moderation Actions */}
+                    {!isLearner && generatedPaper.status === 'DRAFT' && (
                       <Button variant="default" size="sm" onClick={handleApprove} className="bg-blue-600 hover:bg-blue-700">
                         <CheckCircle2 className="h-4 w-4 mr-1.5" />
                         Approve Paper
                       </Button>
                     )}
-                    {generatedPaper.status === 'APPROVED' && (
+                    {!isLearner && generatedPaper.status === 'APPROVED' && (
                       <Button variant="default" size="sm" onClick={handlePublish} className="bg-green-600 hover:bg-green-700">
                         <Award className="h-4 w-4 mr-1.5" />
                         Publish
                       </Button>
                     )}
-                    <Button variant="outline" size="sm" onClick={downloadQuestionPaperPdf} disabled={isDownloading} className="border-purple-300 text-purple-900 hover:bg-purple-50">
-                      <Download className="h-4 w-4 mr-1.5 text-purple-700" />
-                      {isDownloading ? 'Downloading...' : 'Question Paper (PDF)'}
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={downloadMemorandumPdf} disabled={isDownloading} className="border-indigo-300 text-indigo-900 hover:bg-indigo-50">
-                      <FileText className="h-4 w-4 mr-1.5 text-indigo-700" />
-                      {isDownloading ? 'Downloading...' : 'Memorandum (PDF)'}
-                    </Button>
-                    <Button variant="default" size="sm" onClick={downloadBothZip} disabled={isDownloading} className="bg-[#44208C] hover:bg-[#33186B] text-white font-semibold">
-                      <Download className="h-4 w-4 mr-1.5" />
-                      {isDownloading ? 'Preparing ZIP...' : 'Download Both (ZIP)'}
-                    </Button>
+
+                    {/* Question Paper PDF Download: Available to Educators OR Learners (ONLY if PUBLISHED) */}
+                    {(!isLearner || generatedPaper.status === 'PUBLISHED') && (
+                      <Button variant="outline" size="sm" onClick={downloadQuestionPaperPdf} disabled={isDownloading} className="border-purple-300 text-purple-900 hover:bg-purple-50">
+                        <Download className="h-4 w-4 mr-1.5 text-purple-700" />
+                        {isDownloading ? 'Downloading...' : 'Question Paper (PDF)'}
+                      </Button>
+                    )}
+
+                    {isLearner && generatedPaper.status !== 'PUBLISHED' && (
+                      <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800 p-2 text-xs">
+                        <AlertTriangle className="h-3.5 w-3.5 mr-1 text-amber-600" />
+                        Paper Not Yet Published by Teacher
+                      </Badge>
+                    )}
+
+                    {/* Teacher-Only Confidential Memorandum & Dual ZIP Downloads */}
+                    {!isLearner && (
+                      <>
+                        <Button variant="outline" size="sm" onClick={downloadMemorandumPdf} disabled={isDownloading} className="border-indigo-300 text-indigo-900 hover:bg-indigo-50">
+                          <FileText className="h-4 w-4 mr-1.5 text-indigo-700" />
+                          {isDownloading ? 'Downloading...' : 'Memorandum (PDF)'}
+                        </Button>
+                        <Button variant="default" size="sm" onClick={downloadBothZip} disabled={isDownloading} className="bg-[#44208C] hover:bg-[#33186B] text-white font-semibold">
+                          <Download className="h-4 w-4 mr-1.5" />
+                          {isDownloading ? 'Preparing ZIP...' : 'Download Both (ZIP)'}
+                        </Button>
+                      </>
+                    )}
                   </div>
                 </div>
 
                 <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="mt-4">
-                  <TabsList className="grid grid-cols-3 w-full sm:w-auto">
+                  <TabsList className={`grid ${!isLearner ? 'grid-cols-3' : 'grid-cols-2'} w-full sm:w-auto`}>
                     <TabsTrigger value="paper">Question Paper</TabsTrigger>
-                    <TabsTrigger value="memorandum">Marking Memorandum</TabsTrigger>
+                    {!isLearner && <TabsTrigger value="memorandum">Marking Memorandum</TabsTrigger>}
                     <TabsTrigger value="validation">QA Validation ({validationReport?.qualityScore || 100}%)</TabsTrigger>
                   </TabsList>
                 </Tabs>
