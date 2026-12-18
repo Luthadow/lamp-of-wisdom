@@ -272,3 +272,37 @@ public class TutorPerformanceSnapshotDto
     public decimal AverageParentRating { get; set; } = 4.80m;
     public string QualityStatus { get; set; } = "NORMAL_MONITORING";
 }
+
+public class LearnerAiCreditAccountDto
+{
+    public string LearnerId { get; set; } = "learner_001";
+    public string PlanId { get; set; } = "premium";
+    public int TotalIncludedCredits { get; set; } = 1000;
+    public int CreditsConsumed { get; set; } = 350;
+    public int ReservedCredits { get; set; } = 50;
+    public int RemainingCredits { get; set; } = 600;
+    public decimal EstimatedMonthlyProviderCostZAR { get; set; } = 18.50m;
+    public string UsageStatus { get; set; } = "GOOD_STANDING";
+}
+
+public class AiUsageForecastDto
+{
+    public string LearnerId { get; set; } = "learner_001";
+    public int ProjectedDailyCredits { get; set; } = 25;
+    public int ProjectedWeeklyCredits { get; set; } = 175;
+    public int ProjectedMonthlyCredits { get; set; } = 750;
+    public string ProjectedExhaustionDate { get; set; } = "2026-12-28";
+    public decimal ProjectedProviderCostZAR { get; set; } = 22.50m;
+    public string ForecastConfidence { get; set; } = "HIGH";
+}
+
+public class AiCreditThresholdAlertDto
+{
+    public string AlertId { get; set; } = string.Empty;
+    public string LearnerId { get; set; } = string.Empty;
+    public int ThresholdPercentage { get; set; } = 75;
+    public string AlertType { get; set; } = "USAGE_WARNING";
+    public string Message { get; set; } = string.Empty;
+    public bool EmailNotificationQueued { get; set; } = true;
+    public DateTime AlertTimestampUtc { get; set; } = DateTime.UtcNow;
+}

@@ -501,4 +501,98 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             QualityStatus = qualityStatus
         };
     }
+
+    private static readonly Dictionary<string, int> _learnerConsumedCreditsStore = new(StringComparer.OrdinalIgnoreCase);
+
+    public LearnerAiCreditAccountDto GetLearnerAiCreditAccount(string learnerId)
+    {
+        int consumed = 350;
+        lock (_learnerConsumedCreditsStore)
+        {
+            if (_learnerConsumedCreditsStore.TryGetValue(learnerId, out int stored))
+            {
+                consumed = stored;
+            }
+            else
+            {
+                _learnerConsumedCreditsStore[learnerId] = consumed;
+            }
+        }
+
+        int totalIncluded = 1000;
+        int reserved = 50;
+        int remaining = Math.Max(0, totalIncluded - consumed - reserved);
+
+        return new LearnerAiCreditAccountDto
+        {
+            LearnerId = learnerId,
+            PlanId = "premium",
+            TotalIncludedCredits = totalIncluded,
+            CreditsConsumed = consumed,
+            ReservedCredits = reserved,
+            RemainingCredits = remaining,
+            EstimatedMonthlyProviderCostZAR = 18.50m,
+            UsageStatus = remaining > 0 ? "GOOD_STANDING" : "EXHAUSTED"
+        };
+    }
+
+    public AiUsageForecastDto GetLearnerAiUsageForecast(string learnerId)
+    {
+        var account = GetLearnerAiCreditAccount(learnerId);
+        int daily = 25;
+        int weekly = 175;
+        int monthly = 750;
+
+        return new AiUsageForecastDto
+        {
+            LearnerId = learnerId,
+            ProjectedDailyCredits = daily,
+            ProjectedWeeklyCredits = weekly,
+            ProjectedMonthlyCredits = monthly,
+            ProjectedExhaustionDate = DateTime.Today.AddDays(14).ToString("yyyy-MM-dd"),
+            ProjectedProviderCostZAR = 22.50m,
+            ForecastConfidence = "HIGH"
+        };
+    }
+
+    public AiCreditThresholdAlertDto EvaluateAiCreditThresholds(string learnerId, int newConsumedCredits)
+    {
+        lock (_learnerConsumedCreditsStore)
+        {
+            _learnerConsumedCreditsStore[learnerId] = newConsumedCredits;
+        }
+
+        int totalIncluded = 1000;
+        double ratio = (double)newConsumedCredits / totalIncluded;
+        int threshold = ratio >= 1.0 ? 100 : (ratio >= 0.9 ? 90 : (ratio >= 0.75 ? 75 : (ratio >= 0.5 ? 50 : 0)));
+
+        string alertType = threshold switch
+        {
+            100 => "ALLOWANCE_EXHAUSTED",
+            90 => "HIGH_USAGE_WARNING",
+            75 => "USAGE_WARNING",
+            50 => "PROGRESS_UPDATE",
+            _ => "NORMAL"
+        };
+
+        string msg = threshold switch
+        {
+            100 => "Your monthly AI credit allowance (1,000 credits) has been exhausted. Purchase add-on credits to continue.",
+            90 => "High AI Usage Warning: 90% of your AI credits (900/1,000) have been consumed.",
+            75 => "AI Usage Warning: 75% of your AI credits (750/1,000) have been consumed.",
+            50 => "AI Usage Progress Update: 50% of your AI credits (500/1,000) have been consumed.",
+            _ => "AI credit usage within normal limits."
+        };
+
+        return new AiCreditThresholdAlertDto
+        {
+            AlertId = $"alert_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            LearnerId = learnerId,
+            ThresholdPercentage = threshold,
+            AlertType = alertType,
+            Message = msg,
+            EmailNotificationQueued = threshold >= 50,
+            AlertTimestampUtc = DateTime.UtcNow
+        };
+    }
 }

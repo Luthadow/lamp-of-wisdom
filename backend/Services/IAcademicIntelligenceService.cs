@@ -19,4 +19,7 @@ public interface IAcademicIntelligenceService
     LearnerAcademicBaselineDto CreateLearnerBaseline(string learnerId, string subject, string grade, string curriculum);
     ParentQualityComplaintDto SubmitParentComplaint(ParentQualityComplaintDto complaint);
     TutorPerformanceSnapshotDto GetTutorPerformanceSnapshot(string tutorId);
+    LearnerAiCreditAccountDto GetLearnerAiCreditAccount(string learnerId);
+    AiUsageForecastDto GetLearnerAiUsageForecast(string learnerId);
+    AiCreditThresholdAlertDto EvaluateAiCreditThresholds(string learnerId, int newConsumedCredits);
 }

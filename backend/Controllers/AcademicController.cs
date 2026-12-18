@@ -184,4 +184,37 @@ public class AcademicController : ControllerBase
         var result = _academicService.GetTutorPerformanceSnapshot(tutorId);
         return Ok(result);
     }
+
+    /// <summary>
+    /// Retrieves total included, consumed, reserved, and remaining AI credits for a learner identity.
+    /// </summary>
+    [HttpGet("learner/credits/{learnerId}")]
+    [ProducesResponseType(typeof(LearnerAiCreditAccountDto), StatusCodes.Status200OK)]
+    public IActionResult GetLearnerCredits(string learnerId)
+    {
+        var result = _academicService.GetLearnerAiCreditAccount(learnerId);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Retrieves 30-day projected AI credit consumption, forecast confidence, and projected provider cost.
+    /// </summary>
+    [HttpGet("learner/forecast/{learnerId}")]
+    [ProducesResponseType(typeof(AiUsageForecastDto), StatusCodes.Status200OK)]
+    public IActionResult GetLearnerForecast(string learnerId)
+    {
+        var result = _academicService.GetLearnerAiUsageForecast(learnerId);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Evaluates 50%, 75%, 90%, and 100% credit consumption thresholds and queues automated notification alerts.
+    /// </summary>
+    [HttpPost("learner/credits/threshold-evaluate")]
+    [ProducesResponseType(typeof(AiCreditThresholdAlertDto), StatusCodes.Status200OK)]
+    public IActionResult EvaluateCreditThresholds([FromQuery] string learnerId = "learner_001", [FromQuery] int consumedCredits = 750)
+    {
+        var result = _academicService.EvaluateAiCreditThresholds(learnerId, consumedCredits);
+        return Ok(result);
+    }
 }

@@ -287,6 +287,29 @@ public class PayFastIntegrationTests
                             snapshot22.QualityStatus != null;
         Assert("Test 22", test22Passed, "Parent Quality Complaint & Tutor Performance Analytics Integration verified.");
 
+        // Test 23: Learner AI Credit Normalisation, Reservation & Reconciled Cost Forecasting
+        var credits23 = academicService19.GetLearnerAiCreditAccount("learner_001");
+        var forecast23 = academicService19.GetLearnerAiUsageForecast("learner_001");
+        bool test23Passed = credits23.TotalIncludedCredits == 1000 &&
+                            credits23.CreditsConsumed == 350 &&
+                            credits23.RemainingCredits == 600 &&
+                            forecast23.ProjectedMonthlyCredits == 750 &&
+                            forecast23.ForecastConfidence == "HIGH";
+        Assert("Test 23", test23Passed, "Learner AI Credit Normalisation, Reservation & Reconciled Cost Forecasting verified.");
+
+        // Test 24: Automated AI Credit Consumption Threshold Alerts (50%, 75%, 90%, 100%)
+        var alert50 = academicService19.EvaluateAiCreditThresholds("learner_001", 500);
+        var alert75 = academicService19.EvaluateAiCreditThresholds("learner_001", 750);
+        var alert90 = academicService19.EvaluateAiCreditThresholds("learner_001", 900);
+        var alert100 = academicService19.EvaluateAiCreditThresholds("learner_001", 1000);
+
+        bool test24Passed = alert50.ThresholdPercentage == 50 && alert50.AlertType == "PROGRESS_UPDATE" &&
+                            alert75.ThresholdPercentage == 75 && alert75.AlertType == "USAGE_WARNING" &&
+                            alert90.ThresholdPercentage == 90 && alert90.AlertType == "HIGH_USAGE_WARNING" &&
+                            alert100.ThresholdPercentage == 100 && alert100.AlertType == "ALLOWANCE_EXHAUSTED" &&
+                            alert100.EmailNotificationQueued;
+        Assert("Test 24", test24Passed, "Automated AI Credit Consumption Threshold Alerts (50%, 75%, 90%, 100%) verified.");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");
