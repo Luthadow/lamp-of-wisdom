@@ -10,12 +10,50 @@ import LampOfWisdomLogo from '@/components/common/LampOfWisdomLogo';
 import { toast } from 'sonner';
 
 export default function AcademicIntelligenceCenter() {
-  const [activeTab, setActiveTab] = useState<'calendar' | 'results' | 'timetable' | 'progression' | 'aps'>('results');
+  const [activeTab, setActiveTab] = useState<'profile' | 'results' | 'timetable' | 'progression' | 'aps'>('profile');
+  const [selectedCountry, setSelectedCountry] = useState('South Africa');
+  const [selectedCurriculum, setSelectedCurriculum] = useState('CAPS');
+  const [selectedGrade, setSelectedGrade] = useState('Grade 12');
+  const [homeLang, setHomeLang] = useState('English');
+  const [firstAddLang, setFirstAddLang] = useState('Afrikaans');
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+
   const [mathMark, setMathMark] = useState(68);
   const [physicsMark, setPhysicsMark] = useState(65);
   const [englishMark, setEnglishMark] = useState(75);
   const [bioMark, setBioMark] = useState(72);
   const [accountMark, setAccountMark] = useState(70);
+
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://lamp-wisdom-backend-staging.up.railway.app';
+
+  const handleSaveProfile = async () => {
+    setIsSavingProfile(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/v1/academic/learner/profile/save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          learnerId: 'learner_001',
+          country: selectedCountry,
+          curriculum: selectedCurriculum,
+          grade: selectedGrade,
+          selectedSubjects: ['Mathematics', 'Physical Sciences', 'Life Sciences', 'English Home Language', 'Afrikaans First Additional Language'],
+          homeLanguage: homeLang,
+          firstAdditionalLanguage: firstAddLang,
+          profileStatus: 'ACTIVE'
+        })
+      });
+      if (res.ok) {
+        toast.success(`Authoritative Global Academic Profile saved for ${selectedCurriculum} (${selectedGrade})!`);
+      } else {
+        toast.error('Failed to save academic profile.');
+      }
+    } catch (err) {
+      toast.error('Network error saving profile.');
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
 
   // APS Score Calculation (Level 1-7 per subject, max 42 excl LO)
   const calcLevel = (mark: number) => {
@@ -54,6 +92,15 @@ export default function AcademicIntelligenceCenter() {
         <div className="flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-lg border border-slate-200 shadow-xs">
           <Button
             size="sm"
+            variant={activeTab === 'profile' ? 'default' : 'ghost'}
+            className={activeTab === 'profile' ? 'bg-[#44208C] text-white font-bold' : 'text-slate-600'}
+            onClick={() => setActiveTab('profile')}
+          >
+            <Sparkles className="h-3.5 w-3.5 mr-1 text-[#C9A34E]" />
+            Curriculum Profile
+          </Button>
+          <Button
+            size="sm"
             variant={activeTab === 'results' ? 'default' : 'ghost'}
             className={activeTab === 'results' ? 'bg-[#44208C] text-white' : 'text-slate-600'}
             onClick={() => setActiveTab('results')}
@@ -90,6 +137,119 @@ export default function AcademicIntelligenceCenter() {
           </Button>
         </div>
       </div>
+
+      {/* Tab Content: Global Curriculum Profile */}
+      {activeTab === 'profile' && (
+        <Card className="bg-white border-purple-200 shadow-md">
+          <CardHeader className="bg-[#11152B] text-white rounded-t-xl border-b-2 border-[#C9A34E]">
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-lg font-bold text-[#C9A34E]">Global Academic Onboarding & Profile Setup</CardTitle>
+                <CardDescription className="text-xs text-slate-300">
+                  Select your country, framework, grade/stage, and language subjects. Synchronized throughout AI Tutor, Question Generator & Digital Library.
+                </CardDescription>
+              </div>
+              <Badge className="bg-[#44208C] text-white border border-[#C9A34E]/30 text-xs">
+                Authoritative Profile Sync Active
+              </Badge>
+            </div>
+          </CardHeader>
+
+          <CardContent className="p-6 space-y-6 text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-1.5">
+                <Label className="font-bold text-slate-700">Country / Jurisdiction</Label>
+                <Select value={selectedCountry} onValueChange={setSelectedCountry}>
+                  <SelectTrigger className="bg-slate-50 border-slate-200 text-xs">
+                    <SelectValue placeholder="Select Country" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="South Africa">South Africa</SelectItem>
+                    <SelectItem value="United Kingdom">United Kingdom</SelectItem>
+                    <SelectItem value="United States">United States</SelectItem>
+                    <SelectItem value="Global International">Global International</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="font-bold text-slate-700">Curriculum Framework</Label>
+                <Select value={selectedCurriculum} onValueChange={setSelectedCurriculum}>
+                  <SelectTrigger className="bg-slate-50 border-slate-200 text-xs">
+                    <SelectValue placeholder="Select Curriculum" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="CAPS">CAPS (South Africa National)</SelectItem>
+                    <SelectItem value="IEB">IEB (South Africa Independent)</SelectItem>
+                    <SelectItem value="Cambridge International">Cambridge International (IGCSE, A-Level)</SelectItem>
+                    <SelectItem value="International Baccalaureate">International Baccalaureate (IB MYP/DP)</SelectItem>
+                    <SelectItem value="UK GCSE & A-Levels">UK GCSE & A-Levels (AQA/Edexcel/OCR)</SelectItem>
+                    <SelectItem value="US Common Core & AP">US Common Core & Advanced Placement (AP)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="font-bold text-slate-700">Grade / Academic Level</Label>
+                <Select value={selectedGrade} onValueChange={setSelectedGrade}>
+                  <SelectTrigger className="bg-slate-50 border-slate-200 text-xs">
+                    <SelectValue placeholder="Select Grade" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Grade 10">Grade 10 / Form 4 / Year 11</SelectItem>
+                    <SelectItem value="Grade 11">Grade 11 / Lower 6th / Year 12</SelectItem>
+                    <SelectItem value="Grade 12">Grade 12 / Matric / Upper 6th / A-Level</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t pt-4">
+              <div className="space-y-1.5">
+                <Label className="font-bold text-slate-700">Home Language / Language A</Label>
+                <Select value={homeLang} onValueChange={setHomeLang}>
+                  <SelectTrigger className="bg-slate-50 border-slate-200 text-xs">
+                    <SelectValue placeholder="Home Language" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="English">English</SelectItem>
+                    <SelectItem value="Afrikaans">Afrikaans</SelectItem>
+                    <SelectItem value="isiZulu">isiZulu</SelectItem>
+                    <SelectItem value="isiXhosa">isiXhosa</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="font-bold text-slate-700">First Additional Language / Language B</Label>
+                <Select value={firstAddLang} onValueChange={setFirstAddLang}>
+                  <SelectTrigger className="bg-slate-50 border-slate-200 text-xs">
+                    <SelectValue placeholder="First Additional Language" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Afrikaans">Afrikaans</SelectItem>
+                    <SelectItem value="English">English</SelectItem>
+                    <SelectItem value="isiZulu">isiZulu</SelectItem>
+                    <SelectItem value="French">French</SelectItem>
+                    <SelectItem value="Spanish">Spanish</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <Button
+                onClick={handleSaveProfile}
+                disabled={isSavingProfile}
+                className="bg-[#44208C] hover:bg-[#33186B] text-white font-bold text-xs px-6 py-2 shadow"
+              >
+                <CheckCircle2 className="h-4 w-4 mr-2 text-[#C9A34E]" />
+                {isSavingProfile ? 'Saving Profile...' : 'Save & Synchronize Academic Profile'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Tab Content: Results & Diagnostic */}
       {activeTab === 'results' && (

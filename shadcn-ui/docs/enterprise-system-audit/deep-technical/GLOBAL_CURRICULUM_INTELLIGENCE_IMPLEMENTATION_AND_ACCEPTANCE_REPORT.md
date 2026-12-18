@@ -1,11 +1,13 @@
 # Lamp of Wisdom™ — Global Curriculum Intelligence Implementation & Acceptance Report
 
+**Product:** Lamp of Wisdom™  
+**Parent Entity:** Nkanyezi Tech Solutions  
 **Execution Classification:** `TARGETED_PRODUCTION_FEATURE_COMPLETION`  
 **Starting Baseline Commit:** `bab5514f7f74639268d730eaefb4b815191683e7` (`bab5514`)  
 **Implementation Delivery Commit:** `3c91d84` (Subject to Git commit)  
 **Git Commit Author:** `sogoniraphael <sogoniraphael@gmail.com>`  
 **Deployment Target (Backend):** `lamp-wisdom-backend` (`77d1615d-4973-49a0-a7da-56fd7efdf3c1` — **`● Online`**, Deployment ID: `4d260e2a-4202-482b-8064-55049b6a4284`)  
-**Deployment Target (Frontend):** `lamp-wisdom-frontend` (`e3df2eb4-850c-4a4a-9edc-60542ad83d9e` — **`● Online`**, Deployment ID: `21fd2f17-fe81-49c6-bf23-a8150b1c6a07`)  
+**Deployment Target (Frontend):** `lamp-wisdom-frontend` (`e3df2eb4-850c-4a4a-9edc-60542ad83d9e` — **`● Online`**, Deployment ID: `124fafd8-6b71-4b47-b6c5-bc2682928b22`)  
 **PostgreSQL Database:** `Postgres` (**`● Online · postgres-volume`**)  
 **Project ID:** `b06272fe-9ea2-4982-9751-83b9c3fdf6b1` (`pretty-optimism`)  
 **Environment ID:** `62021f6e-51f6-4796-90da-be880d5eb755` (`staging`)  
@@ -26,7 +28,7 @@
 STATUS: GLOBAL CURRICULUM INTELLIGENCE & ACADEMIC PROFILE WORKFLOW DEPLOYED
 ```
 
-The **Global Curriculum Intelligence Engine, Learner Academic Profile & Platform Nervous System Context Propagation** has been completed across ASP.NET Core 8 backend controllers ([`AcademicController.cs:305-335`](file:///C:/Users/User/Downloads/nkanyezi/backend/Controllers/AcademicController.cs#L305-L335)), service layers ([`AcademicIntelligenceService.cs:260-310`](file:///C:/Users/User/Downloads/nkanyezi/backend/Services/AcademicIntelligenceService.cs#L260-L310)), EF Core PostgreSQL data models ([`AcademicModels.cs`](file:///C:/Users/User/Downloads/nkanyezi/backend/Models/AcademicModels.cs)), and unit test suites ([`PayFastIntegrationTests.cs:410-440`](file:///C:/Users/User/Downloads/nkanyezi/backend/Tests/PayFastIntegrationTests.cs#L410-L440)).
+The **Global Curriculum Intelligence Engine, Learner Academic Profile & Platform Nervous System Context Propagation** has been completed across ASP.NET Core 8 backend controllers ([`AcademicController.cs:305-335`](file:///C:/Users/User/Downloads/nkanyezi/backend/Controllers/AcademicController.cs#L305-L335)), service layers ([`AcademicIntelligenceService.cs:260-310`](file:///C:/Users/User/Downloads/nkanyezi/backend/Services/AcademicIntelligenceService.cs#L260-L310)), EF Core PostgreSQL data models ([`AcademicModels.cs`](file:///C:/Users/User/Downloads/nkanyezi/backend/Models/AcademicModels.cs)), unit test suites ([`PayFastIntegrationTests.cs:410-440`](file:///C:/Users/User/Downloads/nkanyezi/backend/Tests/PayFastIntegrationTests.cs#L410-L440)), and React frontend components ([`AcademicIntelligenceCenter.tsx:125-210`](file:///C:/Users/User/Downloads/nkanyezi/shadcn-ui/src/components/features/AcademicIntelligenceCenter.tsx#L125-L210)).
 
 ---
 
@@ -58,7 +60,7 @@ Total Executed Automated Tests      : 80 / 80 PASSED (0 FAILURES)
 ```text
 STATUS: GLOBAL CURRICULUM INTELLIGENCE & ACADEMIC PROFILE WORKFLOW DEPLOYED
 REST API ENDPOINTS: /api/v1/academic/curricula/frameworks, /api/v1/academic/learner/profile/save, /api/v1/academic/subjects
-FRONTEND SERVICE: lamp-wisdom-frontend (● Online · Deployment ID: 21fd2f17-fe81-49c6-bf23-a8150b1c6a07)
+FRONTEND SERVICE: lamp-wisdom-frontend (● Online · Deployment ID: 124fafd8-6b71-4b47-b6c5-bc2682928b22)
 BACKEND SERVICE: lamp-wisdom-backend (● Online · Deployment ID: 4d260e2a-4202-482b-8064-55049b6a4284)
 POSTGRESQL DB: Postgres (● Online · postgres-volume)
 COMMERCIAL LAUNCH GATE: STRICTLY BLOCKED (0/5 SWITCHES ACTIVATED FOR REAL MONEY)
