@@ -153,63 +153,63 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
 
   const navGroups = [
     {
-      group: 'A. HOME',
+      group: 'HOME',
       items: [
         { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard }
       ]
     },
     {
-      group: 'B. MY LEARNING',
+      group: 'MY LEARNING',
       items: [
         { name: 'Academic Profile', href: '/academic-intelligence', icon: Sparkles },
         { name: 'Study Rooms', href: '/study-room', icon: BookOpen }
       ]
     },
     {
-      group: 'C. AI LEARNING TOOLS',
+      group: 'AI LEARNING TOOLS',
       items: [
         { name: 'Voice AI Tutor', href: '/voice-chat', icon: Mic },
         { name: 'Photo Solver', href: '/photo-solver', icon: Camera }
       ]
     },
     {
-      group: 'D. DIGITAL LIBRARY',
+      group: 'DIGITAL LIBRARY',
       items: [
         { name: 'Digital Library', href: '/library', icon: BookOpen }
       ]
     },
     {
-      group: 'E. LIVE LEARNING',
+      group: 'LIVE LEARNING',
       items: [
         { name: 'Live Classes & Tutors', href: '/study-room', icon: BookOpen }
       ]
     },
     {
-      group: 'F. ASSESSMENTS & PRACTICE',
+      group: 'ASSESSMENTS & PRACTICE',
       items: [
         { name: 'Question Generator', href: '/question-generator', icon: FileText }
       ]
     },
     {
-      group: 'G. COMPETITIONS & ACHIEVEMENTS',
+      group: 'COMPETITIONS & ACHIEVEMENTS',
       items: [
         { name: 'Academic Competitions', href: '/academic-intelligence', icon: Award }
       ]
     },
     {
-      group: 'H. ACADEMIC PROGRESS',
+      group: 'ACADEMIC PROGRESS',
       items: [
         { name: 'Mastery Ledger', href: '/academic-intelligence', icon: Sparkles }
       ]
     },
     {
-      group: 'I. CAREER & GUIDANCE',
+      group: 'CAREER & GUIDANCE',
       items: [
         { name: 'APS & Global Careers', href: '/academic-intelligence', icon: Target }
       ]
     },
     {
-      group: 'J. ACCOUNT & SUPPORT',
+      group: 'ACCOUNT & SUPPORT',
       items: [
         { name: 'Parent Connect', href: '/parent-connect', icon: Heart }
       ]
@@ -261,16 +261,16 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
                       to={item.href}
                       onClick={onClose}
                       className={cn(
-                        'group flex items-center px-3 py-2 text-xs font-semibold rounded-lg transition-all',
+                        'group flex items-center px-3 py-2 text-xs font-semibold rounded-lg transition-all duration-150',
                         isActive
-                          ? 'bg-purple-50 text-[#44208C] border-r-4 border-[#44208C]'
-                          : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50'
+                          ? 'bg-[#44208C] text-white font-bold shadow-md border-r-4 border-[#C9A34E]'
+                          : 'text-slate-700 hover:text-[#44208C] hover:bg-purple-50/70'
                       )}
                     >
                       <item.icon
                         className={cn(
                           'mr-2.5 h-4 w-4 flex-shrink-0',
-                          isActive ? 'text-[#44208C]' : 'text-slate-400 group-hover:text-slate-600'
+                          isActive ? 'text-[#C9A34E]' : 'text-slate-400 group-hover:text-[#44208C]'
                         )}
                       />
                       {item.name}
