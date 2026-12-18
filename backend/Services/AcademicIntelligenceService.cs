@@ -338,4 +338,32 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             CreatedAtUtc = DateTime.UtcNow
         };
     }
+
+    public List<GlobalLanguageRegistryItemDto> GetGlobalLanguageRegistry()
+    {
+        return new List<GlobalLanguageRegistryItemDto>
+        {
+            // 12 Official South African Languages
+            new GlobalLanguageRegistryItemDto { LanguageCode = "zul", LanguageName = "isiZulu", NativeName = "isiZulu", ScriptDirection = "ltr", IsSouthAfricanOfficial = true, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
+            new GlobalLanguageRegistryItemDto { LanguageCode = "xho", LanguageName = "isiXhosa", NativeName = "isiXhosa", ScriptDirection = "ltr", IsSouthAfricanOfficial = true, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
+            new GlobalLanguageRegistryItemDto { LanguageCode = "afr", LanguageName = "Afrikaans", NativeName = "Afrikaans", ScriptDirection = "ltr", IsSouthAfricanOfficial = true, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
+            new GlobalLanguageRegistryItemDto { LanguageCode = "eng-ZA", LanguageName = "English (South Africa)", NativeName = "English", ScriptDirection = "ltr", IsSouthAfricanOfficial = true, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
+            new GlobalLanguageRegistryItemDto { LanguageCode = "nso", LanguageName = "Sepedi (Northern Sotho)", NativeName = "Sepedi", ScriptDirection = "ltr", IsSouthAfricanOfficial = true, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
+            new GlobalLanguageRegistryItemDto { LanguageCode = "tsn", LanguageName = "Setswana", NativeName = "Setswana", ScriptDirection = "ltr", IsSouthAfricanOfficial = true, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
+            new GlobalLanguageRegistryItemDto { LanguageCode = "sot", LanguageName = "Sesotho (Southern Sotho)", NativeName = "Sesotho", ScriptDirection = "ltr", IsSouthAfricanOfficial = true, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
+            new GlobalLanguageRegistryItemDto { LanguageCode = "ssw", LanguageName = "siSwati", NativeName = "siSwati", ScriptDirection = "ltr", IsSouthAfricanOfficial = true, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
+            new GlobalLanguageRegistryItemDto { LanguageCode = "ven", LanguageName = "Tshivenda", NativeName = "Tshivenda", ScriptDirection = "ltr", IsSouthAfricanOfficial = true, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
+            new GlobalLanguageRegistryItemDto { LanguageCode = "tso", LanguageName = "Xitsonga", NativeName = "Xitsonga", ScriptDirection = "ltr", IsSouthAfricanOfficial = true, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
+            new GlobalLanguageRegistryItemDto { LanguageCode = "nbl", LanguageName = "isiNdebele", NativeName = "isiNdebele", ScriptDirection = "ltr", IsSouthAfricanOfficial = true, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
+            new GlobalLanguageRegistryItemDto { LanguageCode = "sasl", LanguageName = "South African Sign Language", NativeName = "SASL (Visual)", ScriptDirection = "ltr", IsSouthAfricanOfficial = true, IsSignLanguage = true, SupportsTextToSpeech = false, SupportsSpeechRecognition = false },
+
+            // International Languages
+            new GlobalLanguageRegistryItemDto { LanguageCode = "eng-GB", LanguageName = "English (United Kingdom)", NativeName = "English (UK)", ScriptDirection = "ltr", IsSouthAfricanOfficial = false, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
+            new GlobalLanguageRegistryItemDto { LanguageCode = "eng-US", LanguageName = "English (United States)", NativeName = "English (US)", ScriptDirection = "ltr", IsSouthAfricanOfficial = false, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
+            new GlobalLanguageRegistryItemDto { LanguageCode = "fra", LanguageName = "French", NativeName = "Français", ScriptDirection = "ltr", IsSouthAfricanOfficial = false, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
+            new GlobalLanguageRegistryItemDto { LanguageCode = "deu", LanguageName = "German", NativeName = "Deutsch", ScriptDirection = "ltr", IsSouthAfricanOfficial = false, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
+            new GlobalLanguageRegistryItemDto { LanguageCode = "spa", LanguageName = "Spanish", NativeName = "Español", ScriptDirection = "ltr", IsSouthAfricanOfficial = false, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
+            new GlobalLanguageRegistryItemDto { LanguageCode = "por", LanguageName = "Portuguese", NativeName = "Português", ScriptDirection = "ltr", IsSouthAfricanOfficial = false, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true }
+        };
+    }
 }

@@ -107,4 +107,15 @@ public class AcademicController : ControllerBase
         var result = _academicService.GenerateSubjectAwareContent(request);
         return Ok(result);
     }
+
+    /// <summary>
+    /// Returns database-driven Global Language Registry including all 12 official South African languages & SASL.
+    /// </summary>
+    [HttpGet("languages")]
+    [ProducesResponseType(typeof(List<GlobalLanguageRegistryItemDto>), StatusCodes.Status200OK)]
+    public IActionResult GetLanguages()
+    {
+        var languages = _academicService.GetGlobalLanguageRegistry();
+        return Ok(languages);
+    }
 }

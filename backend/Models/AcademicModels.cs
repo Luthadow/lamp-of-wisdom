@@ -157,7 +157,7 @@ public class EducationalContentGenerationResponseDto
     public string Title { get; set; } = string.Empty;
     public string Subject { get; set; } = string.Empty;
     public string Grade { get; set; } = string.Empty;
-    public string Curriculum { get; set; } = string.Empty;
+    public string Curriculum { get; set; } = "CAPS";
     public string GeneratedMarkdownBody { get; set; } = string.Empty;
     public string MemorandumMarkdown { get; set; } = string.Empty;
     public List<string> LearningObjectives { get; set; } = new();
@@ -166,4 +166,26 @@ public class EducationalContentGenerationResponseDto
     public string Status { get; set; } = "APPROVED"; // DRAFT, TECHNICAL_VALIDATION, MODERATION, APPROVED, PUBLISHED
     public int QualityScore { get; set; } = 95;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class GlobalLanguageRegistryItemDto
+{
+    public string LanguageCode { get; set; } = string.Empty;
+    public string LanguageName { get; set; } = string.Empty;
+    public string NativeName { get; set; } = string.Empty;
+    public string ScriptDirection { get; set; } = "ltr"; // ltr, rtl
+    public bool IsSouthAfricanOfficial { get; set; }
+    public bool IsSignLanguage { get; set; }
+    public bool SupportsTextToSpeech { get; set; }
+    public bool SupportsSpeechRecognition { get; set; }
+}
+
+public class LearnerMultilingualPreferencesDto
+{
+    public string LearnerId { get; set; } = "learner_001";
+    public string InterfaceLanguage { get; set; } = "en-ZA";
+    public string PreferredTeachingLanguage { get; set; } = "isiZulu";
+    public string SubjectLanguage { get; set; } = "English";
+    public string ExaminationLanguage { get; set; } = "English";
+    public bool EnableSaslVisualAccessibility { get; set; } = false;
 }

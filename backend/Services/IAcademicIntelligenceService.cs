@@ -12,4 +12,5 @@ public interface IAcademicIntelligenceService
     GlobalCareerGuidanceResponseDto CalculateGlobalCareerPathways(GlobalCareerGuidanceRequestDto request);
     List<SubjectCatalogueItemDto> GetDynamicSubjectCatalogue(string country, string curriculum, string grade);
     EducationalContentGenerationResponseDto GenerateSubjectAwareContent(EducationalContentGenerationRequestDto request);
+    List<GlobalLanguageRegistryItemDto> GetGlobalLanguageRegistry();
 }
