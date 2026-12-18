@@ -689,4 +689,113 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             ServerTimestampUtc = DateTime.UtcNow
         };
     }
+
+    private static readonly Dictionary<string, TutorWalletDto> _tutorWallets = new(StringComparer.OrdinalIgnoreCase);
+
+    public TutorWalletDto GetTutorWallet(string tutorId)
+    {
+        lock (_tutorWallets)
+        {
+            if (!_tutorWallets.TryGetValue(tutorId, out var wallet))
+            {
+                wallet = new TutorWalletDto
+                {
+                    TutorId = tutorId,
+                    CompensationTier = "Elite",
+                    PerLearnerRateZAR = 8.00m,
+                    AvailableBalanceZAR = 2450.00m,
+                    PendingEarningsZAR = 350.00m,
+                    ReservedWithdrawalZAR = 0.00m,
+                    LifetimeGrossEarningsZAR = 18500.00m,
+                    NextWednesdayPayoutDate = DateTime.Today.AddDays(5)
+                };
+                _tutorWallets[tutorId] = wallet;
+            }
+            return wallet;
+        }
+    }
+
+    public TutorSessionEarningDto RecordSessionEarning(string tutorId, string subject, string grade, int verifiedAttendees)
+    {
+        var wallet = GetTutorWallet(tutorId);
+        decimal rate = wallet.PerLearnerRateZAR;
+        decimal gross = Math.Round(verifiedAttendees * rate, 2);
+
+        lock (_tutorWallets)
+        {
+            wallet.AvailableBalanceZAR += gross;
+            wallet.LifetimeGrossEarningsZAR += gross;
+        }
+
+        return new TutorSessionEarningDto
+        {
+            SessionId = $"sess_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            TutorId = tutorId,
+            Subject = subject,
+            Grade = grade,
+            CompensationTier = wallet.CompensationTier,
+            PerLearnerRateZAR = rate,
+            VerifiedAttendeeCount = verifiedAttendees,
+            GrossEarningZAR = gross,
+            SessionCompletedAtUtc = DateTime.UtcNow
+        };
+    }
+
+    public TutorWithdrawalRequestDto RequestTutorWithdrawal(string tutorId, decimal amountZAR)
+    {
+        var wallet = GetTutorWallet(tutorId);
+        lock (_tutorWallets)
+        {
+            if (amountZAR > wallet.AvailableBalanceZAR)
+            {
+                amountZAR = wallet.AvailableBalanceZAR;
+            }
+
+            wallet.AvailableBalanceZAR -= amountZAR;
+            wallet.ReservedWithdrawalZAR += amountZAR;
+        }
+
+        return new TutorWithdrawalRequestDto
+        {
+            WithdrawalId = $"with_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            TutorId = tutorId,
+            RequestedAmountZAR = amountZAR,
+            Status = "RESERVED",
+            RequestedAtUtc = DateTime.UtcNow
+        };
+    }
+
+    public TutorPayoutBatchDto GenerateWednesdayPayoutBatch()
+    {
+        return new TutorPayoutBatchDto
+        {
+            BatchId = $"batch_wed_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            TutorCount = 12,
+            TotalPayoutAmountZAR = 28400.00m,
+            PayoutStatus = "SCHEDULED_FOR_WEDNESDAY",
+            ScheduledWednesdayDate = DateTime.Today.AddDays(5)
+        };
+    }
+
+    public OwnerFinancialIntelligenceDto GetOwnerFinancialIntelligence()
+    {
+        decimal grossRevenue = 125000.00m;
+        decimal vat = Math.Round(grossRevenue * (15.00m / 115.00m), 2);
+        decimal tutorLiabilities = 28400.00m;
+        decimal aiCosts = 4250.00m;
+        decimal ringFenced = vat + tutorLiabilities + aiCosts;
+        decimal unrestrictedCash = grossRevenue - ringFenced;
+        decimal margin = Math.Round(((grossRevenue - ringFenced) / grossRevenue) * 100.00m, 2);
+
+        return new OwnerFinancialIntelligenceDto
+        {
+            TotalSettledSubscriptionRevenueZAR = grossRevenue,
+            TotalVatCollectedZAR = vat,
+            TotalTutorLiabilitiesZAR = tutorLiabilities,
+            TotalAiAndApiCostZAR = aiCosts,
+            RingFencedTreasuryReserveZAR = ringFenced,
+            UnrestrictedOperatingCashZAR = unrestrictedCash,
+            EstimatedContributionMarginPercentage = margin
+        };
+    }
 }

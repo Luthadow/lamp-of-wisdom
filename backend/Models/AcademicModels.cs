@@ -237,6 +237,60 @@ public class TutorTaxAcknowledgementDto
     public DateTime ServerTimestampUtc { get; set; } = DateTime.UtcNow;
 }
 
+public class TutorWalletDto
+{
+    public string TutorId { get; set; } = string.Empty;
+    public string CompensationTier { get; set; } = "Elite";
+    public decimal PerLearnerRateZAR { get; set; } = 8.00m;
+    public decimal AvailableBalanceZAR { get; set; }
+    public decimal PendingEarningsZAR { get; set; }
+    public decimal ReservedWithdrawalZAR { get; set; }
+    public decimal LifetimeGrossEarningsZAR { get; set; }
+    public DateTime NextWednesdayPayoutDate { get; set; } = DateTime.Today.AddDays(5);
+}
+
+public class TutorSessionEarningDto
+{
+    public string SessionId { get; set; } = string.Empty;
+    public string TutorId { get; set; } = string.Empty;
+    public string Subject { get; set; } = "Mathematics";
+    public string Grade { get; set; } = "Grade 12";
+    public string CompensationTier { get; set; } = "Elite";
+    public decimal PerLearnerRateZAR { get; set; } = 8.00m;
+    public int VerifiedAttendeeCount { get; set; } = 18;
+    public decimal GrossEarningZAR { get; set; } = 144.00m;
+    public DateTime SessionCompletedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class TutorWithdrawalRequestDto
+{
+    public string WithdrawalId { get; set; } = string.Empty;
+    public string TutorId { get; set; } = string.Empty;
+    public decimal RequestedAmountZAR { get; set; }
+    public string Status { get; set; } = "RESERVED";
+    public DateTime RequestedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class TutorPayoutBatchDto
+{
+    public string BatchId { get; set; } = string.Empty;
+    public int TutorCount { get; set; } = 1;
+    public decimal TotalPayoutAmountZAR { get; set; } = 1500.00m;
+    public string PayoutStatus { get; set; } = "SCHEDULED_FOR_WEDNESDAY";
+    public DateTime ScheduledWednesdayDate { get; set; } = DateTime.Today.AddDays(5);
+}
+
+public class OwnerFinancialIntelligenceDto
+{
+    public decimal TotalSettledSubscriptionRevenueZAR { get; set; } = 125000.00m;
+    public decimal TotalVatCollectedZAR { get; set; } = 16304.35m;
+    public decimal TotalTutorLiabilitiesZAR { get; set; } = 28400.00m;
+    public decimal TotalAiAndApiCostZAR { get; set; } = 4250.00m;
+    public decimal RingFencedTreasuryReserveZAR { get; set; } = 48954.35m;
+    public decimal UnrestrictedOperatingCashZAR { get; set; } = 76045.65m;
+    public decimal EstimatedContributionMarginPercentage { get; set; } = 73.88m;
+}
+
 public class LearnerAcademicBaselineDto
 {
     public string BaselineId { get; set; } = string.Empty;

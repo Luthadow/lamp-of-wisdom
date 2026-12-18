@@ -26,4 +26,9 @@ public interface IAcademicIntelligenceService
     CompetitionResultDto SubmitCompetitionAnswers(CompetitionSubmissionDto submission);
     TutorTaxAcknowledgementDto AcknowledgeTaxPolicy(TutorTaxAcknowledgementDto request);
     TutorTaxAcknowledgementDto GetTaxAcknowledgementStatus(string tutorId);
+    TutorWalletDto GetTutorWallet(string tutorId);
+    TutorSessionEarningDto RecordSessionEarning(string tutorId, string subject, string grade, int verifiedAttendees);
+    TutorWithdrawalRequestDto RequestTutorWithdrawal(string tutorId, decimal amountZAR);
+    TutorPayoutBatchDto GenerateWednesdayPayoutBatch();
+    OwnerFinancialIntelligenceDto GetOwnerFinancialIntelligence();
 }

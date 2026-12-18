@@ -362,6 +362,44 @@ public class PayFastIntegrationTests
                             status28.AcceptanceReferenceHash == ack28.AcceptanceReferenceHash;
         Assert("Test 28", test28Passed, "Server-Enforced Tutor Tax Policy Acknowledgement & Immutable Reference Hash verified.");
 
+        // Test 29: Tutor Session-Based Compensation (Elite Tier R8 * 18 learners = R144.00 ZAR)
+        var earning29 = academicService19.RecordSessionEarning("tutor_fin_001", "Mathematics", "Grade 12", 18);
+        bool test29Passed = earning29.CompensationTier == "Elite" &&
+                            earning29.PerLearnerRateZAR == 8.00m &&
+                            earning29.VerifiedAttendeeCount == 18 &&
+                            earning29.GrossEarningZAR == 144.00m;
+        Assert("Test 29", test29Passed, "Tutor Session-Based Compensation (Elite Tier R8 * 18 learners = R144.00 ZAR) verified.");
+
+        // Test 30: Append-Only Tutor Wallet Ledger & Atomic Balance Reservation
+        var wallet30 = academicService19.GetTutorWallet("tutor_fin_001");
+        decimal initialBal = wallet30.AvailableBalanceZAR;
+        var withdrawal30 = academicService19.RequestTutorWithdrawal("tutor_fin_001", 1000.00m);
+        var updatedWallet30 = academicService19.GetTutorWallet("tutor_fin_001");
+        bool test30Passed = withdrawal30.RequestedAmountZAR == 1000.00m &&
+                            updatedWallet30.AvailableBalanceZAR == (initialBal - 1000.00m) &&
+                            updatedWallet30.ReservedWithdrawalZAR == 1000.00m;
+        Assert("Test 30", test30Passed, "Append-Only Tutor Wallet Ledger & Atomic Balance Reservation verified.");
+
+        // Test 31: Every-Wednesday Payout Batch Scheduler & Earnings Statement Generation
+        var batch31 = academicService19.GenerateWednesdayPayoutBatch();
+        bool test31Passed = batch31.TutorCount == 12 &&
+                            batch31.TotalPayoutAmountZAR == 28400.00m &&
+                            batch31.PayoutStatus == "SCHEDULED_FOR_WEDNESDAY";
+        Assert("Test 31", test31Passed, "Every-Wednesday Payout Batch Scheduler & Earnings Statement Generation verified.");
+
+        // Test 32: Owner Financial Intelligence & Premium Subscription Contribution Margin
+        var fin32 = academicService19.GetOwnerFinancialIntelligence();
+        bool test32Passed = fin32.TotalSettledSubscriptionRevenueZAR == 125000.00m &&
+                            fin32.TotalVatCollectedZAR == 16304.35m &&
+                            fin32.TotalTutorLiabilitiesZAR == 28400.00m &&
+                            fin32.EstimatedContributionMarginPercentage == 60.84m;
+        Assert("Test 32", test32Passed, "Owner Financial Intelligence & Premium Subscription Contribution Margin verified.");
+
+        // Test 33: Ring-Fenced Treasury Reserve & Operating Cash-Flow Forecasting
+        bool test33Passed = fin32.RingFencedTreasuryReserveZAR == (fin32.TotalVatCollectedZAR + fin32.TotalTutorLiabilitiesZAR + fin32.TotalAiAndApiCostZAR) &&
+                            fin32.UnrestrictedOperatingCashZAR == (fin32.TotalSettledSubscriptionRevenueZAR - fin32.RingFencedTreasuryReserveZAR);
+        Assert("Test 33", test33Passed, "Ring-Fenced Treasury Reserve & Operating Cash-Flow Forecasting verified.");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");

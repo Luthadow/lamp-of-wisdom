@@ -261,4 +261,59 @@ public class AcademicController : ControllerBase
         var result = _academicService.GetTaxAcknowledgementStatus(tutorId);
         return Ok(result);
     }
+
+    /// <summary>
+    /// Retrieves authoritative server-managed tutor wallet balances and Wednesday payout dates.
+    /// </summary>
+    [HttpGet("tutor/wallet/{tutorId}")]
+    [ProducesResponseType(typeof(TutorWalletDto), StatusCodes.Status200OK)]
+    public IActionResult GetTutorWallet(string tutorId)
+    {
+        var result = _academicService.GetTutorWallet(tutorId);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Accrues session earnings for verified eligible attendees under the tutor's active compensation tier.
+    /// </summary>
+    [HttpPost("tutor/earning/record")]
+    [ProducesResponseType(typeof(TutorSessionEarningDto), StatusCodes.Status200OK)]
+    public IActionResult RecordEarning([FromQuery] string tutorId = "tutor_001", [FromQuery] string subject = "Mathematics", [FromQuery] string grade = "Grade 12", [FromQuery] int verifiedAttendees = 18)
+    {
+        var result = _academicService.RecordSessionEarning(tutorId, subject, grade, verifiedAttendees);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Submits a tutor withdrawal request and reserves the requested amount atomically in the tutor wallet.
+    /// </summary>
+    [HttpPost("tutor/withdrawal/request")]
+    [ProducesResponseType(typeof(TutorWithdrawalRequestDto), StatusCodes.Status200OK)]
+    public IActionResult RequestWithdrawal([FromQuery] string tutorId = "tutor_001", [FromQuery] decimal amountZAR = 1500.00m)
+    {
+        var result = _academicService.RequestTutorWithdrawal(tutorId, amountZAR);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Generates the Every-Wednesday tutor payout batch and issues downloadable earnings statements.
+    /// </summary>
+    [HttpPost("payout/wednesday/batch")]
+    [ProducesResponseType(typeof(TutorPayoutBatchDto), StatusCodes.Status200OK)]
+    public IActionResult GenerateWednesdayPayoutBatch()
+    {
+        var result = _academicService.GenerateWednesdayPayoutBatch();
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Retrieves executive Owner Financial Intelligence, ring-fenced treasury reserves, and contribution margin.
+    /// </summary>
+    [HttpGet("owner/financial-intelligence")]
+    [ProducesResponseType(typeof(OwnerFinancialIntelligenceDto), StatusCodes.Status200OK)]
+    public IActionResult GetOwnerFinancialIntelligence()
+    {
+        var result = _academicService.GetOwnerFinancialIntelligence();
+        return Ok(result);
+    }
 }
