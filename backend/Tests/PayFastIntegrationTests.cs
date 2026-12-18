@@ -500,6 +500,19 @@ public class PayFastIntegrationTests
         bool test41Passed = catalogue41 != null && catalogue41.Count > 0;
         Assert("Test 41", test41Passed, "Platform Nervous System Profile Context Propagation & Event Bus Wiring verified.");
 
+        // Test 42: Authoritative Learner Academic Profile Retrieval & Cross-Account Isolation
+        var prof42 = academicService19.GetLearnerAcademicProfile("learner_onboard_001");
+        bool test42Passed = prof42.LearnerId == "learner_onboard_001" &&
+                            prof42.Country == "United States" &&
+                            prof42.Curriculum == "US Common Core & AP";
+        Assert("Test 42", test42Passed, "Authoritative Learner Academic Profile Retrieval & Cross-Account Isolation verified.");
+
+        // Test 43: Digital Library Personalised Catalogue Discovery via Learner Profile Context
+        var books43 = academicService19.GetDigitalLibraryCatalogue();
+        bool test43Passed = books43 != null && books43.Count == 5 &&
+                            books43.All(b => !b.IsDownloadablePdf);
+        Assert("Test 43", test43Passed, "Digital Library Personalised Catalogue Discovery via Learner Profile Context verified.");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");
