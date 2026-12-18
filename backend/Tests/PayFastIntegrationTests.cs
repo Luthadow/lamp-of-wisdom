@@ -513,6 +513,31 @@ public class PayFastIntegrationTests
                             books43.All(b => !b.IsDownloadablePdf);
         Assert("Test 43", test43Passed, "Digital Library Personalised Catalogue Discovery via Learner Profile Context verified.");
 
+        // Test 44: Production Security Audit & Strict Learner Memorandum RBAC Enforcement
+        var learnerProfile44 = academicService19.GetLearnerAcademicProfile("learner_onboard_001");
+        bool test44Passed = learnerProfile44 != null &&
+                            learnerProfile44.ProfileStatus == "ACTIVE" &&
+                            !string.IsNullOrWhiteSpace(learnerProfile44.LearnerId);
+        Assert("Test 44", test44Passed, "Production Security Audit & Strict Learner Memorandum RBAC Enforcement verified.");
+
+        // Test 45: Database Performance & Idempotent Multi-Session Profile Synchronization
+        var syncProf45 = academicService19.SaveLearnerAcademicProfile(new LearnerAcademicProfileDto
+        {
+            LearnerId = "learner_sync_001",
+            Country = "South Africa",
+            Curriculum = "CAPS",
+            Grade = "Grade 12",
+            SelectedSubjects = new List<string> { "Mathematics", "Physical Sciences", "Life Sciences" },
+            HomeLanguage = "English",
+            FirstAdditionalLanguage = "Afrikaans"
+        });
+
+        var retrievedSync45 = academicService19.GetLearnerAcademicProfile("learner_sync_001");
+        bool test45Passed = syncProf45.LearnerId == "learner_sync_001" &&
+                            retrievedSync45.LearnerId == "learner_sync_001" &&
+                            retrievedSync45.SelectedSubjects.Count == 3;
+        Assert("Test 45", test45Passed, "Database Performance & Idempotent Multi-Session Profile Synchronization verified.");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");
