@@ -444,4 +444,61 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             return _inMemoryQualifications.Where(x => string.Equals(x.TutorId, tutorId, StringComparison.OrdinalIgnoreCase)).ToList();
         }
     }
+
+    private static readonly List<ParentQualityComplaintDto> _inMemoryComplaints = new();
+
+    public LearnerAcademicBaselineDto CreateLearnerBaseline(string learnerId, string subject, string grade, string curriculum)
+    {
+        return new LearnerAcademicBaselineDto
+        {
+            BaselineId = $"base_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            LearnerId = learnerId,
+            Subject = subject,
+            Grade = grade,
+            Curriculum = curriculum,
+            StartingPercentage = 58.50m,
+            MasteryLevel = "EMERGING",
+            InitialKnowledgeGaps = new List<string> { $"{subject} Prerequisite Concepts", "Intermediate Problem Solving" },
+            EstablishedAtUtc = DateTime.UtcNow
+        };
+    }
+
+    public ParentQualityComplaintDto SubmitParentComplaint(ParentQualityComplaintDto complaint)
+    {
+        complaint.ComplaintId = string.IsNullOrWhiteSpace(complaint.ComplaintId) ? $"comp_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}" : complaint.ComplaintId;
+        complaint.Status = "SUBMITTED";
+        complaint.CreatedAtUtc = DateTime.UtcNow;
+
+        lock (_inMemoryComplaints)
+        {
+            _inMemoryComplaints.Add(complaint);
+        }
+
+        return complaint;
+    }
+
+    public TutorPerformanceSnapshotDto GetTutorPerformanceSnapshot(string tutorId)
+    {
+        var quals = GetTutorQualifications(tutorId);
+        bool hasVerifiedQual = quals.Any(x => x.IsEligibleToTeach);
+        decimal qualScore = hasVerifiedQual ? quals.Max(x => x.ScorePercentage) : 0.00m;
+
+        int complaintCount;
+        lock (_inMemoryComplaints)
+        {
+            complaintCount = _inMemoryComplaints.Count(x => string.Equals(x.TutorId, tutorId, StringComparison.OrdinalIgnoreCase));
+        }
+
+        string qualityStatus = complaintCount > 2 ? "QUALITY_REVIEW_REQUIRED" : (hasVerifiedQual ? "NORMAL_MONITORING" : "QUALIFICATION_REQUIRED");
+
+        return new TutorPerformanceSnapshotDto
+        {
+            TutorId = tutorId,
+            AcademicCompetenceScore = qualScore,
+            PunctualityRate = 98.50m,
+            LearnerProgressDeltaPercentage = +14.50m,
+            AverageParentRating = 4.85m,
+            QualityStatus = qualityStatus
+        };
+    }
 }

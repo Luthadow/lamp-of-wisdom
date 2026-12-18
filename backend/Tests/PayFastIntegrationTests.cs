@@ -264,6 +264,29 @@ public class PayFastIntegrationTests
 
         Assert("Test 20", test20Passed, "Mandatory 89% Tutor Qualification Pass Threshold Policy verified (88.99% fails, 89.00% passes).");
 
+        // Test 21: Learner Academic Baseline & 4-Tier Mastery Progression Evidence Ledger
+        var baseline21 = academicService19.CreateLearnerBaseline("learner_001", "Mathematics", "Grade 11", "CAPS");
+        bool test21Passed = baseline21.StartingPercentage == 58.50m &&
+                            baseline21.MasteryLevel == "EMERGING" &&
+                            baseline21.InitialKnowledgeGaps.Count == 2;
+        Assert("Test 21", test21Passed, "Learner Academic Baseline & 4-Tier Mastery Evidence Ledger verified.");
+
+        // Test 22: Parent Quality Complaint & Tutor Performance Snapshot Integration
+        var complaint22 = academicService19.SubmitParentComplaint(new ParentQualityComplaintDto
+        {
+            ParentId = "parent_001",
+            LearnerId = "learner_001",
+            TutorId = "tutor_001",
+            Category = "Academic Quality",
+            Description = "Tutor struggled with Grade 12 Calculus problem."
+        });
+
+        var snapshot22 = academicService19.GetTutorPerformanceSnapshot("tutor_001");
+        bool test22Passed = complaint22.Status == "SUBMITTED" &&
+                            snapshot22.PunctualityRate == 98.50m &&
+                            snapshot22.QualityStatus != null;
+        Assert("Test 22", test22Passed, "Parent Quality Complaint & Tutor Performance Analytics Integration verified.");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");

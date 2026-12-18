@@ -16,4 +16,7 @@ public interface IAcademicIntelligenceService
     TutorOnboardingInitiationDto InitiateTutorOnboarding(string tutorId, string fullName, string email);
     TutorQualificationDto EvaluateTutorQualification(TutorAssessmentSubmissionDto submission);
     List<TutorQualificationDto> GetTutorQualifications(string tutorId);
+    LearnerAcademicBaselineDto CreateLearnerBaseline(string learnerId, string subject, string grade, string curriculum);
+    ParentQualityComplaintDto SubmitParentComplaint(ParentQualityComplaintDto complaint);
+    TutorPerformanceSnapshotDto GetTutorPerformanceSnapshot(string tutorId);
 }

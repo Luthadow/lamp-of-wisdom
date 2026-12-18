@@ -225,3 +225,50 @@ public class TutorAssessmentSubmissionDto
     public decimal MarksObtained { get; set; }
     public decimal TotalPossibleMarks { get; set; } = 100.00m;
 }
+
+public class LearnerAcademicBaselineDto
+{
+    public string BaselineId { get; set; } = string.Empty;
+    public string LearnerId { get; set; } = string.Empty;
+    public string Subject { get; set; } = "Mathematics";
+    public string Grade { get; set; } = "Grade 11";
+    public string Curriculum { get; set; } = "CAPS";
+    public decimal StartingPercentage { get; set; } = 55.00m;
+    public string MasteryLevel { get; set; } = "EMERGING";
+    public List<string> InitialKnowledgeGaps { get; set; } = new();
+    public DateTime EstablishedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class ParentLessonFeedbackDto
+{
+    public string FeedbackId { get; set; } = string.Empty;
+    public string ParentId { get; set; } = string.Empty;
+    public string LearnerId { get; set; } = string.Empty;
+    public string TutorId { get; set; } = string.Empty;
+    public string LessonId { get; set; } = string.Empty;
+    public int StarRating { get; set; } = 5;
+    public string Comments { get; set; } = string.Empty;
+    public DateTime SubmittedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class ParentQualityComplaintDto
+{
+    public string ComplaintId { get; set; } = string.Empty;
+    public string ParentId { get; set; } = string.Empty;
+    public string LearnerId { get; set; } = string.Empty;
+    public string TutorId { get; set; } = string.Empty;
+    public string Category { get; set; } = "Academic Quality";
+    public string Description { get; set; } = string.Empty;
+    public string Status { get; set; } = "SUBMITTED";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class TutorPerformanceSnapshotDto
+{
+    public string TutorId { get; set; } = string.Empty;
+    public decimal AcademicCompetenceScore { get; set; } = 92.00m;
+    public decimal PunctualityRate { get; set; } = 98.50m;
+    public decimal LearnerProgressDeltaPercentage { get; set; } = +14.50m;
+    public decimal AverageParentRating { get; set; } = 4.80m;
+    public string QualityStatus { get; set; } = "NORMAL_MONITORING";
+}

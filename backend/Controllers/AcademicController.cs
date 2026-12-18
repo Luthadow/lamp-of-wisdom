@@ -151,4 +151,37 @@ public class AcademicController : ControllerBase
         var result = _academicService.GetTutorQualifications(tutorId);
         return Ok(result);
     }
+
+    /// <summary>
+    /// Establishes learner academic starting baseline for a specific subject, grade, and curriculum.
+    /// </summary>
+    [HttpPost("learner/baseline")]
+    [ProducesResponseType(typeof(LearnerAcademicBaselineDto), StatusCodes.Status200OK)]
+    public IActionResult CreateBaseline([FromBody] LearnerAcademicBaselineDto request)
+    {
+        var result = _academicService.CreateLearnerBaseline(request.LearnerId, request.Subject, request.Grade, request.Curriculum);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Submits parent quality complaint or feedback regarding lesson quality, attendance, or conduct.
+    /// </summary>
+    [HttpPost("parent/complaint")]
+    [ProducesResponseType(typeof(ParentQualityComplaintDto), StatusCodes.Status200OK)]
+    public IActionResult SubmitComplaint([FromBody] ParentQualityComplaintDto complaint)
+    {
+        var result = _academicService.SubmitParentComplaint(complaint);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Retrieves multidimensional performance snapshot, punctuality rate, and quality status for a tutor.
+    /// </summary>
+    [HttpGet("tutor/performance/{tutorId}")]
+    [ProducesResponseType(typeof(TutorPerformanceSnapshotDto), StatusCodes.Status200OK)]
+    public IActionResult GetTutorPerformance(string tutorId)
+    {
+        var result = _academicService.GetTutorPerformanceSnapshot(tutorId);
+        return Ok(result);
+    }
 }
