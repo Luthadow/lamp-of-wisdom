@@ -33,7 +33,7 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
-import { Bell, Search, Settings, User, LogOut, LayoutDashboard, BookOpen, Mic, Upload, Camera, FileText, ShieldCheck, Menu, X, Sparkles, Award, Heart, Target } from 'lucide-react';
+import { Bell, Search, Settings, User, LogOut, LayoutDashboard, BookOpen, Mic, Upload, Camera, FileText, ShieldCheck, Menu, X, Sparkles, Award, Heart, Target, ChevronDown, ChevronRight } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 
@@ -151,15 +151,20 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
   const isOwner = isSuperAdminOrOwner(user);
   const isLearner = user?.role === 'learner';
 
+  const [expandedGroup, setExpandedGroup] = useState<string | null>('HOME');
+
   const navGroups = [
     {
       group: 'HOME',
+      icon: LayoutDashboard,
       items: [
-        { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard }
+        { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+        { name: 'Learning Activity', href: '/dashboard', icon: Sparkles }
       ]
     },
     {
       group: 'MY LEARNING',
+      icon: Sparkles,
       items: [
         { name: 'Academic Profile', href: '/academic-intelligence', icon: Sparkles },
         { name: 'Study Rooms', href: '/study-room', icon: BookOpen }
@@ -167,6 +172,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
     },
     {
       group: 'AI LEARNING TOOLS',
+      icon: Mic,
       items: [
         { name: 'Voice AI Tutor', href: '/voice-chat', icon: Mic },
         { name: 'Photo Solver', href: '/photo-solver', icon: Camera }
@@ -174,44 +180,58 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
     },
     {
       group: 'DIGITAL LIBRARY',
+      icon: BookOpen,
       items: [
-        { name: 'Digital Library', href: '/library', icon: BookOpen }
+        { name: 'Discover Catalogue', href: '/library', icon: BookOpen },
+        { name: 'My Bookshelf', href: '/library', icon: BookOpen }
       ]
     },
     {
       group: 'LIVE LEARNING',
+      icon: BookOpen,
       items: [
-        { name: 'Live Classes & Tutors', href: '/study-room', icon: BookOpen }
+        { name: 'Live Classes', href: '/study-room', icon: BookOpen },
+        { name: 'Find a Tutor', href: '/study-room', icon: User }
       ]
     },
     {
       group: 'ASSESSMENTS & PRACTICE',
+      icon: FileText,
       items: [
+        { name: 'Practice Tests', href: '/question-generator', icon: FileText },
         { name: 'Question Generator', href: '/question-generator', icon: FileText }
       ]
     },
     {
       group: 'COMPETITIONS & ACHIEVEMENTS',
+      icon: Award,
       items: [
-        { name: 'Academic Competitions', href: '/academic-intelligence', icon: Award }
+        { name: 'Academic Competitions', href: '/academic-intelligence', icon: Award },
+        { name: 'Leaderboards & Badges', href: '/academic-intelligence', icon: Award }
       ]
     },
     {
       group: 'ACADEMIC PROGRESS',
+      icon: Sparkles,
       items: [
-        { name: 'Mastery Ledger', href: '/academic-intelligence', icon: Sparkles }
+        { name: 'Mastery Ledger', href: '/academic-intelligence', icon: Sparkles },
+        { name: 'Performance Reports', href: '/academic-intelligence', icon: FileText }
       ]
     },
     {
       group: 'CAREER & GUIDANCE',
+      icon: Target,
       items: [
-        { name: 'APS & Global Careers', href: '/academic-intelligence', icon: Target }
+        { name: 'APS Calculator', href: '/academic-intelligence', icon: Target },
+        { name: 'Global Career Pathways', href: '/academic-intelligence', icon: Target }
       ]
     },
     {
       group: 'ACCOUNT & SUPPORT',
+      icon: Heart,
       items: [
-        { name: 'Parent Connect', href: '/parent-connect', icon: Heart }
+        { name: 'Parent Connect', href: '/parent-connect', icon: Heart },
+        { name: 'Account Settings', href: '/dashboard', icon: Settings }
       ]
     }
   ];
@@ -223,11 +243,23 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
   if (isOwner) {
     navGroups.push({
       group: 'ADMINISTRATION',
+      icon: ShieldCheck,
       items: [
         { name: 'Command Centre', href: '/admin', icon: ShieldCheck }
       ]
     });
   }
+
+  React.useEffect(() => {
+    const activeGroupObj = navGroups.find(g => g.items.some(i => i.href === location.pathname));
+    if (activeGroupObj) {
+      setExpandedGroup(activeGroupObj.group);
+    }
+  }, [location.pathname]);
+
+  const toggleGroup = (groupName: string) => {
+    setExpandedGroup(prev => prev === groupName ? null : groupName);
+  };
 
   return (
     <>
@@ -247,38 +279,67 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
         )}
       >
         <div className="flex flex-col h-full">
-          <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto">
-            {navGroups.map((group) => (
-              <div key={group.group} className="space-y-1">
-                <h4 className="px-3 text-[10px] font-extrabold text-[#44208C] uppercase tracking-wider">
-                  {group.group}
-                </h4>
-                {group.items.map((item) => {
-                  const isActive = location.pathname === item.href;
-                  return (
-                    <Link
-                      key={item.name}
-                      to={item.href}
-                      onClick={onClose}
-                      className={cn(
-                        'group flex items-center px-3 py-2 text-xs font-semibold rounded-lg transition-all duration-150',
-                        isActive
-                          ? 'bg-[#44208C] text-white font-bold shadow-md border-r-4 border-[#C9A34E]'
-                          : 'text-slate-700 hover:text-[#44208C] hover:bg-purple-50/70'
-                      )}
-                    >
-                      <item.icon
-                        className={cn(
-                          'mr-2.5 h-4 w-4 flex-shrink-0',
-                          isActive ? 'text-[#C9A34E]' : 'text-slate-400 group-hover:text-[#44208C]'
-                        )}
-                      />
-                      {item.name}
-                    </Link>
-                  );
-                })}
-              </div>
-            ))}
+          <nav className="flex-1 px-3 py-4 space-y-2 overflow-y-auto">
+            {navGroups.map((group) => {
+              const isExpanded = expandedGroup === group.group;
+              const hasActiveChild = group.items.some(i => location.pathname === i.href);
+
+              return (
+                <div key={group.group} className="space-y-1 rounded-lg border border-slate-100 overflow-hidden shadow-2xs bg-white">
+                  {/* Expandable Accordion Header */}
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(group.group)}
+                    className={cn(
+                      "w-full flex items-center justify-between px-3 py-2 text-xs font-bold transition-all duration-150 rounded-md select-none",
+                      hasActiveChild
+                        ? "bg-purple-50 text-[#44208C] border-l-4 border-[#44208C]"
+                        : "text-slate-800 hover:bg-slate-50"
+                    )}
+                  >
+                    <div className="flex items-center gap-2">
+                      <group.icon className={cn("h-4 w-4", hasActiveChild ? "text-[#44208C]" : "text-slate-500")} />
+                      <span className="uppercase tracking-wider text-[11px] font-extrabold">{group.group}</span>
+                    </div>
+                    {isExpanded ? (
+                      <ChevronDown className="h-3.5 w-3.5 text-[#44208C] shrink-0" />
+                    ) : (
+                      <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    )}
+                  </button>
+
+                  {/* Subheadings Accordion Content */}
+                  {isExpanded && (
+                    <div className="pl-6 pr-2 py-1 space-y-1 bg-slate-50/60 border-t border-slate-100">
+                      {group.items.map((item) => {
+                        const isActive = location.pathname === item.href;
+                        return (
+                          <Link
+                            key={item.name}
+                            to={item.href}
+                            onClick={onClose}
+                            className={cn(
+                              'group flex items-center px-2.5 py-1.5 text-xs font-semibold rounded-md transition-all duration-150',
+                              isActive
+                                ? 'bg-[#44208C] text-white font-bold shadow-sm border-r-4 border-[#C9A34E]'
+                                : 'text-slate-700 hover:text-[#44208C] hover:bg-purple-50'
+                            )}
+                          >
+                            <item.icon
+                              className={cn(
+                                'mr-2 h-3.5 w-3.5 flex-shrink-0',
+                                isActive ? 'text-[#C9A34E]' : 'text-slate-400 group-hover:text-[#44208C]'
+                              )}
+                            />
+                            {item.name}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </nav>
         </div>
       </div>
