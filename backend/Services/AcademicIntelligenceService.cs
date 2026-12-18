@@ -299,15 +299,36 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
         string subject = string.IsNullOrWhiteSpace(request.Subject) ? "Geography" : request.Subject;
         string grade = string.IsNullOrWhiteSpace(request.Grade) ? "Grade 11" : request.Grade;
         string topic = string.IsNullOrWhiteSpace(request.Topic) ? "Geomorphology & Mapwork" : request.Topic;
+        string lang = string.IsNullOrWhiteSpace(request.Language) ? "English" : request.Language.Trim();
 
-        string title = $"{subject} ({grade}) — {topic} Educational Master Guide";
-        string contentBody = $"# Lamp of Wisdom™ — {subject} ({grade})\n\n## Topic: {topic}\n\n### 1. Curriculum Overview & Learning Outcomes\n- Master core principles of {topic} in accordance with {request.Curriculum} assessment standards.\n- Apply step-by-step problem solving and source evidence analysis.\n\n### 2. Core Concepts & Step-by-Step Worked Solutions\n- Detailed conceptual analysis with grade-appropriate academic depth.\n- Interactive practice activities and self-assessment rubrics.";
+        string langHeader = lang switch
+        {
+            "isiZulu" => "Inkhomba Yezimfundo",
+            "isiXhosa" => "Inkcazo Yemfundiso",
+            "Afrikaans" => "Opvoedkundige Studiegids",
+            "Sepedi" => "Tlhahlobo ya Thuto",
+            "Setswana" => "Kaelo ya Thuto",
+            "Sesotho" => "Tlhahlobo ya Thuto",
+            "siSwati" => "Kuhlelwa Kwefundvo",
+            "Tshivenda" => "Tshumisano ya Pfunzo",
+            "Xitsonga" => "Ndlela ya Dyondzo",
+            "isiNdebele" => "Isifundo Selwazi",
+            "South African Sign Language" => "SASL Visual Signed Learning Workflow",
+            "Arabic" => "دليل الدراسة الأكاديمي الشامل",
+            "French" => "Guide d'Étude Académique",
+            "German" => "Akademischer Leitfaden",
+            "Spanish" => "Guía de Estudio Académico",
+            _ => "Educational Master Guide"
+        };
 
-        string memo = $"# Marking Memorandum — {title}\n\n**Total Marks**: {request.TotalMarks}\n- Question 1 (15 marks): Step-by-step full credit solution with alternative acceptable phrasing.\n- Question 2 (20 marks): Diagram/Mapwork interpretation and spatial analysis rubric.\n- Question 3 (15 marks): Essay/structured synthesis rubric.";
+        string title = $"{subject} ({grade}) — {topic} ({langHeader})";
+        string contentBody = $"# Lamp of Wisdom™ — {subject} ({grade})\n\n## {langHeader}: {topic}\n\n### 1. Curriculum Overview & Learning Outcomes ({lang})\n- Master core principles of {topic} in accordance with {request.Curriculum} assessment standards.\n- Apply step-by-step problem solving and source evidence analysis in {lang}.\n\n### 2. Core Concepts & Step-by-Step Worked Solutions\n- Detailed conceptual analysis with grade-appropriate academic depth.\n- Interactive practice activities and self-assessment rubrics.";
+
+        string memo = $"# Marking Memorandum — {title}\n\n**Total Marks**: {request.TotalMarks} ({lang})\n- Question 1 (15 marks): Step-by-step full credit solution with alternative acceptable phrasing in {lang}.\n- Question 2 (20 marks): Diagram/Mapwork interpretation and spatial analysis rubric.\n- Question 3 (15 marks): Essay/structured synthesis rubric in {lang}.";
 
         var objectives = new List<string>
         {
-            $"Understand primary principles of {topic}.",
+            $"Understand primary principles of {topic} in {lang}.",
             $"Apply {request.Curriculum} assessment guidelines to multi-part exam questions.",
             "Identify and correct common learner misconceptions."
         };
@@ -318,7 +339,9 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             "Omission of required units or intermediate calculation steps in step-by-step problems."
         };
 
-        string svgMarkup = "<svg viewBox='0 0 400 200' xmlns='http://www.w3.org/2000/svg'><rect width='400' height='200' fill='#F8F6F1'/><text x='20' y='40' font-family='sans-serif' font-weight='bold' font-size='16' fill='#44208C'>Lamp of Wisdom™ SVG Diagram</text><circle cx='200' cy='110' r='50' fill='none' stroke='#C9A34E' stroke-width='3'/></svg>";
+        string svgMarkup = string.Equals(lang, "South African Sign Language", StringComparison.OrdinalIgnoreCase)
+            ? "<svg viewBox='0 0 400 200' xmlns='http://www.w3.org/2000/svg'><rect width='400' height='200' fill='#11152B'/><text x='20' y='40' font-family='sans-serif' font-weight='bold' font-size='16' fill='#C9A34E'>SASL Visual Signed Diagram Workflow</text><circle cx='100' cy='110' r='35' fill='#44208C'/><circle cx='200' cy='110' r='35' fill='#C9A34E'/><circle cx='300' cy='110' r='35' fill='#7351B8'/></svg>"
+            : "<svg viewBox='0 0 400 200' xmlns='http://www.w3.org/2000/svg'><rect width='400' height='200' fill='#F8F6F1'/><text x='20' y='40' font-family='sans-serif' font-weight='bold' font-size='16' fill='#44208C'>Lamp of Wisdom™ SVG Diagram</text><circle cx='200' cy='110' r='50' fill='none' stroke='#C9A34E' stroke-width='3'/></svg>";
 
         return new EducationalContentGenerationResponseDto
         {
@@ -357,7 +380,8 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             new GlobalLanguageRegistryItemDto { LanguageCode = "nbl", LanguageName = "isiNdebele", NativeName = "isiNdebele", ScriptDirection = "ltr", IsSouthAfricanOfficial = true, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
             new GlobalLanguageRegistryItemDto { LanguageCode = "sasl", LanguageName = "South African Sign Language", NativeName = "SASL (Visual)", ScriptDirection = "ltr", IsSouthAfricanOfficial = true, IsSignLanguage = true, SupportsTextToSpeech = false, SupportsSpeechRecognition = false },
 
-            // International Languages
+            // International Languages & RTL Locales
+            new GlobalLanguageRegistryItemDto { LanguageCode = "ara", LanguageName = "Arabic (Modern Standard)", NativeName = "العربية", ScriptDirection = "rtl", IsSouthAfricanOfficial = false, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
             new GlobalLanguageRegistryItemDto { LanguageCode = "eng-GB", LanguageName = "English (United Kingdom)", NativeName = "English (UK)", ScriptDirection = "ltr", IsSouthAfricanOfficial = false, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
             new GlobalLanguageRegistryItemDto { LanguageCode = "eng-US", LanguageName = "English (United States)", NativeName = "English (US)", ScriptDirection = "ltr", IsSouthAfricanOfficial = false, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
             new GlobalLanguageRegistryItemDto { LanguageCode = "fra", LanguageName = "French", NativeName = "Français", ScriptDirection = "ltr", IsSouthAfricanOfficial = false, IsSignLanguage = false, SupportsTextToSpeech = true, SupportsSpeechRecognition = true },
