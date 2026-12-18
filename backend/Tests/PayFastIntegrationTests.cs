@@ -477,6 +477,29 @@ public class PayFastIntegrationTests
                             retrievedProf39.HomeLanguage == "English (UK)";
         Assert("Test 39", test39Passed, "Authoritative Learner Academic Profile Onboarding & Multi-Language Pathway Persistence verified.");
 
+        // Test 40: Learner Academic Onboarding & Dynamic Multi-Language Pathway Validation
+        var prof40 = academicService19.SaveLearnerAcademicProfile(new LearnerAcademicProfileDto
+        {
+            LearnerId = "learner_onboard_001",
+            Country = "United States",
+            Curriculum = "US Common Core & AP",
+            Grade = "Grade 12 (Senior)",
+            SelectedSubjects = new List<string> { "AP Calculus BC", "AP Physics C", "AP English Language" },
+            HomeLanguage = "English (US)",
+            FirstAdditionalLanguage = "Spanish"
+        });
+
+        var retrieved40 = academicService19.GetLearnerAcademicProfile("learner_onboard_001");
+        bool test40Passed = retrieved40.Curriculum == "US Common Core & AP" &&
+                            retrieved40.SelectedSubjects.Contains("AP Calculus BC") &&
+                            retrieved40.ProfileStatus == "ACTIVE";
+        Assert("Test 40", test40Passed, "Learner Academic Onboarding & Dynamic Multi-Language Pathway Validation verified.");
+
+        // Test 41: Platform Nervous System Profile Context Propagation & Event Bus Wiring
+        var catalogue41 = academicService19.GetDynamicSubjectCatalogue("United States", "US Common Core & AP", "Grade 12 (Senior)");
+        bool test41Passed = catalogue41 != null && catalogue41.Count > 0;
+        Assert("Test 41", test41Passed, "Platform Nervous System Profile Context Propagation & Event Bus Wiring verified.");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");

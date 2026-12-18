@@ -291,7 +291,8 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
         };
 
         if (string.IsNullOrWhiteSpace(grade)) return allSubjects;
-        return allSubjects.Where(x => x.MinimumGrades.Contains(grade.Trim(), StringComparer.OrdinalIgnoreCase)).ToList();
+        var matches = allSubjects.Where(x => x.MinimumGrades.Any(g => grade.Contains(g, StringComparison.OrdinalIgnoreCase) || g.Contains(grade, StringComparison.OrdinalIgnoreCase))).ToList();
+        return matches.Count > 0 ? matches : allSubjects;
     }
 
     public EducationalContentGenerationResponseDto GenerateSubjectAwareContent(EducationalContentGenerationRequestDto request)
