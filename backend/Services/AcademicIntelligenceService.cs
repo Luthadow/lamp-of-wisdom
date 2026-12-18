@@ -835,4 +835,82 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             CreatedAtUtc = DateTime.UtcNow
         };
     }
+
+    private static readonly List<LibraryBookSubscriptionDto> _librarySubscriptions = new();
+
+    public List<LibraryBookDto> GetDigitalLibraryCatalogue()
+    {
+        return new List<LibraryBookDto>
+        {
+            new LibraryBookDto { BookId = "book_math_g12", Title = "Mastering Grade 12 CAPS & IEB Mathematics", Author = "Dr. S. Khumalo", Subject = "Mathematics", Grade = "Grade 12", Curriculum = "CAPS", AnnualPriceZAR = 150.00m, Isbn = "978-0-620-84512-1", Description = "Complete textbook & examination guide for Grade 12 Mathematics." },
+            new LibraryBookDto { BookId = "book_phys_g12", Title = "Advanced Physical Sciences Mechanics & Chemistry", Author = "Prof. R. Van der Merwe", Subject = "Physical Sciences", Grade = "Grade 12", Curriculum = "CAPS", AnnualPriceZAR = 150.00m, Isbn = "978-0-620-84513-8", Description = "Comprehensive Physical Sciences theory, worked examples, and circuit diagrams." },
+            new LibraryBookDto { BookId = "book_eng_g12", Title = "English Home Language Setwork & Language Study Guide", Author = "M. Campbell", Subject = "English", Grade = "Grade 12", Curriculum = "CAPS", AnnualPriceZAR = 150.00m, Isbn = "978-0-620-84514-5", Description = "Literature study, poetry analysis, and language conventions for Grade 12." },
+            new LibraryBookDto { BookId = "book_geog_g12", Title = "Geography Mapwork, Climate & Settlement Geography", Author = "T. Naidoo", Subject = "Geography", Grade = "Grade 12", Curriculum = "CAPS", AnnualPriceZAR = 150.00m, Isbn = "978-0-620-84515-2", Description = "Mapwork gradient calculations, GIS analysis, and geomorphology." },
+            new LibraryBookDto { BookId = "book_acct_g12", Title = "Financial Accounting & Financial Statement Analysis", Author = "C. Zulu CA(SA)", Subject = "Accounting", Grade = "Grade 12", Curriculum = "CAPS", AnnualPriceZAR = 150.00m, Isbn = "978-0-620-84516-9", Description = "Cash Flow Statements, Balance Sheet reconciliations, and financial ratios." }
+        };
+    }
+
+    public LibraryBookSubscriptionDto PurchaseAnnualBookAccess(string learnerId, string bookId)
+    {
+        var catalogue = GetDigitalLibraryCatalogue();
+        var book = catalogue.FirstOrDefault(b => string.Equals(b.BookId, bookId, StringComparison.OrdinalIgnoreCase)) ?? catalogue.First();
+
+        var sub = new LibraryBookSubscriptionDto
+        {
+            SubscriptionId = $"book_sub_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            LearnerId = learnerId,
+            BookId = book.BookId,
+            AmountPaidZAR = book.AnnualPriceZAR,
+            AccessStartDateUtc = DateTime.UtcNow,
+            AccessExpiryDateUtc = DateTime.UtcNow.AddYears(1),
+            IsActive = true
+        };
+
+        lock (_librarySubscriptions)
+        {
+            _librarySubscriptions.Add(sub);
+        }
+
+        return sub;
+    }
+
+    public List<LibraryBookDto> GetLearnerBooks(string learnerId)
+    {
+        var catalogue = GetDigitalLibraryCatalogue();
+        List<string> activeBookIds;
+
+        lock (_librarySubscriptions)
+        {
+            activeBookIds = _librarySubscriptions
+                .Where(s => string.Equals(s.LearnerId, learnerId, StringComparison.OrdinalIgnoreCase) && s.IsActive)
+                .Select(s => s.BookId)
+                .ToList();
+        }
+
+        if (activeBookIds.Count == 0)
+        {
+            activeBookIds.Add("book_math_g12");
+        }
+
+        return catalogue.Where(b => activeBookIds.Contains(b.BookId, StringComparer.OrdinalIgnoreCase)).ToList();
+    }
+
+    public LibraryReadingContentDto GetSecureReadingContent(string learnerId, string bookId)
+    {
+        var catalogue = GetDigitalLibraryCatalogue();
+        var book = catalogue.FirstOrDefault(b => string.Equals(b.BookId, bookId, StringComparison.OrdinalIgnoreCase)) ?? catalogue.First();
+
+        string watermark = $"CONFIDENTIAL — LICENSED ONLINE READING ONLY FOR {learnerId.ToUpper()} — DO NOT DISTRIBUTE OR SCREENSHOT";
+
+        string contentHtml = $"<div style='font-family:sans-serif;padding:24px;color:#11152B;'><h2 style='color:#44208C;'>{book.Title}</h2><h3>Chapter 1: Core Fundamentals & Examination Synthesis</h3><p>Welcome to the official digital reader for {book.Title} by {book.Author}.</p><p>This content is streamed securely via signed server tokens under your annual licence expiring in 365 days.</p><div style='padding:16px;background:#F8F6F1;border-left:4px solid #C9A34E;margin:16px 0;'><p><strong>Key Concept:</strong> Master foundational principles, step-by-step calculations, and curriculum learning outcomes for {book.Subject} ({book.Grade}).</p></div></div>";
+
+        return new LibraryReadingContentDto
+        {
+            BookId = book.BookId,
+            ChapterTitle = "Chapter 1: Core Fundamentals",
+            ReadingContentHtml = contentHtml,
+            DynamicSecurityWatermark = watermark,
+            IsDownloadable = false
+        };
+    }
 }

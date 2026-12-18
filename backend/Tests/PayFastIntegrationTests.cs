@@ -432,6 +432,21 @@ public class PayFastIntegrationTests
                             zip35.FileCount == 2;
         Assert("Test 35", test35Passed, "Dual PDF ZIP Package Export (Download Both ZIP) verified.");
 
+        // Test 36: Digital Library Annual Access Purchase (R150.00 ZAR) & Entitlement Lifecycle
+        var purchase36 = academicService19.PurchaseAnnualBookAccess("learner_lib_001", "book_math_g12");
+        var learnerBooks36 = academicService19.GetLearnerBooks("learner_lib_001");
+        bool test36Passed = purchase36.AmountPaidZAR == 150.00m &&
+                            purchase36.IsActive &&
+                            learnerBooks36.Any(b => b.BookId == "book_math_g12");
+        Assert("Test 36", test36Passed, "Digital Library Annual Access Purchase (R150.00 ZAR) & Entitlement Lifecycle verified.");
+
+        // Test 37: Secure Online Reader Content Endpoint & Dynamic Security Watermark Verification
+        var reader37 = academicService19.GetSecureReadingContent("learner_lib_001", "book_math_g12");
+        bool test37Passed = !reader37.IsDownloadable &&
+                            reader37.DynamicSecurityWatermark.Contains("LEARNER_LIB_001") &&
+                            reader37.ReadingContentHtml.Contains("Chapter 1");
+        Assert("Test 37", test37Passed, "Secure Online Reader Content Endpoint & Dynamic Security Watermark Verification verified (Direct PDF file downloads strictly blocked).");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");

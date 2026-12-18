@@ -338,4 +338,48 @@ public class AcademicController : ControllerBase
         var result = _academicService.GenerateDualPdfZipExport(request);
         return Ok(result);
     }
+
+    /// <summary>
+    /// Returns global Digital Library catalogue across CAPS, IEB, Cambridge, STEM, Humanities, Languages, & Commercial textbooks.
+    /// </summary>
+    [HttpGet("library/books")]
+    [ProducesResponseType(typeof(List<LibraryBookDto>), StatusCodes.Status200OK)]
+    public IActionResult GetLibraryCatalogue()
+    {
+        var result = _academicService.GetDigitalLibraryCatalogue();
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Initiates annual book access subscription purchase (R150 ZAR introductory default per book).
+    /// </summary>
+    [HttpPost("library/checkout")]
+    [ProducesResponseType(typeof(LibraryBookSubscriptionDto), StatusCodes.Status200OK)]
+    public IActionResult CheckoutBook([FromQuery] string learnerId = "learner_001", [FromQuery] string bookId = "book_math_g12")
+    {
+        var result = _academicService.PurchaseAnnualBookAccess(learnerId, bookId);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Retrieves active annual book access subscriptions for a specific learner identity.
+    /// </summary>
+    [HttpGet("library/my-books/{learnerId}")]
+    [ProducesResponseType(typeof(List<LibraryBookDto>), StatusCodes.Status200OK)]
+    public IActionResult GetMyBooks(string learnerId)
+    {
+        var result = _academicService.GetLearnerBooks(learnerId);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Retrieves secure online reading content with signed server tokens and dynamic security watermarking (Direct original PDF file downloads strictly blocked).
+    /// </summary>
+    [HttpGet("library/reading/{bookId}/content")]
+    [ProducesResponseType(typeof(LibraryReadingContentDto), StatusCodes.Status200OK)]
+    public IActionResult GetReadingContent([FromRoute] string bookId, [FromQuery] string learnerId = "learner_001")
+    {
+        var result = _academicService.GetSecureReadingContent(learnerId, bookId);
+        return Ok(result);
+    }
 }

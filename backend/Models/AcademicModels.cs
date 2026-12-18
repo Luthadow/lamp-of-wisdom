@@ -324,6 +324,52 @@ public class DualPdfZipExportResponseDto
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
+public class LibraryBookDto
+{
+    public string BookId { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Author { get; set; } = string.Empty;
+    public string Publisher { get; set; } = "Lamp of Wisdom Publishing";
+    public string Isbn { get; set; } = string.Empty;
+    public string Subject { get; set; } = "Mathematics";
+    public string Grade { get; set; } = "Grade 12";
+    public string Curriculum { get; set; } = "CAPS";
+    public decimal AnnualPriceZAR { get; set; } = 150.00m;
+    public string CoverImageUrl { get; set; } = "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=300";
+    public string Description { get; set; } = string.Empty;
+    public int PageCount { get; set; } = 280;
+    public bool IsDownloadablePdf { get; set; } = false;
+}
+
+public class LibraryBookSubscriptionDto
+{
+    public string SubscriptionId { get; set; } = string.Empty;
+    public string LearnerId { get; set; } = string.Empty;
+    public string BookId { get; set; } = string.Empty;
+    public decimal AmountPaidZAR { get; set; } = 150.00m;
+    public DateTime AccessStartDateUtc { get; set; } = DateTime.UtcNow;
+    public DateTime AccessExpiryDateUtc { get; set; } = DateTime.UtcNow.AddYears(1);
+    public bool IsActive { get; set; } = true;
+}
+
+public class LibraryReadingContentDto
+{
+    public string BookId { get; set; } = string.Empty;
+    public string ChapterTitle { get; set; } = string.Empty;
+    public string ReadingContentHtml { get; set; } = string.Empty;
+    public string DynamicSecurityWatermark { get; set; } = string.Empty;
+    public bool IsDownloadable { get; set; } = false;
+}
+
+public class LibraryPublisherRoyaltyDto
+{
+    public string PublisherId { get; set; } = string.Empty;
+    public string PublisherName { get; set; } = string.Empty;
+    public int TotalSubscriptionsSold { get; set; }
+    public decimal TotalGrossRevenueZAR { get; set; }
+    public decimal AccruedRoyaltyZAR { get; set; }
+}
+
 public class LearnerAcademicBaselineDto
 {
     public string BaselineId { get; set; } = string.Empty;

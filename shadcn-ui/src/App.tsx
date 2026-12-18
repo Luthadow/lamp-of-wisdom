@@ -12,6 +12,7 @@ import Dashboard from '@/pages/Dashboard';
 import StudyRoom from '@/pages/StudyRoom';
 import VoiceChat from '@/pages/VoiceChat';
 import ContentManager from '@/pages/ContentManager';
+import DigitalLibrary from '@/pages/DigitalLibrary';
 import NotFound from '@/pages/NotFound';
 
 // Features
@@ -152,6 +153,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
   const navigation = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Academic Intelligence', href: '/academic-intelligence', icon: Sparkles },
+    { name: 'Digital Library', href: '/library', icon: BookOpen },
     { name: 'Study Room', href: '/study-room', icon: BookOpen },
     { name: 'Voice Chat', href: '/voice-chat', icon: Mic },
     { name: 'Content Manager', href: '/content-manager', icon: Upload },
@@ -300,6 +302,7 @@ export default function App() {
             {/* Protected Routes */}
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="/academic-intelligence" element={<ProtectedRoute><AcademicIntelligenceCenter /></ProtectedRoute>} />
+            <Route path="/library" element={<ProtectedRoute><DigitalLibrary /></ProtectedRoute>} />
             <Route path="/study-room" element={<ProtectedRoute><StudyRoom /></ProtectedRoute>} />
             <Route path="/voice-chat" element={<ProtectedRoute><VoiceChat /></ProtectedRoute>} />
             <Route path="/content-manager" element={<ProtectedRoute><ContentManager /></ProtectedRoute>} />

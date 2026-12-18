@@ -33,4 +33,8 @@ public interface IAcademicIntelligenceService
     OwnerFinancialIntelligenceDto GetOwnerFinancialIntelligence();
     PdfDocumentExportResponseDto GenerateBrandedPdfExport(PdfDocumentExportRequestDto request);
     DualPdfZipExportResponseDto GenerateDualPdfZipExport(PdfDocumentExportRequestDto request);
+    List<LibraryBookDto> GetDigitalLibraryCatalogue();
+    LibraryBookSubscriptionDto PurchaseAnnualBookAccess(string learnerId, string bookId);
+    List<LibraryBookDto> GetLearnerBooks(string learnerId);
+    LibraryReadingContentDto GetSecureReadingContent(string learnerId, string bookId);
 }
