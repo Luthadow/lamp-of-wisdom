@@ -318,6 +318,21 @@ export default function Register() {
                 </div>
               )}
 
+              {selectedRole === 'tutor' && (
+                <div className="space-y-3 p-4 bg-amber-50/70 border border-amber-300 rounded-lg text-xs text-[#11152B]">
+                  <div className="flex items-center gap-2 font-bold text-amber-900 border-b border-amber-200 pb-2">
+                    <ShieldCheck className="h-4 w-4 text-amber-700" />
+                    Nkanyezi Tech Solutions — Tutor Tax Responsibility & Statutory Compliance Disclosure
+                  </div>
+                  <p className="text-slate-700 leading-relaxed text-[11px]">
+                    <strong>Independent Tax Obligations:</strong> Each tutor is independently responsible for their own tax affairs and statutory compliance (Income Tax, VAT, Provisional Tax) arising from income earned through Lamp of Wisdom™, a product of Nkanyezi Tech Solutions.
+                  </p>
+                  <p className="text-slate-700 leading-relaxed text-[11px]">
+                    Nkanyezi Tech Solutions does not manage, administer, or pay tutors' personal or business taxes on their behalf unless required by applicable law.
+                  </p>
+                </div>
+              )}
+
               {selectedRole === 'parent' && (
                 <div className="space-y-3 p-4 bg-amber-50/50 border border-amber-200 rounded-lg">
                   <h4 className="font-bold text-xs text-amber-900 uppercase tracking-wider">Parent / Guardian Learner Linking</h4>
