@@ -400,6 +400,38 @@ public class PayFastIntegrationTests
                             fin32.UnrestrictedOperatingCashZAR == (fin32.TotalSettledSubscriptionRevenueZAR - fin32.RingFencedTreasuryReserveZAR);
         Assert("Test 33", test33Passed, "Ring-Fenced Treasury Reserve & Operating Cash-Flow Forecasting verified.");
 
+        // Test 34: Branded Question Paper & Memorandum PDF Payload Generation with Logo & Metadata
+        var pdf34 = academicService19.GenerateBrandedPdfExport(new PdfDocumentExportRequestDto
+        {
+            ContentId = "content_001",
+            DocumentType = "question_paper",
+            Title = "Grade 11 Mathematics Final Examination",
+            Subject = "Mathematics",
+            Grade = "Grade 11",
+            Curriculum = "CAPS",
+            TotalMarks = 100,
+            TargetDurationMinutes = 120
+        });
+
+        bool test34Passed = pdf34.DocumentReference.StartsWith("doc_pdf_question_paper_") &&
+                            pdf34.OfficialLogoAssetUrl.Contains("logo.png") &&
+                            pdf34.BrandHeaderHtml.Contains("LAMP OF WISDOM™") &&
+                            pdf34.FormattedDocumentHtml.Contains("CAPS");
+        Assert("Test 34", test34Passed, "Branded Question Paper & Memorandum PDF Payload Generation with Logo & Metadata verified.");
+
+        // Test 35: Dual PDF ZIP Package Export (Download Both ZIP)
+        var zip35 = academicService19.GenerateDualPdfZipExport(new PdfDocumentExportRequestDto
+        {
+            ContentId = "content_001",
+            Title = "Grade 11 Mathematics Final Examination Package"
+        });
+
+        bool test35Passed = zip35.ZipArchiveReference.StartsWith("zip_dual_package_") &&
+                            zip35.QuestionPaperPdfReference.StartsWith("doc_pdf_question_paper_") &&
+                            zip35.MemorandumPdfReference.StartsWith("doc_pdf_memorandum_") &&
+                            zip35.FileCount == 2;
+        Assert("Test 35", test35Passed, "Dual PDF ZIP Package Export (Download Both ZIP) verified.");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");

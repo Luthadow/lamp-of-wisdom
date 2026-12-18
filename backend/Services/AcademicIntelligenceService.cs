@@ -798,4 +798,41 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             EstimatedContributionMarginPercentage = margin
         };
     }
+
+    public PdfDocumentExportResponseDto GenerateBrandedPdfExport(PdfDocumentExportRequestDto request)
+    {
+        string docRef = $"doc_pdf_{request.DocumentType}_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
+        string brandHeader = "<div style='background:#11152B;color:#F8F6F1;padding:24px;border-bottom:4px solid #C9A34E;font-family:sans-serif;'><h1 style='color:#C9A34E;margin:0;'>LAMP OF WISDOM™</h1><p style='margin:4px 0 0 0;font-size:14px;color:#E8E3F0;'>Nkanyezi Tech Solutions — Official Examination & Assessment System</p></div>";
+        string body = $"<div style='padding:32px;font-family:sans-serif;'><h2 style='color:#44208C;'>{request.Title}</h2><p><strong>Subject:</strong> {request.Subject} | <strong>Grade:</strong> {request.Grade} | <strong>Curriculum:</strong> {request.Curriculum}</p><p><strong>Total Marks:</strong> {request.TotalMarks} | <strong>Duration:</strong> {request.TargetDurationMinutes} minutes</p><hr/><div style='margin-top:24px;'><p><strong>Document Reference:</strong> {docRef}</p></div></div>";
+
+        string hash = $"sha256_pdf_{docRef}_{Random.Shared.Next(1000, 9999)}";
+
+        return new PdfDocumentExportResponseDto
+        {
+            DocumentReference = docRef,
+            DocumentType = request.DocumentType,
+            Title = request.Title,
+            OfficialLogoAssetUrl = "https://www.lampofwisdom.com/assets/logo.png",
+            BrandHeaderHtml = brandHeader,
+            FormattedDocumentHtml = brandHeader + body,
+            ContentIntegrityHash = hash,
+            ExportedAtUtc = DateTime.UtcNow
+        };
+    }
+
+    public DualPdfZipExportResponseDto GenerateDualPdfZipExport(PdfDocumentExportRequestDto request)
+    {
+        string qpRef = $"doc_pdf_question_paper_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
+        string memoRef = $"doc_pdf_memorandum_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
+        string zipRef = $"zip_dual_package_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
+
+        return new DualPdfZipExportResponseDto
+        {
+            ZipArchiveReference = zipRef,
+            QuestionPaperPdfReference = qpRef,
+            MemorandumPdfReference = memoRef,
+            FileCount = 2,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+    }
 }

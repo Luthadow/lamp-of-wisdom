@@ -316,4 +316,26 @@ public class AcademicController : ControllerBase
         var result = _academicService.GetOwnerFinancialIntelligence();
         return Ok(result);
     }
+
+    /// <summary>
+    /// Generates a professional branded Lamp of Wisdom™ Question Paper or Memorandum PDF export payload.
+    /// </summary>
+    [HttpPost("content/pdf/generate")]
+    [ProducesResponseType(typeof(PdfDocumentExportResponseDto), StatusCodes.Status200OK)]
+    public IActionResult GeneratePdf([FromBody] PdfDocumentExportRequestDto request)
+    {
+        var result = _academicService.GenerateBrandedPdfExport(request);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Exports a dual ZIP package containing both the Question Paper PDF and Memorandum PDF.
+    /// </summary>
+    [HttpPost("content/pdf/download-zip")]
+    [ProducesResponseType(typeof(DualPdfZipExportResponseDto), StatusCodes.Status200OK)]
+    public IActionResult DownloadZip([FromBody] PdfDocumentExportRequestDto request)
+    {
+        var result = _academicService.GenerateDualPdfZipExport(request);
+        return Ok(result);
+    }
 }

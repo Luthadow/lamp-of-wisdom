@@ -291,6 +291,39 @@ public class OwnerFinancialIntelligenceDto
     public decimal EstimatedContributionMarginPercentage { get; set; } = 73.88m;
 }
 
+public class PdfDocumentExportRequestDto
+{
+    public string ContentId { get; set; } = string.Empty;
+    public string DocumentType { get; set; } = "question_paper";
+    public string Title { get; set; } = "Grade 11 Mathematics Final Examination";
+    public string Subject { get; set; } = "Mathematics";
+    public string Grade { get; set; } = "Grade 11";
+    public string Curriculum { get; set; } = "CAPS";
+    public int TotalMarks { get; set; } = 100;
+    public int TargetDurationMinutes { get; set; } = 120;
+}
+
+public class PdfDocumentExportResponseDto
+{
+    public string DocumentReference { get; set; } = string.Empty;
+    public string DocumentType { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string OfficialLogoAssetUrl { get; set; } = "https://www.lampofwisdom.com/assets/logo.png";
+    public string BrandHeaderHtml { get; set; } = string.Empty;
+    public string FormattedDocumentHtml { get; set; } = string.Empty;
+    public string ContentIntegrityHash { get; set; } = string.Empty;
+    public DateTime ExportedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class DualPdfZipExportResponseDto
+{
+    public string ZipArchiveReference { get; set; } = string.Empty;
+    public string QuestionPaperPdfReference { get; set; } = string.Empty;
+    public string MemorandumPdfReference { get; set; } = string.Empty;
+    public int FileCount { get; set; } = 2;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
 public class LearnerAcademicBaselineDto
 {
     public string BaselineId { get; set; } = string.Empty;

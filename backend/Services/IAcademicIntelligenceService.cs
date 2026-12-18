@@ -31,4 +31,6 @@ public interface IAcademicIntelligenceService
     TutorWithdrawalRequestDto RequestTutorWithdrawal(string tutorId, decimal amountZAR);
     TutorPayoutBatchDto GenerateWednesdayPayoutBatch();
     OwnerFinancialIntelligenceDto GetOwnerFinancialIntelligence();
+    PdfDocumentExportResponseDto GenerateBrandedPdfExport(PdfDocumentExportRequestDto request);
+    DualPdfZipExportResponseDto GenerateDualPdfZipExport(PdfDocumentExportRequestDto request);
 }
