@@ -395,6 +395,17 @@ public class AcademicController : ControllerBase
     }
 
     /// <summary>
+    /// Returns consolidated Learner Dashboard Command Centre overview DTO.
+    /// </summary>
+    [HttpGet("dashboard/overview")]
+    [ProducesResponseType(typeof(LearnerDashboardOverviewDto), StatusCodes.Status200OK)]
+    public IActionResult GetDashboardOverview([FromQuery] string learnerId = "learner_001")
+    {
+        var result = _academicService.GetLearnerDashboardOverview(learnerId);
+        return Ok(result);
+    }
+
+    /// <summary>
     /// Saves authoritative learner academic profile (Country, Curriculum, Grade, Subjects, Languages).
     /// </summary>
     [HttpPost("learner/profile/save")]

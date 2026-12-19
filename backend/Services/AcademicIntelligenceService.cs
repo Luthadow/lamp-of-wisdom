@@ -1054,4 +1054,29 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             PublishedAtUtc = DateTime.UtcNow
         };
     }
+
+    public LearnerDashboardOverviewDto GetLearnerDashboardOverview(string learnerId)
+    {
+        var profile = GetLearnerAcademicProfile(learnerId);
+
+        return new LearnerDashboardOverviewDto
+        {
+            LearnerId = learnerId,
+            LearnerName = "Demo Student",
+            AcademicLevel = $"{profile.Grade} ({profile.Curriculum})",
+            ApsScore = 34,
+            AcademicAveragePercentage = 70.00m,
+            StudyHours = 1.3m,
+            CompletedTopics = 1,
+            StudyStreakDays = 4,
+            AvgSessionMinutes = 38,
+            ArenaLevel = 12,
+            TotalXp = 3850,
+            MatchPoints = 2450,
+            WinStreak = 8,
+            ActiveGroupsCount = 2,
+            RecommendedCareer = "Global Financial Engineering & Actuarial Analysis",
+            SummaryGeneratedAtUtc = DateTime.UtcNow
+        };
+    }
 }

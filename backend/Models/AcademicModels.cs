@@ -441,6 +441,26 @@ public class GroupStudyQuizDto
     public DateTime PublishedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
+public class LearnerDashboardOverviewDto
+{
+    public string LearnerId { get; set; } = "learner_001";
+    public string LearnerName { get; set; } = "Demo Student";
+    public string AcademicLevel { get; set; } = "Grade 12 (CAPS)";
+    public int ApsScore { get; set; } = 34;
+    public decimal AcademicAveragePercentage { get; set; } = 70.00m;
+    public decimal StudyHours { get; set; } = 1.3m;
+    public int CompletedTopics { get; set; } = 1;
+    public int StudyStreakDays { get; set; } = 4;
+    public int AvgSessionMinutes { get; set; } = 38;
+    public int ArenaLevel { get; set; } = 12;
+    public int TotalXp { get; set; } = 3850;
+    public int MatchPoints { get; set; } = 2450;
+    public int WinStreak { get; set; } = 8;
+    public int ActiveGroupsCount { get; set; } = 2;
+    public string RecommendedCareer { get; set; } = "Global Financial Engineering & Actuarial Analysis";
+    public DateTime SummaryGeneratedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
 public class LearnerAcademicBaselineDto
 {
     public string BaselineId { get; set; } = string.Empty;

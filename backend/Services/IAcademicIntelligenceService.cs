@@ -45,4 +45,5 @@ public interface IAcademicIntelligenceService
     GroupStudyMembershipDto JoinGroupStudyGroup(string learnerId, string groupCode);
     GroupStudyMessageDto SendGroupMessage(string groupId, string senderUserId, string content);
     GroupStudyQuizDto GenerateGroupQuiz(string groupId, string topic, int totalMarks);
+    LearnerDashboardOverviewDto GetLearnerDashboardOverview(string learnerId);
 }

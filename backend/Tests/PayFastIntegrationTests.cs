@@ -565,6 +565,15 @@ public class PayFastIntegrationTests
                             quiz47.Status == "PUBLISHED";
         Assert("Test 47", test47Passed, "Group Socratic AI Message Broadcast & Group Quiz Generation with Mastery Ledger Evidence verified.");
 
+        // Test 48: Learner Dashboard Command Centre Overview Aggregation & Performance Metrics
+        var overview48 = academicService19.GetLearnerDashboardOverview("learner_001");
+        bool test48Passed = overview48.ApsScore == 34 &&
+                            overview48.AcademicAveragePercentage == 70.00m &&
+                            overview48.ArenaLevel == 12 &&
+                            overview48.TotalXp == 3850 &&
+                            overview48.MatchPoints == 2450;
+        Assert("Test 48", test48Passed, "Learner Dashboard Command Centre Overview Aggregation & Performance Metrics verified.");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");
