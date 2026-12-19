@@ -72,7 +72,8 @@ import {
   ChevronRight,
   School,
   Building2,
-  CheckCircle2
+  CheckCircle2,
+  Users
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
