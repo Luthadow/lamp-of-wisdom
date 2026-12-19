@@ -9,7 +9,7 @@ RUN pnpm build
 # Serve stage with nginx using official envsubst template filter for PORT only
 FROM nginx:alpine AS final
 ENV PORT=80
-ENV NGINX_ENVSUBST_FILTER='$PORT'
+ENV NGINX_ENVSUBST_FILTER='$PORT ${PORT}'
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 EXPOSE 80
