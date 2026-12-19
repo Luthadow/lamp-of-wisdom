@@ -40,4 +40,9 @@ public interface IAcademicIntelligenceService
     List<GlobalCurriculumFrameworkDto> GetGlobalCurriculaFrameworks();
     LearnerAcademicProfileDto SaveLearnerAcademicProfile(LearnerAcademicProfileDto profile);
     LearnerAcademicProfileDto GetLearnerAcademicProfile(string learnerId);
+    List<GroupStudyGroupDto> GetLearnerStudyGroups(string learnerId);
+    GroupStudyGroupDto CreateGroupStudyGroup(GroupStudyGroupDto request);
+    GroupStudyMembershipDto JoinGroupStudyGroup(string learnerId, string groupCode);
+    GroupStudyMessageDto SendGroupMessage(string groupId, string senderUserId, string content);
+    GroupStudyQuizDto GenerateGroupQuiz(string groupId, string topic, int totalMarks);
 }

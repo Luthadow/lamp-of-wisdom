@@ -394,6 +394,53 @@ public class GlobalCurriculumFrameworkDto
     public List<string> SupportedLanguages { get; set; } = new();
 }
 
+public class GroupStudyGroupDto
+{
+    public string GroupId { get; set; } = string.Empty;
+    public string GroupCode { get; set; } = "MATH2024";
+    public string Name { get; set; } = "Mathematics Study Group";
+    public string Description { get; set; } = "Calculus & Derivatives Collaborative Study Group";
+    public string Subject { get; set; } = "Mathematics";
+    public string Grade { get; set; } = "Grade 12";
+    public string Curriculum { get; set; } = "CAPS";
+    public string Topic { get; set; } = "Calculus - Derivatives";
+    public string OwnerUserId { get; set; } = "learner_001";
+    public int MemberCount { get; set; } = 3;
+    public int MaxCapacity { get; set; } = 20;
+    public string Status { get; set; } = "ACTIVE";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class GroupStudyMembershipDto
+{
+    public string MembershipId { get; set; } = string.Empty;
+    public string GroupId { get; set; } = string.Empty;
+    public string UserId { get; set; } = string.Empty;
+    public string Role { get; set; } = "MEMBER";
+    public DateTime JoinedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class GroupStudyMessageDto
+{
+    public string MessageId { get; set; } = string.Empty;
+    public string GroupId { get; set; } = string.Empty;
+    public string SenderUserId { get; set; } = string.Empty;
+    public string SenderName { get; set; } = string.Empty;
+    public string MessageContent { get; set; } = string.Empty;
+    public DateTime SentAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class GroupStudyQuizDto
+{
+    public string QuizId { get; set; } = string.Empty;
+    public string GroupId { get; set; } = string.Empty;
+    public string Title { get; set; } = "Group Calculus Practice Quiz";
+    public int TotalMarks { get; set; } = 30;
+    public int TimeLimitSeconds { get; set; } = 900;
+    public string Status { get; set; } = "PUBLISHED";
+    public DateTime PublishedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
 public class LearnerAcademicBaselineDto
 {
     public string BaselineId { get; set; } = string.Empty;

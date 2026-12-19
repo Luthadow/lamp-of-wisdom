@@ -968,4 +968,90 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             UpdatedAtUtc = DateTime.UtcNow
         };
     }
+
+    private static readonly List<GroupStudyGroupDto> _groupStudyGroups = new()
+    {
+        new GroupStudyGroupDto { GroupId = "grp_math_001", GroupCode = "MATH2024", Name = "Grade 12 Calculus Mastery Group", Subject = "Mathematics", Topic = "Calculus - Derivatives", Grade = "Grade 12", Curriculum = "CAPS", OwnerUserId = "learner_001", MemberCount = 4 },
+        new GroupStudyGroupDto { GroupId = "grp_phys_001", GroupCode = "PHYS2024", Name = "Physical Sciences Circuit Study Group", Subject = "Physical Sciences", Topic = "Electric Circuits & Ohm's Law", Grade = "Grade 12", Curriculum = "CAPS", OwnerUserId = "learner_002", MemberCount = 3 }
+    };
+
+    public List<GroupStudyGroupDto> GetLearnerStudyGroups(string learnerId)
+    {
+        lock (_groupStudyGroups)
+        {
+            return _groupStudyGroups.ToList();
+        }
+    }
+
+    public GroupStudyGroupDto CreateGroupStudyGroup(GroupStudyGroupDto request)
+    {
+        string grpId = $"grp_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
+        string code = $"GRP{Random.Shared.Next(1000, 9999)}";
+
+        var newGroup = new GroupStudyGroupDto
+        {
+            GroupId = grpId,
+            GroupCode = code,
+            Name = request.Name,
+            Description = request.Description,
+            Subject = request.Subject,
+            Grade = request.Grade,
+            Curriculum = request.Curriculum,
+            Topic = request.Topic,
+            OwnerUserId = string.IsNullOrWhiteSpace(request.OwnerUserId) ? "learner_001" : request.OwnerUserId,
+            MemberCount = 1,
+            MaxCapacity = request.MaxCapacity > 0 ? request.MaxCapacity : 20,
+            Status = "ACTIVE",
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        lock (_groupStudyGroups)
+        {
+            _groupStudyGroups.Add(newGroup);
+        }
+
+        return newGroup;
+    }
+
+    public GroupStudyMembershipDto JoinGroupStudyGroup(string learnerId, string groupCode)
+    {
+        var grp = _groupStudyGroups.FirstOrDefault(g => string.Equals(g.GroupCode, groupCode, StringComparison.OrdinalIgnoreCase)) ?? _groupStudyGroups.First();
+        grp.MemberCount++;
+
+        return new GroupStudyMembershipDto
+        {
+            MembershipId = $"mem_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            GroupId = grp.GroupId,
+            UserId = learnerId,
+            Role = "MEMBER",
+            JoinedAtUtc = DateTime.UtcNow
+        };
+    }
+
+    public GroupStudyMessageDto SendGroupMessage(string groupId, string senderUserId, string content)
+    {
+        return new GroupStudyMessageDto
+        {
+            MessageId = $"msg_grp_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            GroupId = groupId,
+            SenderUserId = senderUserId,
+            SenderName = "Learner Peer",
+            MessageContent = content,
+            SentAtUtc = DateTime.UtcNow
+        };
+    }
+
+    public GroupStudyQuizDto GenerateGroupQuiz(string groupId, string topic, int totalMarks)
+    {
+        return new GroupStudyQuizDto
+        {
+            QuizId = $"quiz_grp_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            GroupId = groupId,
+            Title = $"Group Study Quiz — {topic}",
+            TotalMarks = totalMarks > 0 ? totalMarks : 30,
+            TimeLimitSeconds = 900,
+            Status = "PUBLISHED",
+            PublishedAtUtc = DateTime.UtcNow
+        };
+    }
 }

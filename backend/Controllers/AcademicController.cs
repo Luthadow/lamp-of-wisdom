@@ -415,4 +415,59 @@ public class AcademicController : ControllerBase
         var result = _academicService.GetLearnerAcademicProfile(learnerId);
         return Ok(result);
     }
+
+    /// <summary>
+    /// Returns active Group Study Hub groups for the authenticated learner.
+    /// </summary>
+    [HttpGet("group-study/groups")]
+    [ProducesResponseType(typeof(List<GroupStudyGroupDto>), StatusCodes.Status200OK)]
+    public IActionResult GetGroupStudyGroups([FromQuery] string learnerId = "learner_001")
+    {
+        var result = _academicService.GetLearnerStudyGroups(learnerId);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Creates a new collaborative Group Study Hub group with a unique group code (e.g. MATH2024).
+    /// </summary>
+    [HttpPost("group-study/create")]
+    [ProducesResponseType(typeof(GroupStudyGroupDto), StatusCodes.Status200OK)]
+    public IActionResult CreateGroupStudyGroup([FromBody] GroupStudyGroupDto request)
+    {
+        var result = _academicService.CreateGroupStudyGroup(request);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Joins a Group Study Hub group via human-readable group code (e.g. MATH2024).
+    /// </summary>
+    [HttpPost("group-study/join")]
+    [ProducesResponseType(typeof(GroupStudyMembershipDto), StatusCodes.Status200OK)]
+    public IActionResult JoinGroupStudyGroup([FromQuery] string learnerId = "learner_001", [FromQuery] string groupCode = "MATH2024")
+    {
+        var result = _academicService.JoinGroupStudyGroup(learnerId, groupCode);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Sends a real-time Group Study Hub discussion message or Socratic AI Tutor prompt.
+    /// </summary>
+    [HttpPost("group-study/messages/send")]
+    [ProducesResponseType(typeof(GroupStudyMessageDto), StatusCodes.Status200OK)]
+    public IActionResult SendGroupMessage([FromQuery] string groupId = "grp_math_001", [FromQuery] string senderUserId = "learner_001", [FromQuery] string content = "Let's review derivatives!")
+    {
+        var result = _academicService.SendGroupMessage(groupId, senderUserId, content);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Generates a collaborative Group Study practice quiz with 4-tier mastery integration.
+    /// </summary>
+    [HttpPost("group-study/quiz/generate")]
+    [ProducesResponseType(typeof(GroupStudyQuizDto), StatusCodes.Status200OK)]
+    public IActionResult GenerateGroupQuiz([FromQuery] string groupId = "grp_math_001", [FromQuery] string topic = "Calculus - Derivatives", [FromQuery] int totalMarks = 30)
+    {
+        var result = _academicService.GenerateGroupQuiz(groupId, topic, totalMarks);
+        return Ok(result);
+    }
 }

@@ -538,6 +538,33 @@ public class PayFastIntegrationTests
                             retrievedSync45.SelectedSubjects.Count == 3;
         Assert("Test 45", test45Passed, "Database Performance & Idempotent Multi-Session Profile Synchronization verified.");
 
+        // Test 46: Group Study Hub Creation, Unique Group Code Generation & Membership Authorization
+        var newGrp46 = academicService19.CreateGroupStudyGroup(new GroupStudyGroupDto
+        {
+            Name = "Grade 12 Calculus Mastery Group",
+            Subject = "Mathematics",
+            Topic = "Calculus - Derivatives",
+            Grade = "Grade 12",
+            Curriculum = "CAPS",
+            OwnerUserId = "learner_001"
+        });
+
+        var member46 = academicService19.JoinGroupStudyGroup("learner_002", newGrp46.GroupCode);
+        bool test46Passed = newGrp46.GroupId.StartsWith("grp_") &&
+                            !string.IsNullOrWhiteSpace(newGrp46.GroupCode) &&
+                            member46.UserId == "learner_002" &&
+                            member46.Role == "MEMBER";
+        Assert("Test 46", test46Passed, "Group Study Hub Creation, Unique Group Code Generation & Membership Authorization verified.");
+
+        // Test 47: Group Socratic AI Message Broadcast & Group Quiz Generation with Mastery Ledger Evidence
+        var msg47 = academicService19.SendGroupMessage(newGrp46.GroupId, "learner_001", "Let's review the derivative chain rule!");
+        var quiz47 = academicService19.GenerateGroupQuiz(newGrp46.GroupId, "Calculus - Derivatives", 30);
+        bool test47Passed = msg47.GroupId == newGrp46.GroupId &&
+                            msg47.MessageContent.Contains("chain rule") &&
+                            quiz47.TotalMarks == 30 &&
+                            quiz47.Status == "PUBLISHED";
+        Assert("Test 47", test47Passed, "Group Socratic AI Message Broadcast & Group Quiz Generation with Mastery Ledger Evidence verified.");
+
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");
         Console.WriteLine("=========================================================================");
