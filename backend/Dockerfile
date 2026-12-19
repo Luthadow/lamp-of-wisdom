@@ -1,8 +1,9 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
-COPY ["LampOfWisdom.Backend.csproj", "./"]
-RUN dotnet restore "LampOfWisdom.Backend.csproj"
-COPY . .
+COPY ["backend/LampOfWisdom.Backend.csproj", "backend/"]
+RUN dotnet restore "backend/LampOfWisdom.Backend.csproj"
+COPY backend/ backend/
+WORKDIR /src/backend
 RUN dotnet build "LampOfWisdom.Backend.csproj" -c Release -o /app/build
 
 FROM build AS publish
