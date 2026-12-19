@@ -285,16 +285,14 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
               const hasActiveChild = group.items.some(i => location.pathname === i.href);
 
               return (
-                <div key={group.group} className="space-y-1 rounded-lg border border-slate-100 overflow-hidden shadow-2xs bg-white">
+                <div key={group.group} className="space-y-1 rounded-lg border border-slate-100 overflow-hidden bg-white">
                   {/* Expandable Accordion Header */}
                   <button
                     type="button"
                     onClick={() => toggleGroup(group.group)}
                     className={cn(
-                      "w-full flex items-center justify-between px-3 py-2 text-xs font-bold transition-all duration-150 rounded-md select-none",
-                      hasActiveChild
-                        ? "bg-purple-50 text-[#44208C] border-l-4 border-[#44208C]"
-                        : "text-slate-800 hover:bg-slate-50"
+                      "w-full flex items-center justify-between px-3 py-2 text-xs font-bold transition-all duration-150 rounded-md select-none text-slate-800 hover:bg-slate-50",
+                      hasActiveChild && "text-[#44208C]"
                     )}
                   >
                     <div className="flex items-center gap-2">
