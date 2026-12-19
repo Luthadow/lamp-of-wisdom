@@ -12,6 +12,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
 WORKDIR /app
 EXPOSE 5000
 EXPOSE 5001
-ENV ASPNETCORE_URLS=http://+:${PORT:-5000}
+EXPOSE 8080
+ENV ASPNETCORE_URLS=http://+:8080;http://+:5000
 COPY --from=publish /app/publish .
 ENTRYPOINT ["dotnet", "LampOfWisdom.Backend.dll"]

@@ -45,6 +45,7 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(
             "https://www.lampofwisdom.com",
             "https://lampofwisdom.com",
+            "https://lamp-wisdom-frontend-staging.up.railway.app",
             "http://localhost:5173",
             "http://localhost:8080"
         )
@@ -91,14 +92,22 @@ using (var scope = app.Services.CreateScope())
     logger.LogInformation("===============================================================================");
 }
 
-if (app.Environment.IsDevelopment())
+app.UseSwagger();
+app.UseSwaggerUI(c =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "Lamp of Wisdom API v1");
+});
 
 app.UseCors("AllowStagingFrontend");
 app.UseAuthorization();
 app.MapControllers();
+
+app.MapGet("/", () => Results.Ok(new
+{
+    status = "online",
+    service = "Lamp of Wisdom™ ASP.NET Core 8 Backend API",
+    timestamp = DateTime.UtcNow,
+    swagger = "/swagger/index.html"
+}));
 
 app.Run();
