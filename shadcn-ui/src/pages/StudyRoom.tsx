@@ -175,7 +175,7 @@ Ready to master **${selectedSubject} (${selectedTopic})** today? I automatically
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F6F1] text-[#11152B] p-4 md:p-6 space-y-4 font-sans">
+    <div className="space-y-6 text-[#11152B] font-sans">
       {/* Top Bar */}
       <div className="bg-[#11152B] text-white p-4 rounded-xl border-b-4 border-[#C9A34E] shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">

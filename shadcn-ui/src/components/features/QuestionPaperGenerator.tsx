@@ -81,6 +81,31 @@ export default function QuestionPaperGenerator() {
     ]
   };
 
+  const PAPER_STORAGE_KEY = 'lampofwisdom_generated_paper';
+
+  React.useEffect(() => {
+    try {
+      const saved = localStorage.getItem(PAPER_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.paper) setGeneratedPaper(parsed.paper);
+        if (parsed.report) setValidationReport(parsed.report);
+      }
+    } catch {
+      // Ignore storage error
+    }
+  }, []);
+
+  const savePaperToStorage = (paper: QuestionPaper | null, report: ExaminationValidationReport | null) => {
+    try {
+      if (paper) {
+        localStorage.setItem(PAPER_STORAGE_KEY, JSON.stringify({ paper, report }));
+      }
+    } catch {
+      // Ignore storage error
+    }
+  };
+
   const handleGeneratePaper = async () => {
     if (!paperConfig.title || !paperConfig.subject || !paperConfig.grade) {
       toast.error('Please complete paper title, subject, and grade');
@@ -90,22 +115,99 @@ export default function QuestionPaperGenerator() {
     setIsGenerating(true);
 
     try {
-      const paper = await questionGenerator.generateQuestionPaper({
-        subject: paperConfig.subject,
-        grade: paperConfig.grade,
-        curriculum: paperConfig.curriculum,
-        topics: paperConfig.topics,
-        difficulty: paperConfig.difficulty,
-        examType: paperConfig.examType,
-        duration: paperConfig.duration,
-        totalMarks: paperConfig.totalMarks
-      });
+      let paper: QuestionPaper;
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/v1/academic/paper/generate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: paperConfig.title,
+            subject: paperConfig.subject,
+            grade: paperConfig.grade,
+            curriculum: paperConfig.curriculum,
+            duration: paperConfig.duration,
+            totalMarks: paperConfig.totalMarks,
+            topics: paperConfig.topics,
+            difficulty: paperConfig.difficulty,
+            examType: paperConfig.examType
+          })
+        });
 
-      paper.title = paperConfig.title;
+        if (res.ok) {
+          const apiPaper = await res.json();
+          paper = {
+            id: apiPaper.paperId || `qp_${Date.now()}`,
+            title: apiPaper.title || paperConfig.title,
+            subject: apiPaper.subject || paperConfig.subject,
+            grade: apiPaper.grade || paperConfig.grade,
+            curriculum: apiPaper.curriculum || paperConfig.curriculum,
+            duration: apiPaper.duration || paperConfig.duration,
+            totalMarks: apiPaper.totalMarks || paperConfig.totalMarks,
+            instructions: apiPaper.instructions || [],
+            sections: (apiPaper.sections || []).map((sec: any) => ({
+              id: sec.id || `sec_${Date.now()}`,
+              title: sec.title || 'Section',
+              instructions: sec.instructions || '',
+              totalMarks: sec.totalMarks || 0,
+              timeAllocation: sec.timeAllocation || 0,
+              questions: (sec.questions || []).map((q: any) => ({
+                id: q.id || `q_${Date.now()}`,
+                type: q.type || 'multiple_choice',
+                subject: paperConfig.subject,
+                topic: paperConfig.topics[0] || 'Core Concepts',
+                difficulty: paperConfig.difficulty === 'mixed' ? 'medium' : paperConfig.difficulty,
+                grade: paperConfig.grade,
+                curriculum: paperConfig.curriculum,
+                question: q.question || '',
+                options: q.options || [],
+                correctAnswer: q.correctAnswer || '',
+                explanation: q.explanation || '',
+                points: q.points || 2,
+                timeEstimate: q.timeEstimate || 2,
+                bloomsTaxonomy: q.bloomsTaxonomy || 'remember',
+                keywords: [paperConfig.subject.toLowerCase()],
+                visualSvg: q.visualSvg,
+                sympyValidated: q.sympyValidated ?? true
+              }))
+            })),
+            createdAt: apiPaper.createdAtUtc || new Date().toISOString(),
+            createdBy: apiPaper.createdBy || 'Lamp AI Question Generator',
+            difficulty: paperConfig.difficulty,
+            examType: paperConfig.examType,
+            status: apiPaper.status || 'DRAFT',
+            version: 1
+          };
+        } else {
+          paper = await questionGenerator.generateQuestionPaper({
+            subject: paperConfig.subject,
+            grade: paperConfig.grade,
+            curriculum: paperConfig.curriculum,
+            topics: paperConfig.topics,
+            difficulty: paperConfig.difficulty,
+            examType: paperConfig.examType,
+            duration: paperConfig.duration,
+            totalMarks: paperConfig.totalMarks
+          });
+          paper.title = paperConfig.title;
+        }
+      } catch {
+        paper = await questionGenerator.generateQuestionPaper({
+          subject: paperConfig.subject,
+          grade: paperConfig.grade,
+          curriculum: paperConfig.curriculum,
+          topics: paperConfig.topics,
+          difficulty: paperConfig.difficulty,
+          examType: paperConfig.examType,
+          duration: paperConfig.duration,
+          totalMarks: paperConfig.totalMarks
+        });
+        paper.title = paperConfig.title;
+      }
 
       const report = examinationIntelligence.validateExamination(paper);
       setGeneratedPaper(paper);
       setValidationReport(report);
+      savePaperToStorage(paper, report);
       toast.success(`Question paper generated (${paper.totalMarks} Marks) & validated successfully!`);
 
     } catch (error: any) {
@@ -124,25 +226,66 @@ export default function QuestionPaperGenerator() {
     }));
   };
 
-  const handleApprove = () => {
+  const handleApprove = async () => {
     if (!generatedPaper) return;
-    setGeneratedPaper(prev => prev ? { ...prev, status: 'APPROVED', moderatedBy: 'Teacher_Studio_Mod_01', moderatedAt: new Date().toISOString() } : null);
-    if (validationReport) {
-      setValidationReport(prev => prev ? { ...prev, status: 'APPROVED' } : null);
+
+    try {
+      await fetch(`${API_BASE_URL}/api/v1/academic/paper/approve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paperId: generatedPaper.id,
+          moderatorId: 'Teacher_Studio_Mod_01',
+          notes: 'Approved via Teacher Moderation Studio'
+        })
+      });
+    } catch {
+      // Backend sync fallback
     }
+
+    const updatedPaper: QuestionPaper = {
+      ...generatedPaper,
+      status: 'APPROVED',
+      moderatedBy: 'Teacher_Studio_Mod_01',
+      moderatedAt: new Date().toISOString()
+    };
+    const updatedReport = validationReport ? { ...validationReport, status: 'APPROVED' as const } : null;
+    setGeneratedPaper(updatedPaper);
+    setValidationReport(updatedReport);
+    savePaperToStorage(updatedPaper, updatedReport);
     toast.success('Assessment paper approved by teacher moderation');
   };
 
-  const handlePublish = () => {
+  const handlePublish = async () => {
     if (!generatedPaper) return;
     if (generatedPaper.status !== 'APPROVED') {
       toast.error('Teacher approval is required prior to learner publication');
       return;
     }
-    setGeneratedPaper(prev => prev ? { ...prev, status: 'PUBLISHED', publicationDate: new Date().toISOString() } : null);
-    if (validationReport) {
-      setValidationReport(prev => prev ? { ...prev, status: 'PUBLISHED' } : null);
+
+    try {
+      await fetch(`${API_BASE_URL}/api/v1/academic/paper/publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paperId: generatedPaper.id,
+          moderatorId: 'Teacher_Studio_Mod_01',
+          notes: 'Published for learner universe access'
+        })
+      });
+    } catch {
+      // Backend sync fallback
     }
+
+    const updatedPaper: QuestionPaper = {
+      ...generatedPaper,
+      status: 'PUBLISHED',
+      publicationDate: new Date().toISOString()
+    };
+    const updatedReport = validationReport ? { ...validationReport, status: 'PUBLISHED' as const } : null;
+    setGeneratedPaper(updatedPaper);
+    setValidationReport(updatedReport);
+    savePaperToStorage(updatedPaper, updatedReport);
     toast.success('Assessment paper officially published for learner universe access!');
   };
 
@@ -332,7 +475,7 @@ export default function QuestionPaperGenerator() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-[#11152B] font-sans">
       {/* Header */}
       <div className="text-center">
         <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-700 via-indigo-600 to-amber-600 bg-clip-text text-transparent">

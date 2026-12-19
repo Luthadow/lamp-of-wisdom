@@ -51,7 +51,7 @@ export default function CustomPremiumCart() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-6 space-y-6 bg-[#F8F6F1] rounded-xl text-[#11152B]">
+    <div className="space-y-6 text-[#11152B] font-sans">
       {/* Header */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b pb-4 border-slate-200">
         <div className="space-y-1">

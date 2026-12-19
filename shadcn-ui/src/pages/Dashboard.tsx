@@ -85,30 +85,63 @@ export default function Dashboard() {
     }
   ];
 
+  const mockAnalyticsData = {
+    totalHoursThisWeek: totalHours,
+    totalHoursAllTime: totalHours,
+    averageSessionLength: avgSession,
+    longestStreak: 7,
+    currentStreak: currentStreak,
+    topicsCompleted: completedTopics,
+    totalTopics: Math.max(10, completedTopics + 5),
+    strongTopics: progress.filter(p => p.progressPercentage >= 80).map(p => ({
+      topicId: p.topicId,
+      topicName: p.topicId,
+      subject: p.subjectId,
+      score: p.progressPercentage,
+      timeSpent: 120,
+      completionRate: p.progressPercentage / 100,
+      lastStudied: new Date().toISOString()
+    })),
+    weakTopics: progress.filter(p => p.progressPercentage < 80).map(p => ({
+      topicId: p.topicId,
+      topicName: p.topicId,
+      subject: p.subjectId,
+      score: p.progressPercentage,
+      timeSpent: 60,
+      completionRate: p.progressPercentage / 100,
+      lastStudied: new Date().toISOString()
+    })),
+    weeklyProgress: [
+      { week: '2026-02-01', hoursStudied: 4.5, topicsLearned: 3 },
+      { week: '2026-02-08', hoursStudied: 6.0, topicsLearned: 5 },
+      { week: '2026-02-15', hoursStudied: totalHours, topicsLearned: completedTopics }
+    ],
+    upcomingChallenges: [
+      { id: 'ch_1', title: 'Calculus Optimization Sprint', description: 'Solve 5 calculus optimization problems', subject: 'Mathematics', difficulty: 'hard' as const, dueDate: new Date(Date.now() + 86400000 * 2).toISOString(), reward: '100 XP + Calculus Badge', estimatedTime: 30 }
+    ]
+  };
+
   if (showAnalytics) {
     return (
-      <div className="min-h-screen bg-[#F8F6F1] p-6 text-[#11152B]">
-        <div className="max-w-7xl mx-auto space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-            <div className="flex items-center gap-3">
-              <LampOfWisdomLogo height={44} />
-              <h1 className="text-2xl font-bold text-[#44208C]">
-                Learning Analytics & Governance Intelligence
-              </h1>
-            </div>
-            <Button onClick={() => setShowAnalytics(false)} variant="outline">
-              Back to Dashboard
-            </Button>
+      <div className="space-y-6 text-[#11152B] font-sans">
+        <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+          <div className="flex items-center gap-3">
+            <LampOfWisdomLogo height={44} />
+            <h1 className="text-2xl font-bold text-[#44208C]">
+              Learning Analytics & Governance Intelligence
+            </h1>
           </div>
-          <AnalyticsDashboard />
+          <Button onClick={() => setShowAnalytics(false)} variant="outline">
+            Back to Dashboard
+          </Button>
         </div>
+        <AnalyticsDashboard analytics={mockAnalyticsData} userName={user?.name || 'Learner'} />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F6F1] p-6 text-[#11152B]">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="space-y-6 text-[#11152B] font-sans">
         {/* Official Brand Header */}
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between bg-white p-6 rounded-xl border border-slate-200 shadow-sm gap-4">
           <div className="space-y-1">
@@ -233,7 +266,11 @@ export default function Dashboard() {
               {todayReminders.length > 0 ? (
                 <div className="space-y-3">
                   {todayReminders.slice(0, 3).map((reminder) => (
-                    <div key={reminder.id} className="p-3 bg-purple-50 rounded-lg border-l-4 border-[#44208C]">
+                    <div
+                      key={reminder.id}
+                      onClick={() => navigate('/study-room')}
+                      className="p-3 bg-purple-50 hover:bg-purple-100 cursor-pointer transition-colors rounded-lg border-l-4 border-[#44208C]"
+                    >
                       <p className="font-semibold text-sm text-[#11152B]">{reminder.title}</p>
                       <p className="text-xs text-slate-600 mt-1">{reminder.message}</p>
                     </div>
@@ -341,7 +378,6 @@ export default function Dashboard() {
             </div>
           </CardContent>
         </Card>
-      </div>
     </div>
   );
 }

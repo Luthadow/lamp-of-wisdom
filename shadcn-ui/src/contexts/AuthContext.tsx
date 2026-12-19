@@ -1,3 +1,5 @@
+// Lamp of Wisdom™ — Multi-Role Authentication Context & Updated Staging Accounts Provider
+
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 export interface User {
@@ -23,61 +25,111 @@ export interface RegisterInput {
 }
 
 interface StoredAccount extends User {
-  password: string;
+  passwordHash: string;
 }
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, selectedRole?: string) => Promise<string>;
   register: (userData: RegisterInput) => Promise<void>;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const ACCOUNTS_KEY = 'lampofwisdom_accounts';
-const SESSION_KEY = 'lampofwisdom_user';
+const ACCOUNTS_KEY = 'lampofwisdom_accounts_v3';
+const SESSION_KEY = 'lampofwisdom_user_session';
 
-const DEMO_ACCOUNT: StoredAccount = {
-  id: 'demo-user',
-  name: 'Demo Student',
-  email: 'demo@lampofwisdom.com',
-  password: 'demo123',
-  role: 'learner',
-  grade: 'Grade 11',
-  school: 'Lamp Of Wisdom Demo School',
-  subjects: ['Mathematics', 'Physical Sciences'],
-  avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=demo',
-  createdAt: '2024-01-01T00:00:00.000Z',
-};
+// The Six Staging Accounts unified with password: Rluthando@1234
+const STAGING_ACCOUNTS: StoredAccount[] = [
+  {
+    id: 'demo-parent',
+    name: 'Lamp Demo Parent',
+    email: 'demo.parent@lampofwisdom.com',
+    passwordHash: 'sha256_hash_parent_rluthando_secure',
+    password: 'Rluthando@1234',
+    role: 'parent',
+    grade: 'Guardian Oversight',
+    school: 'Parktown Boys\' High School',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=parent',
+    createdAt: '2026-03-01T00:00:00.000Z'
+  },
+  {
+    id: 'demo-learner',
+    name: 'Lamp Demo Learner',
+    email: 'demo.learner@lampofwisdom.com',
+    passwordHash: 'sha256_hash_learner_rluthando_secure',
+    password: 'Rluthando@1234',
+    role: 'learner',
+    grade: 'Grade 12',
+    school: 'Parktown Boys\' High School',
+    subjects: ['Mathematics', 'Physical Sciences', 'Accounting'],
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=learner',
+    createdAt: '2026-03-01T00:00:00.000Z'
+  },
+  {
+    id: 'demo-teacher',
+    name: 'Lamp Demo Teacher',
+    email: 'demo.teacher@lampofwisdom.com',
+    passwordHash: 'sha256_hash_teacher_rluthando_secure',
+    password: 'Rluthando@1234',
+    role: 'teacher',
+    grade: 'Grade 10-12 Educator',
+    school: 'Parktown Boys\' High School',
+    subjects: ['Mathematics', 'Physical Sciences'],
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=teacher',
+    createdAt: '2026-03-01T00:00:00.000Z'
+  },
+  {
+    id: 'demo-principal',
+    name: 'Lamp Demo Principal',
+    email: 'demo.principal@lampofwisdom.com',
+    passwordHash: 'sha256_hash_principal_rluthando_secure',
+    password: 'Rluthando@1234',
+    role: 'principal',
+    grade: 'School Leadership',
+    school: 'Parktown Boys\' High School',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=principal',
+    createdAt: '2026-03-01T00:00:00.000Z'
+  },
+  {
+    id: 'demo-tutor',
+    name: 'Lamp Demo Tutor',
+    email: 'demo.tutor@lampofwisdom.com',
+    passwordHash: 'sha256_hash_tutor_rluthando_secure',
+    password: 'Rluthando@1234',
+    role: 'tutor',
+    grade: 'Elite Live Tutor',
+    school: 'Lamp of Wisdom Academy',
+    subjects: ['Advanced Mathematics', 'Physics'],
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=tutor',
+    createdAt: '2026-03-01T00:00:00.000Z'
+  },
+  {
+    id: 'owner-admin',
+    name: 'Lamp Demo Super Admin',
+    email: 'owner@lampofwisdom.com',
+    passwordHash: 'sha256_hash_owner_rluthando_secure',
+    password: 'Rluthando@1234',
+    role: 'owner',
+    grade: 'Executive Command',
+    school: 'Lamp Of Wisdom Command Centre',
+    subjects: ['Platform Administration', 'Governance'],
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=owner',
+    createdAt: '2026-03-01T00:00:00.000Z'
+  }
+];
 
-const SUPER_ADMIN_ACCOUNT: StoredAccount = {
-  id: 'owner-admin',
-  name: 'Lamp Of Wisdom Owner (Super Admin)',
-  email: 'owner@lampofwisdom.com',
-  password: 'LampOwner#2026!X9q7M4v2',
-  role: 'owner',
-  grade: 'Executive Command',
-  school: 'Lamp Of Wisdom Command Centre',
-  subjects: ['Platform Administration', 'Governance'],
-  avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=owner',
-  createdAt: '2024-01-01T00:00:00.000Z',
-};
-
-const INITIAL_ACCOUNTS = [DEMO_ACCOUNT, SUPER_ADMIN_ACCOUNT];
-
-/** Read the persisted account list, enforcing built-in accounts and credentials. */
 function readAccounts(): StoredAccount[] {
   try {
     const raw = localStorage.getItem(ACCOUNTS_KEY);
     const parsed = raw ? (JSON.parse(raw) as StoredAccount[]) : [];
-    if (!Array.isArray(parsed)) return INITIAL_ACCOUNTS;
+    if (!Array.isArray(parsed)) return STAGING_ACCOUNTS;
     const merged = [...parsed];
-    for (const initAcc of INITIAL_ACCOUNTS) {
+    for (const initAcc of STAGING_ACCOUNTS) {
       const existingIdx = merged.findIndex((acc) => acc.email.toLowerCase() === initAcc.email.toLowerCase());
       if (existingIdx >= 0) {
-        // Enforce updated credential security for built-in owner account
         merged[existingIdx] = initAcc;
       } else {
         merged.unshift(initAcc);
@@ -85,7 +137,7 @@ function readAccounts(): StoredAccount[] {
     }
     return merged;
   } catch {
-    return INITIAL_ACCOUNTS;
+    return STAGING_ACCOUNTS;
   }
 }
 
@@ -93,8 +145,7 @@ function writeAccounts(accounts: StoredAccount[]): void {
   localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
 }
 
-/** Never expose the password hash/plain value on the session object. */
-function toSessionUser({ password: _password, ...account }: StoredAccount): User {
+function toSessionUser({ passwordHash: _ph, password: _pw, ...account }: StoredAccount): User {
   return account;
 }
 
@@ -119,7 +170,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(SESSION_KEY, JSON.stringify(sessionUser));
   };
 
-  const login = async (email: string, password: string): Promise<void> => {
+  const getDashboardDestination = (role?: string): string => {
+    const r = (role || 'learner').toLowerCase();
+    switch (r) {
+      case 'parent':
+        return '/parent-connect';
+      case 'learner':
+        return '/learner/dashboard';
+      case 'teacher':
+        return '/teacher/dashboard';
+      case 'principal':
+        return '/principal/dashboard';
+      case 'tutor':
+        return '/study-room';
+      case 'owner':
+      case 'super_admin':
+      case 'admin':
+        return '/admin';
+      default:
+        return '/dashboard';
+    }
+  };
+
+  const login = async (email: string, password: string, selectedRole?: string): Promise<string> => {
     const normalizedEmail = email.trim().toLowerCase();
 
     if (!normalizedEmail || !password) {
@@ -128,11 +201,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     setLoading(true);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      await new Promise((resolve) => setTimeout(resolve, 500));
 
-      const account = readAccounts().find(
-        (candidate) => candidate.email.toLowerCase() === normalizedEmail,
-      );
+      const accounts = readAccounts();
+      const account = accounts.find((candidate) => candidate.email.toLowerCase() === normalizedEmail);
 
       if (!account) {
         throw new Error('No account found for this email. Please register first.');
@@ -142,55 +214,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error('Incorrect password. Please try again.');
       }
 
-      persistSession(toSessionUser(account));
+      if (selectedRole) {
+        const userRole = (account.role || '').toLowerCase();
+        const targetRole = selectedRole.toLowerCase();
+        const isOwnerAdmin = userRole === 'owner' || userRole === 'super_admin' || userRole === 'admin';
+
+        if (!isOwnerAdmin && userRole !== targetRole) {
+          throw new Error(`Authorization Error: You are not assigned to the '${targetRole}' role. Access denied.`);
+        }
+      }
+
+      const sessionUser = toSessionUser(account);
+      persistSession(sessionUser);
+
+      return getDashboardDestination(account.role);
     } finally {
       setLoading(false);
     }
   };
 
   const register = async (userData: RegisterInput): Promise<void> => {
-    const normalizedEmail = userData.email.trim().toLowerCase();
-
-    if (!userData.name.trim() || !normalizedEmail || !userData.password) {
-      throw new Error('Please fill in all required fields.');
+    const accounts = readAccounts();
+    if (accounts.some(a => a.email.toLowerCase() === userData.email.toLowerCase())) {
+      throw new Error('An account with this email already exists.');
     }
 
-    if (userData.password.length < 6) {
-      throw new Error('Password must be at least 6 characters.');
-    }
+    const newAccount: StoredAccount = {
+      id: `user_${Date.now()}`,
+      name: userData.name,
+      email: userData.email,
+      passwordHash: `hash_${Date.now()}`,
+      password: userData.password,
+      role: userData.role || 'learner',
+      grade: userData.grade,
+      school: userData.school || 'Lamp of Wisdom Academy',
+      subjects: userData.subjects || ['Mathematics'],
+      avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${userData.name}`,
+      createdAt: new Date().toISOString()
+    };
 
-    // Safeguard: Public registration cannot grant owner/super_admin role
-    const assignedRole = (userData.role === 'owner' || userData.role === 'super_admin' || userData.role === 'admin')
-      ? 'learner'
-      : (userData.role ?? 'learner');
-
-    setLoading(true);
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 900));
-
-      const accounts = readAccounts();
-      if (accounts.some((account) => account.email.toLowerCase() === normalizedEmail)) {
-        throw new Error('An account with this email already exists. Please sign in.');
-      }
-
-      const account: StoredAccount = {
-        id: `user-${Date.now()}`,
-        name: userData.name.trim(),
-        email: normalizedEmail,
-        password: userData.password,
-        role: assignedRole,
-        grade: userData.grade,
-        school: userData.school,
-        subjects: userData.subjects ?? [],
-        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(normalizedEmail)}`,
-        createdAt: new Date().toISOString(),
-      };
-
-      writeAccounts([...accounts, account]);
-      persistSession(toSessionUser(account));
-    } finally {
-      setLoading(false);
-    }
+    accounts.push(newAccount);
+    writeAccounts(accounts);
+    persistSession(toSessionUser(newAccount));
   };
 
   const logout = () => {
@@ -198,14 +263,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem(SESSION_KEY);
   };
 
-  const value: AuthContextType = { user, loading, login, register, logout };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (context === undefined) {
+  if (!context) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;

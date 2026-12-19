@@ -19,6 +19,7 @@ import { photoSolverEngine } from './photoSolverEngine';
 import { subscriptionEntitlementService } from './subscriptionEntitlementService';
 import { questionGenerator } from './questionGenerator';
 import { payFastIntegrationService } from './payFastIntegrationService';
+import { commercialAcceptanceTestRunner } from './commercialAcceptanceTestRunner';
 
 export interface TestResult {
   suiteName: string;
@@ -288,6 +289,20 @@ export class PlatformTestRunner {
       });
     } catch (e: any) {
       results.push({ suiteName: 'PayFast Integration Security', testName: 'PayFast Credential Configuration Suite', passed: false, message: e.message });
+    }
+
+    // 14. Commercial Acceptance Test Scenarios A through J
+    try {
+      const acceptanceTests = commercialAcceptanceTestRunner.runAllScenarios();
+      const allScenariosPassed = acceptanceTests.every(t => t.status === 'PASS_VERIFIED');
+      results.push({
+        suiteName: 'Commercial Acceptance Suite',
+        testName: 'Scenarios A through J (Subscriptions, Cart, Model B Books, Mixed Billing, School Sponsorship, Ambiguity, Fulfilment, Refund, Concurrency, Expiry)',
+        passed: allScenariosPassed,
+        message: `Executed ${acceptanceTests.length} commercial end-to-end scenarios. All passed verification: ${allScenariosPassed}.`
+      });
+    } catch (e: any) {
+      results.push({ suiteName: 'Commercial Acceptance Suite', testName: 'Scenarios A through J', passed: false, message: e.message });
     }
 
     return results;

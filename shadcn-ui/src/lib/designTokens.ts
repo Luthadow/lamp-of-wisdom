@@ -46,3 +46,24 @@ export const DESIGN_TOKENS = {
     prestigeGold: '0 4px 14px 0 rgba(201, 163, 78, 0.39)'
   }
 };
+
+export const LAYOUT_TOKENS = {
+  headerHeight: '4rem', // 64px (h-16)
+  headerHeightPx: 64,
+  sidebarWidth: '16rem', // 256px (w-64)
+  sidebarWidthPx: 256,
+  zIndex: {
+    sidebarBackdrop: 40,
+    sidebar: 40,
+    header: 50,
+    modal: 50,
+    toast: 100
+  },
+  contentPadding: {
+    mobile: 'p-4',
+    tablet: 'sm:p-6',
+    desktop: 'md:p-8'
+  },
+  scrollPaddingTop: 'scroll-pt-20'
+};
+

@@ -265,7 +265,7 @@ export default function VoiceChat() {
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto p-4 bg-[#F8F6F1] min-h-screen text-[#11152B]">
+    <div className="space-y-6 text-[#11152B] font-sans">
       {/* Header with Official Logo */}
       <div className="flex flex-col md:flex-row items-center justify-between border-b pb-4 border-slate-200 gap-4">
         <div className="flex items-center gap-3">

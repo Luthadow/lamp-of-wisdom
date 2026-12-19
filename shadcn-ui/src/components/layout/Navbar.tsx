@@ -1,46 +1,47 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/contexts/AuthContext';
-import { BookOpen, LogOut, User } from 'lucide-react';
+import { LogOut, User, Settings } from 'lucide-react';
+import Logo from '@/components/ui/logo';
+import { useNavigate } from 'react-router-dom';
 
 export const Navbar: React.FC = () => {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   return (
     <nav className="border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60">
-      <div className="flex h-16 items-center px-4 md:px-6">
+      <div className="flex h-16 items-center px-4 md:px-6 justify-between">
         <div className="flex items-center space-x-2">
-          <BookOpen className="h-6 w-6 text-blue-600" />
-          <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-            Basic23
-          </span>
+          <Logo size="sm" />
         </div>
         
         <div className="ml-auto flex items-center space-x-4">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-blue-100 text-blue-600">
+                <Avatar className="h-8 w-8 border border-slate-200">
+                  <AvatarFallback className="bg-[#44208C] text-white font-bold text-xs">
                     {user?.name?.charAt(0)?.toUpperCase() || 'U'}
                   </AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56" align="end" forceMount>
-              <DropdownMenuItem className="flex flex-col items-start">
-                <div className="font-medium">{user?.name}</div>
-                <div className="text-sm text-muted-foreground">{user?.email}</div>
+              <DropdownMenuItem className="flex flex-col items-start" onClick={() => navigate('/settings')}>
+                <div className="font-medium text-xs text-[#11152B]">{user?.name}</div>
+                <div className="text-[11px] text-slate-500">{user?.email}</div>
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => navigate('/settings')}>
                 <User className="mr-2 h-4 w-4" />
-                Profile
+                Profile & Settings
               </DropdownMenuItem>
               <DropdownMenuItem onClick={logout}>
-                <LogOut className="mr-2 h-4 w-4" />
-                Log out
+                <LogOut className="mr-2 h-4 w-4 text-red-500" />
+                <span className="text-red-600">Log out</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

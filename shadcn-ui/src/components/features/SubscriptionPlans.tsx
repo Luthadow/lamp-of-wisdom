@@ -17,7 +17,7 @@ export default function SubscriptionPlans() {
   };
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto p-6 bg-[#F8F6F1] rounded-xl text-[#25213A]">
+    <div className="space-y-8 text-[#11152B] font-sans">
       {/* Header */}
       <div className="text-center space-y-3">
         <LampOfWisdomLogo height={65} className="mx-auto" />

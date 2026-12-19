@@ -30,7 +30,7 @@ export default function CareerGuidanceView() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto p-6 space-y-6 bg-[#F8F6F1] min-h-screen text-[#25213A]">
+    <div className="space-y-6 text-[#11152B] font-sans">
       {/* Header */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b pb-4 border-slate-200">
         <div>

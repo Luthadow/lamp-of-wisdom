@@ -69,7 +69,7 @@ export default function AcademicIntelligenceCenter() {
   const apsScore = calcLevel(mathMark) + calcLevel(physicsMark) + calcLevel(englishMark) + calcLevel(bioMark) + calcLevel(accountMark) + 7; // +7 for Life Orientation
 
   return (
-    <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6 bg-[#F8F6F1] text-[#11152B] min-h-screen">
+    <div className="space-y-6 text-[#11152B] font-sans">
       {/* Header */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div className="space-y-1">

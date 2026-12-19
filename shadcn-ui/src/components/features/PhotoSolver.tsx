@@ -14,125 +14,113 @@ import {
   AlertCircle,
   Loader2,
   Download,
-  Copy
+  Copy,
+  Sparkles,
+  RefreshCw
 } from 'lucide-react';
+import { photoSolverEngine, PhotoSolverMode, PhotoSolverResponseResult } from '@/lib/photoSolverEngine';
 import { toast } from 'sonner';
-
-interface SolutionStep {
-  step: number;
-  description: string;
-  formula?: string;
-  explanation: string;
-}
 
 interface PhotoSolution {
   id: string;
   problem: string;
   subject: string;
   difficulty: 'Easy' | 'Medium' | 'Hard';
-  steps: SolutionStep[];
+  steps: {
+    step: number;
+    description: string;
+    formula?: string;
+    explanation: string;
+  }[];
   finalAnswer: string;
   confidence: number;
   timestamp: Date;
+  mode: PhotoSolverMode;
 }
 
 export default function PhotoSolver() {
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const [uploadedFileName, setUploadedFileName] = useState<string>('math_problem_scan.png');
+  const [selectedMode, setSelectedMode] = useState<PhotoSolverMode>('DIRECT_ANSWER');
   const [isProcessing, setIsProcessing] = useState(false);
   const [solution, setSolution] = useState<PhotoSolution | null>(null);
   const [recentSolutions, setRecentSolutions] = useState<PhotoSolution[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    // Validate file type
     if (!file.type.startsWith('image/')) {
       toast.error('Please upload a valid image file');
       return;
     }
 
-    // Validate file size (max 10MB)
     if (file.size > 10 * 1024 * 1024) {
       toast.error('Image size should be less than 10MB');
       return;
     }
 
+    setUploadedFileName(file.name);
     const reader = new FileReader();
     reader.onload = (e) => {
       const imageUrl = e.target?.result as string;
       setUploadedImage(imageUrl);
-      processMathProblem(imageUrl);
+      processMathProblem(file.name);
     };
     reader.readAsDataURL(file);
   };
 
-  const processMathProblem = async (imageUrl: string) => {
+  const processMathProblem = (fileName: string) => {
     setIsProcessing(true);
     setSolution(null);
 
-    try {
-      // Simulate AI processing with realistic delay
-      await new Promise(resolve => setTimeout(resolve, 3000));
+    setTimeout(() => {
+      try {
+        const engineRes: PhotoSolverResponseResult = photoSolverEngine.processImageScan({
+          learnerId: 'learner_001',
+          imageFileName: fileName,
+          imageSizeBytes: 500 * 1024,
+          mimeType: 'image/png',
+          subjectContext: 'Mathematics',
+          selectedMode
+        });
 
-      // Generate realistic math solution based on common problems
-      const mockSolution: PhotoSolution = {
-        id: `solution_${Date.now()}`,
-        problem: "Solve for x: 2x² + 5x - 3 = 0",
-        subject: "Algebra",
-        difficulty: "Medium",
-        steps: [
-          {
-            step: 1,
-            description: "Identify the quadratic equation",
-            formula: "ax² + bx + c = 0",
-            explanation: "This is a quadratic equation where a=2, b=5, and c=-3"
-          },
-          {
-            step: 2,
-            description: "Apply the quadratic formula",
-            formula: "x = (-b ± √(b² - 4ac)) / (2a)",
-            explanation: "Substitute the values: a=2, b=5, c=-3"
-          },
-          {
-            step: 3,
-            description: "Calculate the discriminant",
-            formula: "Δ = b² - 4ac = 5² - 4(2)(-3) = 25 + 24 = 49",
-            explanation: "The discriminant is positive, so we have two real solutions"
-          },
-          {
-            step: 4,
-            description: "Solve for both values of x",
-            formula: "x = (-5 ± √49) / 4 = (-5 ± 7) / 4",
-            explanation: "This gives us two solutions: x₁ and x₂"
-          },
-          {
-            step: 5,
-            description: "Calculate final answers",
-            formula: "x₁ = (-5 + 7) / 4 = 2/4 = 1/2\nx₂ = (-5 - 7) / 4 = -12/4 = -3",
-            explanation: "The two solutions are x = 1/2 and x = -3"
-          }
-        ],
-        finalAnswer: "x = 1/2 or x = -3",
-        confidence: 96,
-        timestamp: new Date()
-      };
+        const formattedSolution: PhotoSolution = {
+          id: engineRes.scanId,
+          problem: engineRes.extractedText,
+          subject: engineRes.detectedSubject,
+          difficulty: 'Medium',
+          steps: engineRes.solutionSteps.map(s => ({
+            step: s.stepNumber,
+            description: s.stepTitle,
+            formula: s.mathematicalExpression,
+            explanation: s.explanation
+          })),
+          finalAnswer: engineRes.finalAnswer,
+          confidence: Math.round(engineRes.confidenceScore * 100),
+          timestamp: new Date(),
+          mode: selectedMode
+        };
 
-      setSolution(mockSolution);
-      setRecentSolutions(prev => [mockSolution, ...prev.slice(0, 4)]);
-      toast.success('Problem solved successfully!');
-
-    } catch (error) {
-      toast.error('Failed to process the image. Please try again.');
-    } finally {
-      setIsProcessing(false);
-    }
+        setSolution(formattedSolution);
+        setRecentSolutions(prev => [formattedSolution, ...prev.slice(0, 4)]);
+        toast.success(`Problem processed with ${formattedSolution.confidence}% OCR confidence!`);
+      } catch (err) {
+        toast.error('Failed to process image scan.');
+      } finally {
+        setIsProcessing(false);
+      }
+    }, 1200);
   };
 
   const handleCameraCapture = () => {
-    // In a real app, this would open camera
-    toast.info('Camera feature coming soon! Please upload an image for now.');
+    if (cameraInputRef.current) {
+      cameraInputRef.current.click();
+    } else {
+      fileInputRef.current?.click();
+    }
   };
 
   const copyToClipboard = (text: string) => {
@@ -140,172 +128,230 @@ export default function PhotoSolver() {
     toast.success('Copied to clipboard!');
   };
 
+  const saveSolutionFile = () => {
+    if (!solution) return;
+    const content = `LAMP OF WISDOM™ — AI PHOTO SOLVER VERIFIED SOLUTION
+Problem: ${solution.problem}
+Subject: ${solution.subject}
+OCR Confidence: ${solution.confidence}%
+Mode: ${solution.mode}
+
+STEP-BY-STEP REASONING:
+${solution.steps.map(s => `Step ${s.step}: ${s.description}\nFormula: ${s.formula || 'N/A'}\nExplanation: ${s.explanation}`).join('\n\n')}
+
+FINAL VERIFIED ANSWER:
+${solution.finalAnswer}
+`;
+
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `PhotoSolver_Solution_${solution.id}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast.success('Solution file saved successfully!');
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-[#11152B] font-sans">
       {/* Header */}
-      <div className="text-center">
-        <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-          📸 AI Photo Solver
+      <div className="text-center space-y-2">
+        <h1 className="text-3xl font-extrabold bg-gradient-to-r from-[#44208C] via-indigo-600 to-amber-600 bg-clip-text text-transparent">
+          📸 AI Photo Solver & Vision OCR Engine
         </h1>
-        <p className="text-muted-foreground mt-2">
-          Upload a photo of any math problem and get step-by-step solutions instantly
+        <p className="text-slate-600 text-xs sm:text-sm max-w-xl mx-auto">
+          Upload or capture any mathematical equation, science graph, or handwritten problem to receive verified step-by-step Socratic solutions.
         </p>
       </div>
 
+      {/* Mode Selection Chips */}
+      <Card className="bg-white border border-slate-200">
+        <CardContent className="p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="text-xs font-bold text-[#11152B]">Select Learning Mode:</div>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant={selectedMode === 'DIRECT_ANSWER' ? 'default' : 'outline'}
+              onClick={() => setSelectedMode('DIRECT_ANSWER')}
+              className={selectedMode === 'DIRECT_ANSWER' ? 'bg-[#44208C] text-white font-bold text-xs' : 'text-xs'}
+            >
+              Direct Answer
+            </Button>
+            <Button
+              size="sm"
+              variant={selectedMode === 'GUIDED_LEARNING' ? 'default' : 'outline'}
+              onClick={() => setSelectedMode('GUIDED_LEARNING')}
+              className={selectedMode === 'GUIDED_LEARNING' ? 'bg-[#44208C] text-white font-bold text-xs' : 'text-xs'}
+            >
+              Guided Socratic
+            </Button>
+            <Button
+              size="sm"
+              variant={selectedMode === 'PRACTICE' ? 'default' : 'outline'}
+              onClick={() => setSelectedMode('PRACTICE')}
+              className={selectedMode === 'PRACTICE' ? 'bg-[#44208C] text-white font-bold text-xs' : 'text-xs'}
+            >
+              Practice Challenge
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Upload Section */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Brain className="h-5 w-5" />
-            Upload Your Problem
+      <Card className="bg-white border-slate-200 shadow-sm">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base font-bold text-[#11152B]">
+            <Brain className="h-5 w-5 text-[#44208C]" />
+            Upload or Capture Problem Image
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {/* Upload Area */}
-            <div 
-              className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-500 transition-colors cursor-pointer"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {uploadedImage ? (
-                <div className="space-y-4">
-                  <img 
-                    src={uploadedImage} 
-                    alt="Uploaded problem" 
-                    className="max-w-full max-h-64 mx-auto rounded-lg shadow-md"
-                  />
-                  <p className="text-sm text-green-600 font-medium">✅ Image uploaded successfully</p>
+        <CardContent className="space-y-4 text-xs">
+          {/* Upload Area */}
+          <div
+            className="border-2 border-dashed border-purple-200 rounded-xl p-8 text-center hover:border-[#44208C] transition-colors cursor-pointer bg-purple-50/30"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            {uploadedImage ? (
+              <div className="space-y-4">
+                <img
+                  src={uploadedImage}
+                  alt="Uploaded problem"
+                  className="max-w-full max-h-64 mx-auto rounded-lg shadow-md border border-slate-200"
+                />
+                <p className="text-xs text-green-700 font-bold">✅ Image loaded: {uploadedFileName}</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <ImageIcon className="h-14 w-14 text-[#44208C] mx-auto opacity-70" />
+                <div>
+                  <h3 className="text-sm font-bold text-[#11152B]">Upload a photo of your math or science problem</h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Supports handwritten equations, printed textbook questions & physics diagrams
+                  </p>
                 </div>
-              ) : (
-                <div className="space-y-4">
-                  <ImageIcon className="h-16 w-16 text-gray-400 mx-auto" />
-                  <div>
-                    <h3 className="text-lg font-medium">Upload a photo of your math problem</h3>
-                    <p className="text-muted-foreground">
-                      Supports handwritten or printed math problems
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex gap-3 justify-center">
-              <Button onClick={() => fileInputRef.current?.click()}>
-                <Upload className="h-4 w-4 mr-2" />
-                Choose Image
-              </Button>
-              <Button variant="outline" onClick={handleCameraCapture}>
-                <Camera className="h-4 w-4 mr-2" />
-                Take Photo
-              </Button>
-            </div>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleImageUpload}
-              className="hidden"
-            />
-
-            {/* Processing Status */}
-            {isProcessing && (
-              <div className="flex items-center justify-center gap-3 p-4 bg-blue-50 rounded-lg">
-                <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
-                <span className="text-blue-800 font-medium">
-                  🧠 AI is analyzing your problem...
-                </span>
               </div>
             )}
           </div>
+
+          {/* Action Buttons */}
+          <div className="flex gap-3 justify-center">
+            <Button onClick={() => fileInputRef.current?.click()} className="bg-[#44208C] hover:bg-[#33186B] text-white font-bold text-xs">
+              <Upload className="h-4 w-4 mr-2" />
+              Choose File
+            </Button>
+            <Button variant="outline" onClick={handleCameraCapture} className="border-slate-300 text-xs font-bold">
+              <Camera className="h-4 w-4 mr-2 text-[#44208C]" />
+              Capture via Camera
+            </Button>
+          </div>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleImageUpload}
+            className="hidden"
+          />
+
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={handleImageUpload}
+            className="hidden"
+          />
+
+          {/* Processing Status */}
+          {isProcessing && (
+            <div className="flex items-center justify-center gap-3 p-4 bg-purple-50 rounded-lg border border-purple-200">
+              <Loader2 className="h-5 w-5 animate-spin text-[#44208C]" />
+              <span className="text-[#44208C] font-bold text-xs">
+                🧠 Vision OCR Engine is extracting equations and computing step-by-step proof...
+              </span>
+            </div>
+          )}
         </CardContent>
       </Card>
 
       {/* Solution Display */}
       {solution && (
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Zap className="h-5 w-5 text-yellow-500" />
-                AI Solution
+        <Card className="bg-white border-2 border-[#44208C] shadow-lg">
+          <CardHeader className="bg-[#11152B] text-white rounded-t-xl border-b-2 border-[#C9A34E]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <CardTitle className="flex items-center gap-2 text-base font-bold text-[#C9A34E]">
+                <Zap className="h-5 w-5 text-[#C9A34E]" />
+                Verified Socratic Solution
               </CardTitle>
-              <div className="flex items-center gap-2">
-                <Badge variant="secondary">{solution.subject}</Badge>
-                <Badge 
-                  variant={solution.difficulty === 'Easy' ? 'default' : 
-                          solution.difficulty === 'Medium' ? 'secondary' : 'destructive'}
-                >
-                  {solution.difficulty}
-                </Badge>
-                <Badge className="bg-green-100 text-green-800">
-                  {solution.confidence}% Confidence
+              <div className="flex items-center gap-2 flex-wrap">
+                <Badge className="bg-[#44208C] text-white text-xs">{solution.subject}</Badge>
+                <Badge className="bg-emerald-600 text-white text-xs font-bold">
+                  {solution.confidence}% OCR Confidence
                 </Badge>
               </div>
             </div>
           </CardHeader>
-          <CardContent className="space-y-6">
-            {/* Problem Statement */}
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <h3 className="font-semibold mb-2">📝 Problem:</h3>
-              <p className="text-lg">{solution.problem}</p>
+          <CardContent className="space-y-6 p-6 text-xs">
+            {/* Extracted Problem */}
+            <div className="p-4 bg-purple-50/70 rounded-lg border border-purple-100">
+              <h3 className="font-bold text-[#44208C] mb-1">📝 Extracted Problem Statement:</h3>
+              <p className="text-base font-bold text-[#11152B] font-mono">{solution.problem}</p>
             </div>
 
             {/* Step-by-Step Solution */}
-            <div>
-              <h3 className="font-semibold mb-4 flex items-center gap-2">
-                <CheckCircle className="h-5 w-5 text-green-500" />
-                Step-by-Step Solution:
+            <div className="space-y-4">
+              <h3 className="font-bold text-[#11152B] text-sm flex items-center gap-2">
+                <CheckCircle className="h-5 w-5 text-green-600" />
+                Step-by-Step Mathematical Solution:
               </h3>
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {solution.steps.map((step) => (
-                  <div key={step.step} className="border rounded-lg p-4">
-                    <div className="flex items-start gap-3">
-                      <div className="flex-shrink-0 w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center font-bold text-sm">
+                  <div key={step.step} className="border rounded-xl p-4 bg-slate-50 space-y-2">
+                    <div className="flex items-center gap-3">
+                      <div className="w-7 h-7 bg-[#44208C] text-white rounded-full flex items-center justify-center font-extrabold text-xs">
                         {step.step}
                       </div>
-                      <div className="flex-1 space-y-2">
-                        <h4 className="font-medium">{step.description}</h4>
-                        {step.formula && (
-                          <div className="bg-blue-50 p-3 rounded font-mono text-sm border-l-4 border-blue-500">
-                            {step.formula}
-                          </div>
-                        )}
-                        <p className="text-muted-foreground text-sm">{step.explanation}</p>
-                      </div>
+                      <h4 className="font-bold text-[#11152B] text-xs">{step.description}</h4>
                     </div>
+                    {step.formula && (
+                      <div className="bg-white p-3 rounded-lg font-mono text-xs border border-slate-200 text-[#44208C] font-bold">
+                        {step.formula}
+                      </div>
+                    )}
+                    <p className="text-slate-600 leading-relaxed text-xs">{step.explanation}</p>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Final Answer */}
-            <div className="p-4 bg-green-50 rounded-lg border-2 border-green-200">
-              <h3 className="font-semibold text-green-800 mb-2 flex items-center gap-2">
-                🎯 Final Answer:
-              </h3>
-              <div className="flex items-center justify-between">
-                <p className="text-xl font-bold text-green-900">{solution.finalAnswer}</p>
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={() => copyToClipboard(solution.finalAnswer)}
-                >
-                  <Copy className="h-4 w-4 mr-2" />
-                  Copy
-                </Button>
+            <div className="p-4 bg-emerald-50 rounded-xl border-2 border-emerald-300 flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-emerald-950 text-xs">🎯 Final Verified Answer:</h3>
+                <p className="text-xl font-extrabold text-emerald-900 font-mono mt-1">{solution.finalAnswer}</p>
               </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => copyToClipboard(solution.finalAnswer)}
+                className="border-emerald-300 text-emerald-900 font-bold text-xs"
+              >
+                <Copy className="h-4 w-4 mr-1.5" />
+                Copy
+              </Button>
             </div>
 
             {/* Action Buttons */}
-            <div className="flex gap-3">
-              <Button onClick={() => setUploadedImage(null)}>
-                Upload Another Problem
+            <div className="flex gap-3 pt-2">
+              <Button onClick={() => setUploadedImage(null)} className="bg-[#44208C] hover:bg-[#33186B] text-white font-bold text-xs">
+                Solve Another Problem
               </Button>
-              <Button variant="outline">
-                <Download className="h-4 w-4 mr-2" />
-                Save Solution
+              <Button variant="outline" onClick={saveSolutionFile} className="border-slate-300 font-bold text-xs">
+                <Download className="h-4 w-4 mr-2 text-[#44208C]" />
+                Save Solution File
               </Button>
             </div>
           </CardContent>
@@ -314,31 +360,26 @@ export default function PhotoSolver() {
 
       {/* Recent Solutions */}
       {recentSolutions.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>📚 Recent Solutions</CardTitle>
+        <Card className="bg-white border-slate-200 shadow-sm">
+          <CardHeader className="pb-3 border-b border-slate-100">
+            <CardTitle className="text-sm font-bold text-[#11152B]">📚 Recent Photo Solutions</CardTitle>
           </CardHeader>
-          <CardContent>
-            <ScrollArea className="h-64">
-              <div className="space-y-3">
+          <CardContent className="p-4">
+            <ScrollArea className="h-44">
+              <div className="space-y-2 text-xs">
                 {recentSolutions.map((sol) => (
                   <div 
                     key={sol.id}
-                    className="p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
+                    className="p-3 border rounded-lg hover:bg-purple-50 cursor-pointer transition-colors flex items-center justify-between"
                     onClick={() => setSolution(sol)}
                   >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="font-medium truncate">{sol.problem}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {sol.timestamp.toLocaleString()}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline">{sol.subject}</Badge>
-                        <Badge variant="secondary">{sol.confidence}%</Badge>
-                      </div>
+                    <div>
+                      <p className="font-bold text-[#11152B] truncate">{sol.problem}</p>
+                      <p className="text-[11px] text-slate-500">
+                        {sol.timestamp.toLocaleTimeString()} • {sol.subject}
+                      </p>
                     </div>
+                    <Badge className="bg-emerald-600 text-white text-[10px]">{sol.confidence}% OCR</Badge>
                   </div>
                 ))}
               </div>
@@ -346,42 +387,6 @@ export default function PhotoSolver() {
           </CardContent>
         </Card>
       )}
-
-      {/* Features Info */}
-      <Card className="bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200">
-        <CardContent className="p-6">
-          <h3 className="font-semibold text-lg mb-3">🤖 AI Photo Solver Features:</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
-            <div>
-              <h4 className="font-medium mb-2">📸 Image Recognition:</h4>
-              <ul className="space-y-1 text-muted-foreground">
-                <li>• Handwritten problems</li>
-                <li>• Printed textbook problems</li>
-                <li>• Multiple problem formats</li>
-                <li>• High accuracy OCR</li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-medium mb-2">🧠 AI Solving:</h4>
-              <ul className="space-y-1 text-muted-foreground">
-                <li>• Step-by-step solutions</li>
-                <li>• Multiple solution methods</li>
-                <li>• Detailed explanations</li>
-                <li>• Confidence scoring</li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-medium mb-2">📚 Subject Coverage:</h4>
-              <ul className="space-y-1 text-muted-foreground">
-                <li>• Algebra & Calculus</li>
-                <li>• Geometry & Trigonometry</li>
-                <li>• Statistics & Probability</li>
-                <li>• Physics equations</li>
-              </ul>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

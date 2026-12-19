@@ -3,6 +3,8 @@ import sqlite3
 import time
 import json
 import threading
+import secrets
+import uuid
 from typing import Dict, Any, List, Optional
 
 # Database path for local persistent storage / PostgreSQL fallback
@@ -85,9 +87,297 @@ class AIDatabaseManager:
             );
             """)
 
+            # 5. Schools Table
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS schools (
+                school_id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                principal_id TEXT,
+                created_at TEXT NOT NULL
+            );
+            """)
+
+            # 6. Learner Profiles & Automatic Code Generation (`LW-LRN-XXXXXXXXXXXX`)
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS learner_profiles (
+                learner_id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                full_name TEXT NOT NULL,
+                grade TEXT NOT NULL,
+                school_id TEXT,
+                learner_code TEXT UNIQUE NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            """)
+
+            # 7. Teacher Profiles & Automatic Code Generation (`LW-TCH-XXXXXXXXXXXX`)
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS teacher_profiles (
+                teacher_id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                full_name TEXT NOT NULL,
+                highest_qualification TEXT,
+                school_id TEXT,
+                teacher_code TEXT UNIQUE NOT NULL,
+                verification_status TEXT DEFAULT 'PENDING_VERIFICATION',
+                created_at TEXT NOT NULL
+            );
+            """)
+
+            # 8. Parent Profiles
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS parent_profiles (
+                parent_id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                full_name TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            """)
+
+            # 9. Principal Profiles
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS principal_profiles (
+                principal_id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                full_name TEXT NOT NULL,
+                school_id TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            """)
+
+            # 10. Parent-Learner Relationships
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS parent_learner_relationships (
+                relationship_id TEXT PRIMARY KEY,
+                parent_id TEXT NOT NULL,
+                learner_id TEXT NOT NULL,
+                status TEXT DEFAULT 'ACTIVE',
+                created_at TEXT NOT NULL
+            );
+            """)
+
+            # 11. School-Teacher Relationships
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS school_teacher_relationships (
+                relationship_id TEXT PRIMARY KEY,
+                school_id TEXT NOT NULL,
+                teacher_id TEXT NOT NULL,
+                status TEXT DEFAULT 'ACTIVE',
+                created_at TEXT NOT NULL
+            );
+            """)
+
+            # 12. School-Learner Enrolments
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS school_learner_enrolments (
+                enrolment_id TEXT PRIMARY KEY,
+                school_id TEXT NOT NULL,
+                learner_id TEXT NOT NULL,
+                grade TEXT NOT NULL,
+                class_name TEXT,
+                status TEXT DEFAULT 'ACTIVE',
+                created_at TEXT NOT NULL
+            );
+            """)
+
+            # 13. Classes & Memberships
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS classes (
+                class_id TEXT PRIMARY KEY,
+                school_id TEXT NOT NULL,
+                teacher_id TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                grade TEXT NOT NULL,
+                class_name TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            """)
+
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS class_memberships (
+                membership_id TEXT PRIMARY KEY,
+                class_id TEXT NOT NULL,
+                learner_id TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            """)
+
+            # 14. Audit Logs
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS audit_logs (
+                log_id TEXT PRIMARY KEY,
+                actor_id TEXT NOT NULL,
+                action TEXT NOT NULL,
+                target_type TEXT NOT NULL,
+                target_id TEXT NOT NULL,
+                timestamp TEXT NOT NULL,
+                details TEXT
+            );
+            """)
+
+            # 15. Live Tutoring Sessions (400 Capacity Limit)
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS live_sessions (
+                session_id TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                tutor_id TEXT NOT NULL,
+                tutor_name TEXT NOT NULL,
+                status TEXT DEFAULT 'scheduled',
+                max_capacity INTEGER DEFAULT 400,
+                room_name TEXT NOT NULL,
+                started_at TEXT,
+                ended_at TEXT,
+                created_at TEXT NOT NULL
+            );
+            """)
+
+            # 16. Live Participants
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS live_participants (
+                participant_id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL,
+                user_id TEXT NOT NULL,
+                user_name TEXT NOT NULL,
+                role TEXT NOT NULL,
+                can_publish_audio INTEGER DEFAULT 0,
+                can_publish_video INTEGER DEFAULT 0,
+                hand_raised INTEGER DEFAULT 0,
+                joined_at TEXT NOT NULL
+            );
+            """)
+
+            # 17. Admission Reservations (Atomic Capacity Control)
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS admission_reservations (
+                reservation_id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL,
+                user_id TEXT NOT NULL,
+                status TEXT DEFAULT 'ACTIVE',
+                expires_at TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            """)
+
+            # 18. Attendance Records
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS attendance_records (
+                attendance_id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL,
+                learner_id TEXT NOT NULL,
+                join_timestamp TEXT NOT NULL,
+                disconnect_timestamp TEXT,
+                cumulative_minutes REAL DEFAULT 0.0,
+                eligible INTEGER DEFAULT 0,
+                created_at TEXT NOT NULL
+            );
+            """)
+
+            # 19. Whiteboard Operations
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS whiteboard_operations (
+                op_id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL,
+                page_id INTEGER NOT NULL,
+                tool TEXT NOT NULL,
+                color TEXT NOT NULL,
+                size REAL NOT NULL,
+                points_json TEXT NOT NULL,
+                author_id TEXT NOT NULL,
+                timestamp TEXT NOT NULL
+            );
+            """)
+
+            # 20. Tutor Compensation Ledger
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS tutor_compensation_ledger (
+                entry_id TEXT PRIMARY KEY,
+                tutor_id TEXT NOT NULL,
+                session_id TEXT NOT NULL,
+                rating REAL NOT NULL,
+                verified_reviews INTEGER NOT NULL,
+                eligible_attendees INTEGER NOT NULL,
+                rate_zar REAL NOT NULL,
+                gross_earnings_zar REAL NOT NULL,
+                timestamp TEXT NOT NULL
+            );
+            """)
+
+            # 21. Book Assistance Requests (Intelligent Book-Linked Tutoring)
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS book_assistance_requests (
+                request_id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL,
+                learner_id TEXT NOT NULL,
+                tutor_id TEXT NOT NULL,
+                book_id TEXT NOT NULL,
+                edition_id TEXT,
+                chapter_reference TEXT,
+                page_reference TEXT,
+                selection_payload TEXT,
+                learner_question TEXT NOT NULL,
+                status TEXT DEFAULT 'SUBMITTED',
+                created_at TEXT NOT NULL
+            );
+            """)
+
+            # 22. Book Assistance Responses
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS book_assistance_responses (
+                response_id TEXT PRIMARY KEY,
+                request_id TEXT NOT NULL,
+                tutor_id TEXT NOT NULL,
+                response_content TEXT NOT NULL,
+                status TEXT DEFAULT 'ANSWERED',
+                created_at TEXT NOT NULL
+            );
+            """)
+
+            # 23. Lesson Notes (AI Lesson Intelligence)
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS lesson_notes (
+                notes_id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                grade TEXT NOT NULL,
+                topic TEXT NOT NULL,
+                structured_content TEXT NOT NULL,
+                approval_status TEXT DEFAULT 'PENDING_REVIEW',
+                created_at TEXT NOT NULL
+            );
+            """)
+
+            # 24. Lesson Attendance Eligibility
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS lesson_attendance_eligibility (
+                eligibility_id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL,
+                learner_id TEXT NOT NULL,
+                cumulative_minutes REAL DEFAULT 0.0,
+                eligible INTEGER DEFAULT 0,
+                created_at TEXT NOT NULL
+            );
+            """)
+
+            # 25. Lesson PDF Documents
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS lesson_pdf_documents (
+                document_id TEXT PRIMARY KEY,
+                notes_id TEXT NOT NULL,
+                session_id TEXT NOT NULL,
+                storage_key TEXT NOT NULL,
+                checksum TEXT NOT NULL,
+                file_size INTEGER NOT NULL,
+                generated_at TEXT NOT NULL
+            );
+            """)
+
             # Indexes
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_usage_learner_ts ON ai_usage_records (learner_id, timestamp);")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_res_learner_status ON ai_budget_reservations (learner_id, status);")
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_learner_code ON learner_profiles (learner_code);")
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_teacher_code ON teacher_profiles (teacher_code);")
 
             conn.commit()
             conn.close()
@@ -285,6 +575,104 @@ class AIDatabaseManager:
             cursor.execute("SELECT * FROM ai_usage_records ORDER BY timestamp DESC")
             rows = cursor.fetchall()
             return [dict(r) for r in rows]
+        finally:
+            conn.close()
+
+    def generate_learner_code(self) -> str:
+        return f"LW-LRN-{secrets.token_hex(6).upper()}"
+
+    def generate_teacher_code(self) -> str:
+        return f"LW-TCH-{secrets.token_hex(6).upper()}"
+
+    def register_learner(self, user_id: str, full_name: str, grade: str, school_id: Optional[str] = None) -> Dict[str, Any]:
+        conn = self.get_connection()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            cursor = conn.cursor()
+            learner_id = f"lrn_{uuid.uuid4().hex[:12]}"
+            learner_code = self.generate_learner_code()
+            now_str = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+            cursor.execute("""
+                INSERT INTO learner_profiles (learner_id, user_id, full_name, grade, school_id, learner_code, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (learner_id, user_id, full_name, grade, school_id, learner_code, now_str))
+
+            conn.commit()
+            return {
+                "learner_id": learner_id,
+                "user_id": user_id,
+                "full_name": full_name,
+                "grade": grade,
+                "learner_code": learner_code,
+                "created_at": now_str
+            }
+        except Exception as e:
+            conn.rollback()
+            raise e
+        finally:
+            conn.close()
+
+    def register_teacher(self, user_id: str, full_name: str, highest_qualification: str, school_id: Optional[str] = None) -> Dict[str, Any]:
+        conn = self.get_connection()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            cursor = conn.cursor()
+            teacher_id = f"tch_{uuid.uuid4().hex[:12]}"
+            teacher_code = self.generate_teacher_code()
+            now_str = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+            cursor.execute("""
+                INSERT INTO teacher_profiles (teacher_id, user_id, full_name, highest_qualification, school_id, teacher_code, verification_status, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, 'PENDING_VERIFICATION', ?)
+            """, (teacher_id, user_id, full_name, highest_qualification, school_id, teacher_code, now_str))
+
+            conn.commit()
+            return {
+                "teacher_id": teacher_id,
+                "user_id": user_id,
+                "full_name": full_name,
+                "teacher_code": teacher_code,
+                "verification_status": "PENDING_VERIFICATION",
+                "created_at": now_str
+            }
+        except Exception as e:
+            conn.rollback()
+            raise e
+        finally:
+            conn.close()
+
+    def link_parent_to_learner(self, parent_id: str, learner_code: str) -> Dict[str, Any]:
+        conn = self.get_connection()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            cursor = conn.cursor()
+            cursor.execute("SELECT learner_id, full_name, grade FROM learner_profiles WHERE learner_code = ?", (learner_code.strip().upper(),))
+            learner = cursor.fetchone()
+            if not learner:
+                raise ValueError(f"Learner code '{learner_code}' not found.")
+
+            learner_id = learner["learner_id"]
+            relationship_id = f"rel_{uuid.uuid4().hex[:12]}"
+            now_str = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+            cursor.execute("""
+                INSERT OR IGNORE INTO parent_learner_relationships (relationship_id, parent_id, learner_id, status, created_at)
+                VALUES (?, ?, ?, 'ACTIVE', ?)
+            """, (relationship_id, parent_id, learner_id, now_str))
+
+            conn.commit()
+            return {
+                "relationship_id": relationship_id,
+                "parent_id": parent_id,
+                "learner_id": learner_id,
+                "learner_name": learner["full_name"],
+                "grade": learner["grade"],
+                "status": "ACTIVE"
+            }
+        except Exception as e:
+            conn.rollback()
+            raise e
         finally:
             conn.close()
 
