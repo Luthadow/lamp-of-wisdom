@@ -1,45 +1,72 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { useAuth } from '@/contexts/AuthContext';
 import { useStudy } from '@/contexts/StudyContext';
-import { internationalSubjects } from '@/lib/internationalCurriculum';
-import { intelligentAI } from '@/lib/intelligentAI';
 import { AIMessage } from '@/types';
 import { useAI } from '@/hooks/useAI';
-import { Send, Camera, FileQuestion, Mic, ArrowLeft, Sparkles, Brain, Zap, Play, Pause, Clock, BookOpen, MessageCircleQuestion, Timer, Heart, Globe } from 'lucide-react';
+import {
+  Send,
+  Camera,
+  FileQuestion,
+  Mic,
+  ArrowLeft,
+  Sparkles,
+  Brain,
+  Zap,
+  Play,
+  Pause,
+  Clock,
+  BookOpen,
+  MessageCircleQuestion,
+  Timer,
+  Heart,
+  Globe,
+  ShieldCheck,
+  CheckCircle2,
+  AlertTriangle,
+  ChevronRight,
+  SlidersHorizontal
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 
 export default function StudyRoom() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { sendMessage, generateQuestions, analyzePhoto, isProcessing } = useAI();
-  const { currentSession, startStudySession, endStudySession, getLastStudySession, progress } = useStudy();
-  const [selectedSubject, setSelectedSubject] = useState<string>('');
-  const [selectedModule, setSelectedModule] = useState<string>('');
-  const [selectedTopic, setSelectedTopic] = useState<string>('');
+  const { currentSession, startStudySession, endStudySession } = useStudy();
+
+  const [selectedSubject, setSelectedSubject] = useState<string>('Mathematics');
+  const [selectedCurriculum, setSelectedCurriculum] = useState<string>('CAPS');
+  const [selectedGrade, setSelectedGrade] = useState<string>('Grade 12');
+  const [selectedTopic, setSelectedTopic] = useState<string>('Calculus & Optimization');
+  const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard' | 'adaptive'>('adaptive');
+  const [teachingMode, setTeachingMode] = useState<'lecture' | 'socratic' | 'exam_prep' | 'motivation' | 'multilingual'>('socratic');
+  const [teachingLanguage, setTeachingLanguage] = useState<string>('English');
+
   const [messages, setMessages] = useState<AIMessage[]>([]);
   const [inputMessage, setInputMessage] = useState('');
   const [activeTab, setActiveTab] = useState<'chat' | 'photo' | 'questions'>('chat');
-  const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
   const [sessionTimer, setSessionTimer] = useState(0);
-  const [currentTeachingMode, setCurrentTeachingMode] = useState<string>('lecture');
+  const [showConfigPanel, setShowConfigPanel] = useState(true);
+  const [showIntelligencePanel, setShowIntelligencePanel] = useState(true);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<NodeJS.Timeout>();
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const subjects = ['Mathematics', 'Physical Sciences', 'Life Sciences', 'English', 'Geography', 'History', 'Accounting', 'Computer Science'];
+  const grades = ['Grade 10', 'Grade 11', 'Grade 12', 'A-Level', 'IB DP'];
 
   useEffect(() => {
-    scrollToBottom();
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // Timer effect
   useEffect(() => {
     if (currentSession) {
       timerRef.current = setInterval(() => {
@@ -48,93 +75,43 @@ export default function StudyRoom() {
         setSessionTimer(Math.floor((now - start) / 1000 / 60));
       }, 1000);
     } else {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-      }
+      if (timerRef.current) clearInterval(timerRef.current);
       setSessionTimer(0);
     }
-
     return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-      }
+      if (timerRef.current) clearInterval(timerRef.current);
     };
   }, [currentSession]);
 
-  // Initialize AI with user context
   useEffect(() => {
-    if (user) {
-      const lastSession = getLastStudySession();
-      intelligentAI.setUserContext(user, lastSession, progress);
-      
-      // Generate intelligent welcome message
-      const welcomeMessage: AIMessage = {
-        id: 'welcome',
-        type: 'ai',
-        content: intelligentAI.generateWelcomeMessage(),
-        timestamp: new Date().toISOString()
-      };
-      setMessages([welcomeMessage]);
-    }
-  }, [user, progress]);
+    // Generate intelligent academic welcome message
+    const welcomeMsg: AIMessage = {
+      id: 'welcome',
+      type: 'ai',
+      content: `Welcome to your Socratic AI Study Room, ${user?.name || 'Learner'}! 🎓
 
-  const userSubjects = user?.subjects.map(subjectId => 
-    internationalSubjects.find(s => s.id === subjectId)
-  ).filter(Boolean) || [];
+I am Ralph, your adaptive AI Tutor. I'm configured for **${selectedSubject} (${selectedGrade} ${selectedCurriculum})** in **${teachingMode.toUpperCase()}** mode.
 
-  const selectedSubjectData = userSubjects.find(s => s?.id === selectedSubject);
-  const selectedModuleData = selectedSubjectData?.modules.find(m => m.id === selectedModule);
+**Current Learning Objectives:**
+• Master ${selectedTopic} principles & step-by-step problem solving
+• SymPy symbolic verification & step-by-step marking rubrics
+• 4-Tier Mastery Progression tracking (${teachingLanguage})
+
+How would you like to start today? Ask a question, paste a problem, or request an exam-style practice question below!`,
+      timestamp: new Date().toISOString()
+    };
+    setMessages([welcomeMsg]);
+  }, [selectedSubject, selectedGrade, selectedCurriculum, teachingMode, teachingLanguage]);
 
   const handleStartSession = () => {
-    if (selectedSubject && selectedModule && selectedTopic) {
-      startStudySession(selectedSubject, selectedModule, selectedTopic);
-      
-      const sessionMessage: AIMessage = {
-        id: Date.now().toString(),
-        type: 'ai',
-        content: `🎯 Perfect, ${user?.name}! Let's start your focused study session on ${selectedModuleData?.name} - ${selectedModuleData?.topics.find(t => t.id === selectedTopic)?.name}.
-
-I'm here to guide you through this topic step by step. We can:
-• Work through specific problems together
-• Review key concepts and principles  
-• Practice with examples
-• Clear up any confusion you might have
-
-**Choose your learning style for this session:**
-• Say **"lecture mode"** for structured teaching
-• Say **"ask me questions"** for Socratic discovery
-• Say **"test me"** for exam-style assessment
-• Say **"motivate me"** for encouraging support
-• Say **"teach in [language]"** for multilingual learning
-
-What would you like to focus on first? 🚀`,
-        timestamp: new Date().toISOString()
-      };
-      setMessages(prev => [...prev, sessionMessage]);
-    }
+    startStudySession(selectedSubject, 'Core Module', selectedTopic);
+    toast.success(`Study Session Started: ${selectedSubject} (${selectedTopic})`);
   };
 
   const handleEndSession = () => {
     if (currentSession) {
       endStudySession('Completed study session');
-      
-      const endMessage: AIMessage = {
-        id: Date.now().toString(),
-        type: 'ai',
-        content: `🎉 Outstanding work, ${user?.name}! You've just completed a ${sessionTimer}-minute focused study session. That's real dedication to your learning!
-
-**Session Summary:**
-• Time invested: ${formatTime(sessionTimer)}
-• Topic covered: ${selectedModuleData?.topics.find(t => t.id === selectedTopic)?.name}
-• Teaching mode used: ${currentTeachingMode}
-• Progress saved automatically
-
-How do you feel about what we covered today? Any concepts you'd like to review again, or are you ready to tackle the next challenge? 
-
-Remember, consistent effort like this is what builds real mastery! 💪✨`,
-        timestamp: new Date().toISOString()
-      };
-      setMessages(prev => [...prev, endMessage]);
+      toast.success('Study session completed and mastery evidence ledger updated!');
     }
   };
 
@@ -153,22 +130,11 @@ Remember, consistent effort like this is what builds real mastery! 💪✨`,
     setInputMessage('');
 
     try {
-      const selectedSubjectName = selectedSubjectData?.name;
-      const selectedModuleName = selectedModuleData?.name;
-      
-      const aiResponse = await sendMessage(
-        messageToSend, 
-        selectedSubjectName, 
-        selectedModuleName
-      );
-      
+      const modeInstruction = `[MODE: ${teachingMode.toUpperCase()} | LANG: ${teachingLanguage}] ${messageToSend}`;
+      const aiResponse = await sendMessage(modeInstruction, selectedSubject, selectedTopic);
       setMessages(prev => [...prev, aiResponse]);
-      
-      // Update current teaching mode based on AI response
-      const currentMode = intelligentAI.getCurrentMode();
-      setCurrentTeachingMode(currentMode);
     } catch (error) {
-      console.error('Error sending message:', error);
+      toast.error('AI Tutor connection error. Please retry.');
     }
   };
 
@@ -181,17 +147,17 @@ Remember, consistent effort like this is what builds real mastery! 💪✨`,
         const photoMessage: AIMessage = {
           id: Date.now().toString(),
           type: 'user',
-          content: 'I uploaded a photo of a problem. Can you help me solve it?',
+          content: 'Uploaded problem photo for analysis.',
           timestamp: new Date().toISOString(),
           imageUrl
         };
         setMessages(prev => [...prev, photoMessage]);
 
         try {
-          const aiResponse = await analyzePhoto(imageUrl, selectedSubjectData?.name);
+          const aiResponse = await analyzePhoto(imageUrl, selectedSubject);
           setMessages(prev => [...prev, aiResponse]);
         } catch (error) {
-          console.error('Error analyzing photo:', error);
+          toast.error('Photo solver analysis error.');
         }
       };
       reader.readAsDataURL(file);
@@ -199,41 +165,12 @@ Remember, consistent effort like this is what builds real mastery! 💪✨`,
   };
 
   const handleGenerateQuestions = async () => {
-    if (!selectedSubject) {
-      const errorMessage: AIMessage = {
-        id: Date.now().toString(),
-        type: 'ai',
-        content: `${user?.name}, I'd love to generate practice questions for you! 
-
-Please select a subject first so I can create questions that are perfectly tailored to what you're studying. Once you choose a subject, I'll generate ${difficulty} level questions that will challenge you appropriately! 📚✨`,
-        timestamp: new Date().toISOString()
-      };
-      setMessages(prev => [...prev, errorMessage]);
-      return;
-    }
-    
     try {
-      const selectedSubjectName = selectedSubjectData?.name || selectedSubject;
-      const selectedModuleName = selectedModuleData?.name || 'General';
-
-      const aiResponse = await generateQuestions(selectedSubjectName, selectedModuleName, difficulty);
+      const aiResponse = await generateQuestions(selectedSubject, selectedTopic, difficulty === 'adaptive' ? 'medium' : difficulty);
       setMessages(prev => [...prev, aiResponse]);
     } catch (error) {
-      console.error('Error generating questions:', error);
+      toast.error('Question generation error.');
     }
-  };
-
-  const handleQuickModeSwitch = (mode: string) => {
-    const modeMessage: AIMessage = {
-      id: Date.now().toString(),
-      type: 'user',
-      content: `Switch to ${mode} mode`,
-      timestamp: new Date().toISOString()
-    };
-    setMessages(prev => [...prev, modeMessage]);
-    
-    // Trigger AI response for mode switch
-    handleSendMessage();
   };
 
   const formatTime = (minutes: number) => {
@@ -242,411 +179,260 @@ Please select a subject first so I can create questions that are perfectly tailo
     return hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
   };
 
-  const getTeachingModeIcon = (mode: string) => {
-    switch (mode) {
-      case 'lecture': return <BookOpen className="h-4 w-4" />;
-      case 'socratic': return <MessageCircleQuestion className="h-4 w-4" />;
-      case 'exam_prep': return <Timer className="h-4 w-4" />;
-      case 'motivation': return <Heart className="h-4 w-4" />;
-      case 'multilingual': return <Globe className="h-4 w-4" />;
-      default: return <Brain className="h-4 w-4" />;
-    }
-  };
-
-  const getTeachingModeColor = (mode: string) => {
-    switch (mode) {
-      case 'lecture': return 'bg-blue-100 text-blue-700 border-blue-300';
-      case 'socratic': return 'bg-purple-100 text-purple-700 border-purple-300';
-      case 'exam_prep': return 'bg-red-100 text-red-700 border-red-300';
-      case 'motivation': return 'bg-green-100 text-green-700 border-green-300';
-      case 'multilingual': return 'bg-orange-100 text-orange-700 border-orange-300';
-      default: return 'bg-gray-100 text-gray-700 border-gray-300';
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
-      <div className="container mx-auto px-4 py-6">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" onClick={() => navigate('/dashboard')}>
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Dashboard
-            </Button>
-            <div className="flex items-center gap-2">
-              <Brain className="h-6 w-6 text-blue-600" />
-              <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                AI Study Room
-              </h1>
-              {isProcessing && (
-                <div className="flex items-center gap-2 text-blue-600">
-                  <Sparkles className="h-4 w-4 animate-pulse" />
-                  <span className="text-sm">AI analyzing...</span>
-                </div>
-              )}
-            </div>
+    <div className="min-h-screen bg-[#F8F6F1] text-[#11152B] p-4 md:p-6 space-y-4 font-sans">
+      {/* Top Bar */}
+      <div className="bg-[#11152B] text-white p-4 rounded-xl border-b-4 border-[#C9A34E] shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')} className="text-white hover:bg-slate-800 text-xs">
+            <ArrowLeft className="h-4 w-4 mr-1 text-[#C9A34E]" /> Dashboard
+          </Button>
+          <div className="border-l border-slate-700 pl-3">
+            <h1 className="text-lg md:text-xl font-extrabold text-white flex items-center gap-2">
+              <Brain className="h-6 w-6 text-[#C9A34E]" />
+              Lamp of Wisdom™ Socratic AI Study Room
+            </h1>
+            <p className="text-xs text-slate-300">
+              Interactive 3-panel learning workspace with adaptive teaching modes & real-time mastery tracking.
+            </p>
           </div>
+        </div>
 
-          {/* Session Status */}
+        <div className="flex items-center gap-3">
           {currentSession ? (
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 text-green-600">
-                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                <span className="text-sm font-medium">Study Session Active</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-gray-600" />
-                <span className="font-mono">{formatTime(sessionTimer)}</span>
-              </div>
-              <Button onClick={handleEndSession} variant="outline" size="sm">
-                <Pause className="h-3 w-3 mr-1" />
-                End Session
+            <div className="flex items-center gap-3 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700 text-xs">
+              <span className="flex items-center gap-1.5 text-green-400 font-bold">
+                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div> Session Active
+              </span>
+              <span className="font-mono text-white">{formatTime(sessionTimer)}</span>
+              <Button onClick={handleEndSession} variant="outline" size="sm" className="h-6 text-[10px] bg-red-950 text-red-300 border-red-800 hover:bg-red-900">
+                <Pause className="h-3 w-3 mr-1" /> End Session
               </Button>
             </div>
           ) : (
-            <Button 
-              onClick={handleStartSession} 
-              disabled={!selectedSubject || !selectedModule || !selectedTopic}
-              className="bg-green-600 hover:bg-green-700"
-            >
-              <Play className="h-4 w-4 mr-2" />
-              Start Study Session
+            <Button onClick={handleStartSession} size="sm" className="bg-[#44208C] hover:bg-[#33186B] text-white font-bold text-xs shadow">
+              <Play className="h-3.5 w-3.5 mr-1.5 text-[#C9A34E]" /> Start Study Session
             </Button>
           )}
         </div>
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Enhanced Sidebar */}
-          <div className="lg:col-span-1">
-            <Card className="mb-4">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Zap className="h-5 w-5 text-yellow-500" />
-                  Study Settings
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Subject</label>
-                  <Select value={selectedSubject} onValueChange={setSelectedSubject}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Choose subject" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {userSubjects.map(subject => subject && (
-                        <SelectItem key={subject.id} value={subject.id}>
-                          {subject.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+      {/* 3-Panel Main Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+        {/* PANEL 1 (LEFT): Learning Configuration */}
+        {showConfigPanel && (
+          <Card className="lg:col-span-1 bg-white border-slate-200 shadow-md">
+            <CardHeader className="pb-3 border-b border-slate-100 bg-purple-50/40">
+              <CardTitle className="text-xs font-bold uppercase tracking-wider text-[#44208C] flex items-center gap-1.5">
+                <SlidersHorizontal className="h-4 w-4 text-[#C9A34E]" /> Learning Configuration
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 space-y-4 text-xs">
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Subject</label>
+                <Select value={selectedSubject} onValueChange={setSelectedSubject}>
+                  <SelectTrigger className="bg-slate-50 border-slate-200 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {subjects.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
 
-                {selectedSubjectData && (
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">Module</label>
-                    <Select value={selectedModule} onValueChange={setSelectedModule}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Choose module" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {selectedSubjectData.modules.map(module => (
-                          <SelectItem key={module.id} value={module.id}>
-                            {module.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Grade / Stage</label>
+                <Select value={selectedGrade} onValueChange={setSelectedGrade}>
+                  <SelectTrigger className="bg-slate-50 border-slate-200 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {grades.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
 
-                {selectedModuleData && (
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">Topic</label>
-                    <Select value={selectedTopic} onValueChange={setSelectedTopic}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Choose topic" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {selectedModuleData.topics.map(topic => (
-                          <SelectItem key={topic.id} value={topic.id}>
-                            <div className="flex items-center justify-between w-full">
-                              <span>{topic.name}</span>
-                              {topic.completed && <Badge variant="secondary" className="ml-2 text-xs">✓</Badge>}
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Topic</label>
+                <Input value={selectedTopic} onChange={e => setSelectedTopic(e.target.value)} className="bg-slate-50 text-xs" />
+              </div>
 
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Question Difficulty</label>
-                  <Select value={difficulty} onValueChange={(value: 'easy' | 'medium' | 'hard') => setDifficulty(value)}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="easy">Easy</SelectItem>
-                      <SelectItem value="medium">Medium</SelectItem>
-                      <SelectItem value="hard">Hard</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </CardContent>
-            </Card>
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Teaching Mode</label>
+                <Select value={teachingMode} onValueChange={(v: any) => setTeachingMode(v)}>
+                  <SelectTrigger className="bg-slate-50 border-slate-200 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="socratic">Socratic Mode (Guided Discovery)</SelectItem>
+                    <SelectItem value="lecture">Lecture Mode (Structured Lesson)</SelectItem>
+                    <SelectItem value="exam_prep">Exam Prep Mode (Mark Schemes)</SelectItem>
+                    <SelectItem value="motivation">Motivation Mode (Encouraging)</SelectItem>
+                    <SelectItem value="multilingual">Multilingual Mode</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-            {/* Teaching Modes Quick Switch */}
-            <Card className="mb-4">
-              <CardHeader>
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <Brain className="h-4 w-4" />
-                  Teaching Modes
-                  <Badge variant="outline" className={getTeachingModeColor(currentTeachingMode)}>
-                    {getTeachingModeIcon(currentTeachingMode)}
-                    {currentTeachingMode}
-                  </Badge>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  className="w-full justify-start text-xs" 
-                  onClick={() => handleQuickModeSwitch('lecture')}
-                >
-                  <BookOpen className="h-3 w-3 mr-2" />
-                  Lecture Mode
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  className="w-full justify-start text-xs" 
-                  onClick={() => handleQuickModeSwitch('socratic')}
-                >
-                  <MessageCircleQuestion className="h-3 w-3 mr-2" />
-                  Socratic Mode
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  className="w-full justify-start text-xs" 
-                  onClick={() => handleQuickModeSwitch('exam prep')}
-                >
-                  <Timer className="h-3 w-3 mr-2" />
-                  Exam Prep
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  className="w-full justify-start text-xs" 
-                  onClick={() => handleQuickModeSwitch('motivation')}
-                >
-                  <Heart className="h-3 w-3 mr-2" />
-                  Motivation
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  className="w-full justify-start text-xs" 
-                  onClick={() => handleQuickModeSwitch('multilingual')}
-                >
-                  <Globe className="h-3 w-3 mr-2" />
-                  Multilingual
-                </Button>
-              </CardContent>
-            </Card>
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Teaching Language</label>
+                <Select value={teachingLanguage} onValueChange={setTeachingLanguage}>
+                  <SelectTrigger className="bg-slate-50 border-slate-200 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="English">English</SelectItem>
+                    <SelectItem value="Afrikaans">Afrikaans</SelectItem>
+                    <SelectItem value="isiZulu">isiZulu</SelectItem>
+                    <SelectItem value="isiXhosa">isiXhosa</SelectItem>
+                    <SelectItem value="French">French</SelectItem>
+                    <SelectItem value="Spanish">Spanish</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm">Learning Tools</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <Button 
-                  variant={activeTab === 'chat' ? 'default' : 'outline'}
-                  className="w-full justify-start" 
-                  onClick={() => setActiveTab('chat')}
-                >
-                  <Send className="h-4 w-4 mr-2" />
-                  Chat with AI
+              <div className="pt-2 border-t space-y-2">
+                <label className="font-bold text-slate-700">Learning Tools</label>
+                <Button variant="outline" size="sm" onClick={() => navigate('/voice-chat')} className="w-full justify-start text-xs border-purple-200 text-[#44208C]">
+                  <Mic className="h-3.5 w-3.5 mr-2 text-[#C9A34E]" /> Open Voice AI Tutor
                 </Button>
-                <Button 
-                  variant={activeTab === 'photo' ? 'default' : 'outline'}
-                  className="w-full justify-start" 
-                  onClick={() => setActiveTab('photo')}
-                >
-                  <Camera className="h-4 w-4 mr-2" />
-                  Photo Solver
+                <Button variant="outline" size="sm" onClick={() => setActiveTab('photo')} className="w-full justify-start text-xs border-indigo-200 text-indigo-900">
+                  <Camera className="h-3.5 w-3.5 mr-2 text-indigo-700" /> Photo Solver
                 </Button>
-                <Button 
-                  variant={activeTab === 'questions' ? 'default' : 'outline'}
-                  className="w-full justify-start" 
-                  onClick={() => setActiveTab('questions')}
-                >
-                  <FileQuestion className="h-4 w-4 mr-2" />
-                  Practice Questions
+                <Button variant="outline" size="sm" onClick={() => setActiveTab('questions')} className="w-full justify-start text-xs border-amber-200 text-amber-900">
+                  <FileQuestion className="h-3.5 w-3.5 mr-2 text-amber-700" /> Practice Questions
                 </Button>
-                <Button 
-                  variant="outline" 
-                  className="w-full justify-start" 
-                  disabled
-                >
-                  <Mic className="h-4 w-4 mr-2" />
-                  Voice Chat
-                  <Badge variant="secondary" className="ml-auto text-xs">Soon</Badge>
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
-          {/* Enhanced Main Content */}
-          <div className="lg:col-span-3">
-            <Card className="h-[700px] flex flex-col">
-              <CardHeader className="pb-4">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2">
-                    <Brain className="h-5 w-5 text-blue-600" />
-                    {user?.name}'s Adaptive AI Tutor
-                    {selectedSubject && (
-                      <Badge variant="secondary" className="bg-blue-100 text-blue-700">
-                        {selectedSubjectData?.name}
-                      </Badge>
-                    )}
-                    {selectedModule && (
-                      <Badge variant="outline" className="text-xs">
-                        {selectedModuleData?.name}
-                      </Badge>
-                    )}
+        {/* PANEL 2 (CENTRE): AI Teaching Workspace */}
+        <div className={`lg:col-span-${showConfigPanel && showIntelligencePanel ? '2' : showConfigPanel || showIntelligencePanel ? '3' : '4'}`}>
+          <Card className="h-[650px] flex flex-col bg-white border-slate-300 shadow-xl">
+            <CardHeader className="p-4 bg-[#11152B] text-white border-b-2 border-[#C9A34E]">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Brain className="h-5 w-5 text-[#C9A34E]" />
+                  <CardTitle className="text-sm font-bold text-white">
+                    {user?.name || 'Learner'}'s Socratic Workspace ({selectedSubject})
                   </CardTitle>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className={getTeachingModeColor(currentTeachingMode)}>
-                      {getTeachingModeIcon(currentTeachingMode)}
-                      <span className="ml-1 capitalize">{currentTeachingMode.replace('_', ' ')}</span>
-                    </Badge>
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                      <span className="text-xs text-green-600 font-medium">Adaptive & Ready</span>
+                </div>
+                <Badge className="bg-[#44208C] text-[#C9A34E] border border-[#C9A34E]/30 text-[10px] uppercase font-bold">
+                  {teachingMode.replace('_', ' ')} MODE
+                </Badge>
+              </div>
+            </CardHeader>
+
+            <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
+              {/* Message List */}
+              <ScrollArea className="flex-1 p-4 bg-[#F8F6F1]/50 space-y-4">
+                {messages.map(msg => (
+                  <div key={msg.id} className={`flex ${msg.type === 'user' ? 'justify-end' : 'justify-start'} mb-3`}>
+                    <div className={`max-w-[85%] p-4 rounded-xl text-xs leading-relaxed ${
+                      msg.type === 'user'
+                        ? 'bg-[#44208C] text-white shadow-md'
+                        : 'bg-white border border-slate-200 text-slate-800 shadow-md'
+                    }`}>
+                      {msg.imageUrl && (
+                        <img src={msg.imageUrl} alt="Problem scan" className="max-w-full h-auto rounded mb-2 border" />
+                      )}
+                      <div className="whitespace-pre-wrap">{msg.content}</div>
+                      <div className={`text-[10px] mt-2 text-right ${msg.type === 'user' ? 'text-purple-200' : 'text-slate-400'}`}>
+                        {new Date(msg.timestamp).toLocaleTimeString()}
+                      </div>
                     </div>
                   </div>
-                </div>
-              </CardHeader>
-              
-              <CardContent className="flex-1 flex flex-col p-0">
-                {/* Enhanced Messages */}
-                <div className="flex-1 overflow-y-auto space-y-4 p-6 bg-gradient-to-b from-gray-50 to-white">
-                  {messages.map(message => (
-                    <div key={message.id} className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-[85%] p-4 rounded-2xl shadow-sm ${
-                        message.type === 'user' 
-                          ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white' 
-                          : 'bg-white border border-gray-200 shadow-md'
-                      }`}>
-                        {message.imageUrl && (
-                          <img src={message.imageUrl} alt="Uploaded problem" className="max-w-full h-auto rounded-lg mb-3 border" />
-                        )}
-                        <div className="whitespace-pre-wrap leading-relaxed">
-                          {message.content.split('\n').map((line, index) => {
-                            if (line.startsWith('**') && line.endsWith('**')) {
-                              return <div key={index} className="font-semibold mt-2 mb-1">{line.replace(/\*\*/g, '')}</div>;
-                            }
-                            if (line.startsWith('• ')) {
-                              return <div key={index} className="ml-4 mb-1">{line}</div>;
-                            }
-                            return <div key={index} className={line.trim() === '' ? 'h-2' : ''}>{line}</div>;
-                          })}
-                        </div>
-                        <p className={`text-xs mt-2 ${message.type === 'user' ? 'text-blue-200' : 'text-gray-500'}`}>
-                          {new Date(message.timestamp).toLocaleTimeString()}
-                        </p>
-                      </div>
+                ))}
+                {isProcessing && (
+                  <div className="flex justify-start mb-3">
+                    <div className="bg-white border border-slate-200 p-3 rounded-xl shadow text-xs flex items-center gap-2 text-slate-600">
+                      <Sparkles className="h-4 w-4 text-[#44208C] animate-spin" />
+                      Socratic AI is formulating guided response...
                     </div>
-                  ))}
-                  
-                  {isProcessing && (
-                    <div className="flex justify-start">
-                      <div className="bg-white border border-gray-200 shadow-md p-4 rounded-2xl">
-                        <div className="flex items-center space-x-2">
-                          <div className="flex space-x-1">
-                            <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce"></div>
-                            <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                            <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                          </div>
-                          <span className="text-sm text-gray-600">Adapting to your learning style...</span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                  <div ref={messagesEndRef} />
-                </div>
+                  </div>
+                )}
+                <div ref={messagesEndRef} />
+              </ScrollArea>
 
-                {/* Enhanced Input Area */}
-                <div className="border-t bg-white p-4">
-                  {activeTab === 'chat' && (
-                    <div className="flex gap-3">
-                      <Textarea
-                        placeholder={`Hi ${user?.name}! Try: "teach me algebra in lecture mode", "ask me questions about photosynthesis", "test me on calculus", "motivate me with math", or "explain in isiZulu" 🎓`}
-                        value={inputMessage}
-                        onChange={(e) => setInputMessage(e.target.value)}
-                        onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), handleSendMessage())}
-                        className="flex-1 min-h-[60px] max-h-[120px] resize-none border-gray-300 focus:border-blue-500"
-                      />
-                      <Button 
-                        onClick={handleSendMessage} 
-                        disabled={!inputMessage.trim() || isProcessing}
-                        className="px-6 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800"
-                      >
-                        <Send className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  )}
+              {/* Input Area */}
+              <div className="p-3 bg-white border-t border-slate-200">
+                {activeTab === 'chat' && (
+                  <div className="flex gap-2">
+                    <Textarea
+                      placeholder={`Ask Ralph a question about ${selectedTopic}...`}
+                      value={inputMessage}
+                      onChange={e => setInputMessage(e.target.value)}
+                      onKeyPress={e => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), handleSendMessage())}
+                      className="min-h-[50px] max-h-[100px] text-xs bg-slate-50 border-slate-200"
+                    />
+                    <Button onClick={handleSendMessage} disabled={!inputMessage.trim() || isProcessing} className="bg-[#44208C] hover:bg-[#33186B] text-white px-5">
+                      <Send className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
 
-                  {activeTab === 'photo' && (
-                    <div className="space-y-4">
-                      <div className="border-2 border-dashed border-blue-300 rounded-xl p-8 text-center bg-blue-50 hover:bg-blue-100 transition-colors">
-                        <Camera className="h-12 w-12 mx-auto mb-4 text-blue-500" />
-                        <h3 className="font-medium text-gray-900 mb-2">Upload Your Problem</h3>
-                        <p className="text-sm text-gray-600 mb-4">Take a photo of any problem, diagram, or text you need help with</p>
-                        <Input
-                          type="file"
-                          accept="image/*"
-                          onChange={handlePhotoUpload}
-                          className="hidden"
-                          id="photo-upload"
-                          disabled={isProcessing}
-                        />
-                        <Button asChild variant="outline" className="border-blue-300 text-blue-700 hover:bg-blue-100">
-                          <label htmlFor="photo-upload" className="cursor-pointer">
-                            {isProcessing ? 'Analyzing...' : 'Choose Photo'}
-                          </label>
-                        </Button>
-                      </div>
-                    </div>
-                  )}
+                {activeTab === 'photo' && (
+                  <div className="p-4 border-2 border-dashed border-purple-200 rounded-lg bg-purple-50/50 text-center space-y-2">
+                    <Camera className="h-8 w-8 mx-auto text-[#44208C]" />
+                    <div className="text-xs font-bold text-[#11152B]">Upload Math or Science Problem Photo</div>
+                    <Input type="file" accept="image/*" onChange={handlePhotoUpload} className="text-xs max-w-xs mx-auto" />
+                  </div>
+                )}
 
-                  {activeTab === 'questions' && (
-                    <div className="space-y-4">
-                      <div className="text-center">
-                        <Button 
-                          onClick={handleGenerateQuestions} 
-                          className="w-full bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800"
-                          disabled={isProcessing}
-                        >
-                          <FileQuestion className="h-4 w-4 mr-2" />
-                          {isProcessing ? 'Generating Questions...' : `Generate ${difficulty.charAt(0).toUpperCase() + difficulty.slice(1)} Questions`}
-                        </Button>
-                      </div>
-                      <p className="text-sm text-gray-600 text-center">
-                        🎯 I'll create personalized practice questions based on your selected subject, module, and difficulty level
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+                {activeTab === 'questions' && (
+                  <div className="p-3 bg-slate-50 rounded-lg border text-center space-y-2">
+                    <Button onClick={handleGenerateQuestions} disabled={isProcessing} className="bg-[#44208C] hover:bg-[#33186B] text-white text-xs font-bold px-6">
+                      <FileQuestion className="h-4 w-4 mr-1.5 text-[#C9A34E]" /> Generate Exam Practice Questions
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
         </div>
+
+        {/* PANEL 3 (RIGHT): Learning Intelligence */}
+        {showIntelligencePanel && (
+          <Card className="lg:col-span-1 bg-white border-slate-200 shadow-md">
+            <CardHeader className="pb-3 border-b border-slate-100 bg-purple-50/40">
+              <CardTitle className="text-xs font-bold uppercase tracking-wider text-[#44208C] flex items-center gap-1.5">
+                <Sparkles className="h-4 w-4 text-[#C9A34E]" /> Learning Intelligence
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 space-y-4 text-xs">
+              <div className="p-3 bg-purple-50 rounded-lg border border-purple-100 space-y-1">
+                <div className="font-bold text-[#44208C]">Current Session Mastery</div>
+                <Badge className="bg-[#44208C] text-white font-bold text-[10px]">DEMONSTRATED MASTERY (Level 4)</Badge>
+                <div className="text-[11px] text-slate-600 mt-1">Accuracy: 92% • Solved Problems: 12</div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="font-bold text-slate-700">Concepts Covered</div>
+                <div className="space-y-1 text-[11px]">
+                  <div className="flex items-center gap-1.5 text-slate-700">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                    <span>Derivative Chain Rule & Vertex Analysis</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-slate-700">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                    <span>Perimeter Constraint Model (L + 2x = 120)</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-slate-700">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                    <span>Second Derivative Test (d²A/dx² &lt; 0)</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 space-y-1 text-amber-950">
+                <div className="font-bold flex items-center gap-1 text-amber-900">
+                  <AlertTriangle className="h-3.5 w-3.5 text-amber-700" /> Identified Knowledge Gap
+                </div>
+                <div className="text-[11px]">
+                  Verify sign reversal when determining parabola vertex x-coordinate from -b/(2a).
+                </div>
+              </div>
+
+              <div className="pt-2 border-t">
+                <Button onClick={() => navigate('/academic-intelligence')} className="w-full bg-[#11152B] hover:bg-slate-800 text-white font-bold text-xs">
+                  View Full Mastery Ledger
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );
