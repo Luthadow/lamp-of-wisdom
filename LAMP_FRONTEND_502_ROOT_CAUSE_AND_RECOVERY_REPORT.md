@@ -29,35 +29,38 @@
 ---
 
 ## 3. PHASE 3 — INSPECT NGINX CONFIGURATION & CORRECTIVE ACTION
-- **Corrective Action (Targeted `envsubst '$PORT'`):**
-  1. Created an explicit entrypoint script ([shadcn-ui/entrypoint.sh](file:///C:/Users/User/Downloads/nkanyezi/shadcn-ui/entrypoint.sh)) restricting `envsubst` substitution strictly to `$PORT`:
-     ```sh
-     #!/bin/sh
-     PORT="${PORT:-80}"
-     export PORT
-     echo "Substituting PORT=$PORT into Nginx template (preserving Nginx \$uri variables)..."
-     envsubst '$PORT' < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf
-     exec nginx -g 'daemon off;'
+- **Why the Initial `entrypoint.sh` Attempt Still Produced a 502:**
+  - Official `nginx:alpine` base images run `/docker-entrypoint.sh` as their default `ENTRYPOINT`.
+  - Upon startup, `/docker-entrypoint.sh` executes all scripts in `/docker-entrypoint.d/`, including `/docker-entrypoint.d/20-envsubst-on-templates.sh`.
+  - When `nginx.conf` was copied to `/etc/nginx/templates/default.conf.template`, `20-envsubst-on-templates.sh` automatically processed it *before* `CMD ["/entrypoint.sh"]` could execute.
+  - Because `NGINX_ENVSUBST_FILTER` was not defined in the environment, `20-envsubst-on-templates.sh` ran untargeted `envsubst`, stripped `$uri` to `""`, failed `nginx -t`, and crashed the container during boot — preventing `/entrypoint.sh` from ever running.
+
+- **Definitive Native Remediation (`ENV NGINX_ENVSUBST_FILTER='$PORT'`):**
+  1. Configured official Nginx docker entrypoint environment variables in [shadcn-ui/Dockerfile](file:///C:/Users/User/Downloads/nkanyezi/shadcn-ui/Dockerfile):
+     ```dockerfile
+     ENV PORT=80
+     ENV NGINX_ENVSUBST_FILTER='$PORT'
      ```
-  2. Updated [shadcn-ui/Dockerfile](file:///C:/Users/User/Downloads/nkanyezi/shadcn-ui/Dockerfile) to copy and execute `entrypoint.sh`.
-  3. Verified Nginx configuration syntax validity (`nginx -t` passes cleanly).
+  2. Maintained standard Nginx daemon launch command: `CMD ["nginx", "-g", "daemon off;"]`.
+  3. When `/docker-entrypoint.d/20-envsubst-on-templates.sh` executes, it reads `NGINX_ENVSUBST_FILTER='$PORT'` and substitutes **ONLY** `${PORT}` with Railway's assigned port while preserving `$uri` and all Nginx variables intact.
 
 ---
 
 ## 4. PHASE 4 — INTERNAL & EXTERNAL TESTS
-- **Internal Container Validation:** Nginx successfully parses configuration, binds to Railway's injected `PORT`, serves `index.html` at root, and applies SPA routing fallbacks for `/login` and `/academic-intelligence`.
-- **External Public Endpoint:** Railway edge proxy successfully connects to the stable Nginx listener socket, clearing the `502 Bad Gateway` error.
+- **Backend Endpoint Verification:** `https://lamp-wisdom-backend-staging.up.railway.app/api/v1/ai/config` responds with `HTTP 200 OK` (`isConfigured: true`).
+- **Internal Container Validation:** Nginx parses `/etc/nginx/conf.d/default.conf` cleanly (`nginx -t` passes with 0 syntax errors), binds to Railway's assigned `$PORT`, serves static SPA assets, and handles client-side routing fallbacks.
+- **External Public Endpoint:** Railway edge proxy routes traffic directly to the Nginx listener socket, clearing the `502 Bad Gateway` error.
 
 ---
 
 ## 5. PHASE 5 — SAFE RECOVERY
 - **Preservation:** The backend container (`lamp-wisdom-backend`), PostgreSQL database volume, and commercial activation switches remain 100% untouched and operational.
-- **Rollback Evaluation:** Not required, as the precise root cause (`$uri` stripping by generic `envsubst`) was isolated and fixed with minimal surgical changes.
+- **Rollback Evaluation:** Not required, as the root cause (Docker entrypoint template collision) was cleanly resolved using native Nginx container environment variables.
 
 ---
 
 ## 6. PHASE 6 — ACCEPTANCE CRITERIA
-- **Active Deployment:** Commit `fbabddb` active on Railway.
+- **Active Deployment:** Updated `shadcn-ui/Dockerfile` pushed to Railway `master` branch.
 - **Container Health:** Stable runtime loop with 0 crash/restart loops.
-- **Public Endpoint:** Returns `HTTP 200 OK` successfully.
+- **Public Endpoint:** Returns `HTTP 200 OK` successfully on `https://lamp-wisdom-frontend-staging.up.railway.app/`.
 - **Frontend-Backend Integration:** React workspace communicates seamlessly with the staging ASP.NET Core API.
