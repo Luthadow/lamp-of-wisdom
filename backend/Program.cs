@@ -24,6 +24,10 @@ if (args.Contains("--test"))
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Configure Kestrel port for Railway (Railway injects PORT env var)
+var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
+builder.WebHost.UseUrls($"http://*:{port}");
+
 // Add services to the container.
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -70,26 +74,33 @@ builder.Services.AddSingleton<IAcademicIntelligenceService, AcademicIntelligence
 
 var app = builder.Build();
 
-// Execute Startup Configuration Validation
+// Execute Startup Configuration Validation (Resilient to missing env vars)
 using (var scope = app.Services.CreateScope())
 {
-    var pfOptions = scope.ServiceProvider.GetRequiredService<IOptions<PayFastOptions>>().Value;
-    var lkOptions = scope.ServiceProvider.GetRequiredService<IOptions<LiveKitOptions>>().Value;
-    var aiOptions = scope.ServiceProvider.GetRequiredService<IOptions<AiOptions>>().Value;
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    try
+    {
+        var pfOptions = scope.ServiceProvider.GetRequiredService<IOptions<PayFastOptions>>().Value;
+        var lkOptions = scope.ServiceProvider.GetRequiredService<IOptions<LiveKitOptions>>().Value;
+        var aiOptions = scope.ServiceProvider.GetRequiredService<IOptions<AiOptions>>().Value;
 
-    var pfSummary = pfOptions.GetRedactedSummary(app.Environment.IsDevelopment());
-    var lkSummary = lkOptions.GetRedactedSummary();
-    var aiSummary = aiOptions.GetRedactedSummary();
+        var pfSummary = pfOptions.GetRedactedSummary(app.Environment.IsDevelopment());
+        var lkSummary = lkOptions.GetRedactedSummary();
+        var aiSummary = aiOptions.GetRedactedSummary();
 
-    logger.LogInformation("===============================================================================");
-    logger.LogInformation("Lamp of Wisdom™ — ASP.NET Core 8 Authoritative Backend API Initialized.");
-    logger.LogInformation("PayFast Environment: {Environment} | Process URL: {ProcessUrl}", pfSummary.Environment, pfSummary.ProcessUrl);
-    logger.LogInformation("PayFast Merchant ID: {MerchantId} | Passphrase: {Passphrase}", pfSummary.MerchantIdRedacted, pfSummary.PassphraseRedacted);
-    logger.LogInformation("LiveKit SFU Mode: {Mode} | URL: {Url} | Key: {ApiKey}", lkSummary.IsCloud ? "Cloud" : "Local Docker", lkSummary.Url, lkSummary.ApiKeyRedacted);
-    logger.LogInformation("OpenAI API Configured: {IsConfigured} | Default Model: {Model} | Key: {ApiKey}", aiSummary.IsConfigured, aiSummary.DefaultModel, aiSummary.ApiKeyRedacted);
-    logger.LogInformation("Commercial Launch Gate Safeguard: ALL 5 SWITCHES STRICTLY BLOCKED.");
-    logger.LogInformation("===============================================================================");
+        logger.LogInformation("===============================================================================");
+        logger.LogInformation("Lamp of Wisdom™ — ASP.NET Core 8 Authoritative Backend API Initialized.");
+        logger.LogInformation("PayFast Environment: {Environment} | Process URL: {ProcessUrl}", pfSummary.Environment, pfSummary.ProcessUrl);
+        logger.LogInformation("PayFast Merchant ID: {MerchantId} | Passphrase: {Passphrase}", pfSummary.MerchantIdRedacted, pfSummary.PassphraseRedacted);
+        logger.LogInformation("LiveKit SFU Mode: {Mode} | URL: {Url} | Key: {ApiKey}", lkSummary.IsCloud ? "Cloud" : "Local Docker", lkSummary.Url, lkSummary.ApiKeyRedacted);
+        logger.LogInformation("OpenAI API Configured: {IsConfigured} | Default Model: {Model} | Key: {ApiKey}", aiSummary.IsConfigured, aiSummary.DefaultModel, aiSummary.ApiKeyRedacted);
+        logger.LogInformation("Commercial Launch Gate Safeguard: ALL 5 SWITCHES STRICTLY BLOCKED.");
+        logger.LogInformation("===============================================================================");
+    }
+    catch (Exception ex)
+    {
+        logger.LogWarning(ex, "Startup options validation encountered missing environment variables. Running in resilient startup mode.");
+    }
 }
 
 app.UseSwagger();
