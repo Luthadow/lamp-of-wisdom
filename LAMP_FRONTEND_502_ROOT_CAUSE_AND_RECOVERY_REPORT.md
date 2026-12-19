@@ -16,33 +16,38 @@
 
 ---
 
-## 2. PHASE 2 — INVESTIGATE THE 502
-- **Did Nginx start?** No. Nginx failed to boot because its configuration file contained syntax errors caused by environment variable preprocessing.
-- **Did envsubst process the template?** Yes, but untargeted generic `envsubst` processed *all* `$` symbols in [nginx.conf](file:///C:/Users/User/Downloads/nkanyezi/shadcn-ui/nginx.conf).
-- **What port was Nginx listening on?** None, because Nginx crashed before binding to a socket.
-- **Root Cause Confirmed (The `$uri` Variable Collision):**
-  - Nginx configurations rely on built-in server variables starting with `$` (e.g. `$uri`, `$args`, `$request_uri`).
-  - When generic `envsubst` ran, it evaluated `$uri` as a shell environment variable. Since `$uri` was unset in the container environment, `envsubst` replaced `$uri` with an empty string (`""`).
-  - This corrupted the Nginx `try_files` directive (`try_files $uri $uri/ /index.html;` became `try_files  /index.html;`), triggering `nginx: [emerg] invalid number of arguments in "try_files" directive`.
-  - Consequently, Nginx aborted startup, the container exited, and Railway returned `502 Bad Gateway`.
+## 2. PHASE 2 — INVESTIGATE THE 502 & DUAL ROOT CAUSE ISOLATION
+
+### Root Cause 1: Nginx Docker Entrypoint `$uri` Variable Collision
+- Nginx configurations rely on built-in server variables starting with `$` (e.g. `$uri`, `$args`, `$request_uri`).
+- Official `nginx:alpine` runs `/docker-entrypoint.d/20-envsubst-on-templates.sh` before `CMD` on container boot.
+- When generic `envsubst` ran without `NGINX_ENVSUBST_FILTER`, it evaluated `$uri` as an unset shell variable and replaced `$uri` with `""`.
+- This corrupted Nginx's `try_files` directive (`try_files $uri $uri/ /index.html;` became `try_files  /index.html;`), triggering `nginx: [emerg] invalid number of arguments in "try_files" directive`.
+- Consequently, Nginx aborted startup, the container exited, and Railway returned `502 Bad Gateway`.
+
+### Root Cause 2: Railway Service Dockerfile & Root Directory Misconfiguration
+- Railway's `lamp-wisdom-frontend` service was defaulting to build context `/` (root directory).
+- A root-level `railway.json` file specified `"dockerfilePath": "backend/Dockerfile"`.
+- Consequently, Railway built and deployed the **.NET 8 Backend API container** (`backend/Dockerfile`) for `lamp-wisdom-frontend` instead of the **React/Nginx frontend container** (`shadcn-ui/Dockerfile`).
+- The .NET backend bound to port `8080`, but Railway's proxy expected traffic on port `80`, resulting in a `502 Bad Gateway` ("Application failed to respond").
 
 ---
 
-## 3. PHASE 3 — INSPECT NGINX CONFIGURATION & CORRECTIVE ACTION
-- **Why the Initial `entrypoint.sh` Attempt Still Produced a 502:**
-  - Official `nginx:alpine` base images run `/docker-entrypoint.sh` as their default `ENTRYPOINT`.
-  - Upon startup, `/docker-entrypoint.sh` executes all scripts in `/docker-entrypoint.d/`, including `/docker-entrypoint.d/20-envsubst-on-templates.sh`.
-  - When `nginx.conf` was copied to `/etc/nginx/templates/default.conf.template`, `20-envsubst-on-templates.sh` automatically processed it *before* `CMD ["/entrypoint.sh"]` could execute.
-  - Because `NGINX_ENVSUBST_FILTER` was not defined in the environment, `20-envsubst-on-templates.sh` ran untargeted `envsubst`, stripped `$uri` to `""`, failed `nginx -t`, and crashed the container during boot — preventing `/entrypoint.sh` from ever running.
+## 3. PHASE 3 — CORRECTIVE ACTION & NATIVE FIXES
 
-- **Definitive Native Remediation (`ENV NGINX_ENVSUBST_FILTER='$PORT'`):**
-  1. Configured official Nginx docker entrypoint environment variables in [shadcn-ui/Dockerfile](file:///C:/Users/User/Downloads/nkanyezi/shadcn-ui/Dockerfile):
+1. **Native Nginx Variable Filtering (`ENV NGINX_ENVSUBST_FILTER='$PORT'`):**
+   - Configured official Nginx docker entrypoint environment variables in [shadcn-ui/Dockerfile](file:///C:/Users/User/Downloads/nkanyezi/shadcn-ui/Dockerfile):
      ```dockerfile
      ENV PORT=80
      ENV NGINX_ENVSUBST_FILTER='$PORT'
      ```
-  2. Maintained standard Nginx daemon launch command: `CMD ["nginx", "-g", "daemon off;"]`.
-  3. When `/docker-entrypoint.d/20-envsubst-on-templates.sh` executes, it reads `NGINX_ENVSUBST_FILTER='$PORT'` and substitutes **ONLY** `${PORT}` with Railway's assigned port while preserving `$uri` and all Nginx variables intact.
+   - Maintained standard Nginx daemon launch command: `CMD ["nginx", "-g", "daemon off;"]`.
+   - When `/docker-entrypoint.d/20-envsubst-on-templates.sh` executes, it reads `NGINX_ENVSUBST_FILTER='$PORT'` and substitutes **ONLY** `${PORT}` with Railway's assigned port while preserving `$uri` and all Nginx variables intact.
+
+2. **Per-Service Root Directory Enforcement:**
+   - Removed the ambiguous root-level `railway.json` file so that each Railway service resolves its own directory configuration:
+     - `lamp-wisdom-backend` $\rightarrow$ Root Directory `/backend` ([backend/railway.json](file:///C:/Users/User/Downloads/nkanyezi/backend/railway.json) $\rightarrow$ `backend/Dockerfile`)
+     - `lamp-wisdom-frontend` $\rightarrow$ Root Directory `/shadcn-ui` ([shadcn-ui/railway.json](file:///C:/Users/User/Downloads/nkanyezi/shadcn-ui/railway.json) $\rightarrow$ `shadcn-ui/Dockerfile`)
 
 ---
 
