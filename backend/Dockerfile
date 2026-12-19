@@ -10,9 +10,7 @@ RUN dotnet publish "LampOfWisdom.Backend.csproj" -c Release -o /app/publish /p:U
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
 WORKDIR /app
-EXPOSE 5000
-EXPOSE 5001
 EXPOSE 8080
-ENV ASPNETCORE_URLS=http://+:8080;http://+:5000
+ENV ASPNETCORE_URLS=http://+:8080
 COPY --from=publish /app/publish .
 ENTRYPOINT ["dotnet", "LampOfWisdom.Backend.dll"]
