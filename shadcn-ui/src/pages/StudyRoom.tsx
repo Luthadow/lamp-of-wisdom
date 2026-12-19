@@ -18,20 +18,17 @@ import {
   ArrowLeft,
   Sparkles,
   Brain,
-  Zap,
   Play,
   Pause,
   Clock,
   BookOpen,
-  MessageCircleQuestion,
-  Timer,
-  Heart,
-  Globe,
   ShieldCheck,
   CheckCircle2,
   AlertTriangle,
   ChevronRight,
-  SlidersHorizontal
+  SlidersHorizontal,
+  HelpCircle,
+  RotateCcw
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -47,8 +44,8 @@ export default function StudyRoom() {
   const [selectedGrade, setSelectedGrade] = useState<string>('Grade 12');
   const [selectedTopic, setSelectedTopic] = useState<string>('Calculus & Optimization');
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard' | 'adaptive'>('adaptive');
-  const [teachingMode, setTeachingMode] = useState<'lecture' | 'socratic' | 'exam_prep' | 'motivation' | 'multilingual'>('socratic');
   const [teachingLanguage, setTeachingLanguage] = useState<string>('English');
+  const [explanationPace, setExplanationPace] = useState<'standard' | 'simplified' | 'advanced'>('standard');
 
   const [messages, setMessages] = useState<AIMessage[]>([]);
   const [inputMessage, setInputMessage] = useState('');
@@ -84,24 +81,22 @@ export default function StudyRoom() {
   }, [currentSession]);
 
   useEffect(() => {
-    // Generate intelligent academic welcome message
+    // Streamlined concise academic greeting with 3 entry points
     const welcomeMsg: AIMessage = {
       id: 'welcome',
       type: 'ai',
-      content: `Welcome to your Socratic AI Study Room, ${user?.name || 'Learner'}! 🎓
+      content: `Hello, ${user?.name || 'Learner'}! 👋
 
-I am Ralph, your adaptive AI Tutor. I'm configured for **${selectedSubject} (${selectedGrade} ${selectedCurriculum})** in **${teachingMode.toUpperCase()}** mode.
+Ready to master **${selectedSubject} (${selectedTopic})** today? I automatically adapt my teaching to your questions and pace.
 
-**Current Learning Objectives:**
-• Master ${selectedTopic} principles & step-by-step problem solving
-• SymPy symbolic verification & step-by-step marking rubrics
-• 4-Tier Mastery Progression tracking (${teachingLanguage})
-
-How would you like to start today? Ask a question, paste a problem, or request an exam-style practice question below!`,
+**Quick Entry Points:**
+• **Continue Learning:** Resume your ${selectedTopic} session
+• **Choose a Subject:** Switch to another topic or grade
+• **Ask Anything:** Type your question or problem below in plain English, Afrikaans, or isiZulu!`,
       timestamp: new Date().toISOString()
     };
     setMessages([welcomeMsg]);
-  }, [selectedSubject, selectedGrade, selectedCurriculum, teachingMode, teachingLanguage]);
+  }, [selectedSubject, selectedGrade, selectedCurriculum, selectedTopic]);
 
   const handleStartSession = () => {
     startStudySession(selectedSubject, 'Core Module', selectedTopic);
@@ -115,23 +110,23 @@ How would you like to start today? Ask a question, paste a problem, or request a
     }
   };
 
-  const handleSendMessage = async () => {
-    if (!inputMessage.trim()) return;
+  const handleSendMessage = async (textToSend?: string) => {
+    const msg = textToSend || inputMessage;
+    if (!msg.trim()) return;
 
     const userMessage: AIMessage = {
       id: Date.now().toString(),
       type: 'user',
-      content: inputMessage,
+      content: msg,
       timestamp: new Date().toISOString()
     };
 
     setMessages(prev => [...prev, userMessage]);
-    const messageToSend = inputMessage;
-    setInputMessage('');
+    if (!textToSend) setInputMessage('');
 
     try {
-      const modeInstruction = `[MODE: ${teachingMode.toUpperCase()} | LANG: ${teachingLanguage}] ${messageToSend}`;
-      const aiResponse = await sendMessage(modeInstruction, selectedSubject, selectedTopic);
+      const adaptiveInstruction = `[LANG: ${teachingLanguage} | PACE: ${explanationPace}] ${msg}`;
+      const aiResponse = await sendMessage(adaptiveInstruction, selectedSubject, selectedTopic);
       setMessages(prev => [...prev, aiResponse]);
     } catch (error) {
       toast.error('AI Tutor connection error. Please retry.');
@@ -193,7 +188,7 @@ How would you like to start today? Ask a question, paste a problem, or request a
               Lamp of Wisdom™ Socratic AI Study Room
             </h1>
             <p className="text-xs text-slate-300">
-              Interactive 3-panel learning workspace with adaptive teaching modes & real-time mastery tracking.
+              Adaptive AI Tutor automatically tailoring explanations, practice, & language to your progress.
             </p>
           </div>
         </div>
@@ -224,7 +219,7 @@ How would you like to start today? Ask a question, paste a problem, or request a
           <Card className="lg:col-span-1 bg-white border-slate-200 shadow-md">
             <CardHeader className="pb-3 border-b border-slate-100 bg-purple-50/40">
               <CardTitle className="text-xs font-bold uppercase tracking-wider text-[#44208C] flex items-center gap-1.5">
-                <SlidersHorizontal className="h-4 w-4 text-[#C9A34E]" /> Learning Configuration
+                <SlidersHorizontal className="h-4 w-4 text-[#C9A34E]" /> Academic Setup
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 space-y-4 text-xs">
@@ -254,32 +249,47 @@ How would you like to start today? Ask a question, paste a problem, or request a
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-slate-700">Teaching Mode</label>
-                <Select value={teachingMode} onValueChange={(v: any) => setTeachingMode(v)}>
+                <label className="font-bold text-slate-700">Difficulty</label>
+                <Select value={difficulty} onValueChange={(v: any) => setDifficulty(v)}>
                   <SelectTrigger className="bg-slate-50 border-slate-200 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="socratic">Socratic Mode (Guided Discovery)</SelectItem>
-                    <SelectItem value="lecture">Lecture Mode (Structured Lesson)</SelectItem>
-                    <SelectItem value="exam_prep">Exam Prep Mode (Mark Schemes)</SelectItem>
-                    <SelectItem value="motivation">Motivation Mode (Encouraging)</SelectItem>
-                    <SelectItem value="multilingual">Multilingual Mode</SelectItem>
+                    <SelectItem value="adaptive">Adaptive AI (Recommended)</SelectItem>
+                    <SelectItem value="easy">Easy (Foundation)</SelectItem>
+                    <SelectItem value="medium">Medium (Standard)</SelectItem>
+                    <SelectItem value="hard">Hard (Advanced)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700">Teaching Language</label>
-                <Select value={teachingLanguage} onValueChange={setTeachingLanguage}>
-                  <SelectTrigger className="bg-slate-50 border-slate-200 text-xs"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="English">English</SelectItem>
-                    <SelectItem value="Afrikaans">Afrikaans</SelectItem>
-                    <SelectItem value="isiZulu">isiZulu</SelectItem>
-                    <SelectItem value="isiXhosa">isiXhosa</SelectItem>
-                    <SelectItem value="French">French</SelectItem>
-                    <SelectItem value="Spanish">Spanish</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="space-y-1 pt-2 border-t">
+                <label className="font-bold text-slate-700">Optional Preferences</label>
+                <div className="space-y-2">
+                  <div>
+                    <span className="text-[11px] text-slate-500 block mb-1">Language</span>
+                    <Select value={teachingLanguage} onValueChange={setTeachingLanguage}>
+                      <SelectTrigger className="bg-slate-50 border-slate-200 text-xs h-8"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="English">English</SelectItem>
+                        <SelectItem value="Afrikaans">Afrikaans</SelectItem>
+                        <SelectItem value="isiZulu">isiZulu</SelectItem>
+                        <SelectItem value="isiXhosa">isiXhosa</SelectItem>
+                        <SelectItem value="French">French</SelectItem>
+                        <SelectItem value="Spanish">Spanish</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-slate-500 block mb-1">Explanation Pace</span>
+                    <Select value={explanationPace} onValueChange={(v: any) => setExplanationPace(v)}>
+                      <SelectTrigger className="bg-slate-50 border-slate-200 text-xs h-8"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="standard">Standard Pace</SelectItem>
+                        <SelectItem value="simplified">Simplified Step-by-Step</SelectItem>
+                        <SelectItem value="advanced">Advanced Accelerated</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
               </div>
 
               <div className="pt-2 border-t space-y-2">
@@ -306,16 +316,29 @@ How would you like to start today? Ask a question, paste a problem, or request a
                 <div className="flex items-center gap-2">
                   <Brain className="h-5 w-5 text-[#C9A34E]" />
                   <CardTitle className="text-sm font-bold text-white">
-                    {user?.name || 'Learner'}'s Socratic Workspace ({selectedSubject})
+                    {user?.name || 'Learner'}'s Socratic AI Workspace ({selectedSubject})
                   </CardTitle>
                 </div>
                 <Badge className="bg-[#44208C] text-[#C9A34E] border border-[#C9A34E]/30 text-[10px] uppercase font-bold">
-                  {teachingMode.replace('_', ' ')} MODE
+                  ADAPTIVE TUTOR
                 </Badge>
               </div>
             </CardHeader>
 
             <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
+              {/* 3 Quick Entry Buttons */}
+              <div className="p-3 bg-purple-50/60 border-b border-purple-100 flex flex-wrap gap-2 text-xs">
+                <Button size="sm" onClick={handleStartSession} className="bg-[#44208C] hover:bg-[#33186B] text-white text-xs h-7">
+                  <Play className="h-3 w-3 mr-1 text-[#C9A34E]" /> Continue Learning
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setShowConfigPanel(true)} className="border-purple-300 text-purple-900 text-xs h-7">
+                  <BookOpen className="h-3 w-3 mr-1 text-purple-700" /> Choose a Subject
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => handleSendMessage("Ask me a Socratic practice question on this topic.")} className="border-indigo-300 text-indigo-900 text-xs h-7">
+                  <HelpCircle className="h-3 w-3 mr-1 text-indigo-700" /> Ask Anything
+                </Button>
+              </div>
+
               {/* Message List */}
               <ScrollArea className="flex-1 p-4 bg-[#F8F6F1]/50 space-y-4">
                 {messages.map(msg => (
@@ -339,7 +362,7 @@ How would you like to start today? Ask a question, paste a problem, or request a
                   <div className="flex justify-start mb-3">
                     <div className="bg-white border border-slate-200 p-3 rounded-xl shadow text-xs flex items-center gap-2 text-slate-600">
                       <Sparkles className="h-4 w-4 text-[#44208C] animate-spin" />
-                      Socratic AI is formulating guided response...
+                      Adaptive AI is formulating response...
                     </div>
                   </div>
                 )}
@@ -351,13 +374,13 @@ How would you like to start today? Ask a question, paste a problem, or request a
                 {activeTab === 'chat' && (
                   <div className="flex gap-2">
                     <Textarea
-                      placeholder={`Ask Ralph a question about ${selectedTopic}...`}
+                      placeholder={`Ask a question or try: "explain like a teacher", "quiz me", "explain in ${teachingLanguage}"...`}
                       value={inputMessage}
                       onChange={e => setInputMessage(e.target.value)}
                       onKeyPress={e => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), handleSendMessage())}
                       className="min-h-[50px] max-h-[100px] text-xs bg-slate-50 border-slate-200"
                     />
-                    <Button onClick={handleSendMessage} disabled={!inputMessage.trim() || isProcessing} className="bg-[#44208C] hover:bg-[#33186B] text-white px-5">
+                    <Button onClick={() => handleSendMessage()} disabled={!inputMessage.trim() || isProcessing} className="bg-[#44208C] hover:bg-[#33186B] text-white px-5">
                       <Send className="h-4 w-4" />
                     </Button>
                   </div>
@@ -366,7 +389,7 @@ How would you like to start today? Ask a question, paste a problem, or request a
                 {activeTab === 'photo' && (
                   <div className="p-4 border-2 border-dashed border-purple-200 rounded-lg bg-purple-50/50 text-center space-y-2">
                     <Camera className="h-8 w-8 mx-auto text-[#44208C]" />
-                    <div className="text-xs font-bold text-[#11152B]">Upload Math or Science Problem Photo</div>
+                    <div className="text-xs font-bold text-[#11152B]">Upload Problem Photo</div>
                     <Input type="file" accept="image/*" onChange={handlePhotoUpload} className="text-xs max-w-xs mx-auto" />
                   </div>
                 )}
@@ -374,7 +397,7 @@ How would you like to start today? Ask a question, paste a problem, or request a
                 {activeTab === 'questions' && (
                   <div className="p-3 bg-slate-50 rounded-lg border text-center space-y-2">
                     <Button onClick={handleGenerateQuestions} disabled={isProcessing} className="bg-[#44208C] hover:bg-[#33186B] text-white text-xs font-bold px-6">
-                      <FileQuestion className="h-4 w-4 mr-1.5 text-[#C9A34E]" /> Generate Exam Practice Questions
+                      <FileQuestion className="h-4 w-4 mr-1.5 text-[#C9A34E]" /> Generate Practice Questions
                     </Button>
                   </div>
                 )}
@@ -393,7 +416,7 @@ How would you like to start today? Ask a question, paste a problem, or request a
             </CardHeader>
             <CardContent className="p-4 space-y-4 text-xs">
               <div className="p-3 bg-purple-50 rounded-lg border border-purple-100 space-y-1">
-                <div className="font-bold text-[#44208C]">Current Session Mastery</div>
+                <div className="font-bold text-[#44208C]">Session Mastery Progress</div>
                 <Badge className="bg-[#44208C] text-white font-bold text-[10px]">DEMONSTRATED MASTERY (Level 4)</Badge>
                 <div className="text-[11px] text-slate-600 mt-1">Accuracy: 92% • Solved Problems: 12</div>
               </div>
@@ -409,19 +432,6 @@ How would you like to start today? Ask a question, paste a problem, or request a
                     <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
                     <span>Perimeter Constraint Model (L + 2x = 120)</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-slate-700">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
-                    <span>Second Derivative Test (d²A/dx² &lt; 0)</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 space-y-1 text-amber-950">
-                <div className="font-bold flex items-center gap-1 text-amber-900">
-                  <AlertTriangle className="h-3.5 w-3.5 text-amber-700" /> Identified Knowledge Gap
-                </div>
-                <div className="text-[11px]">
-                  Verify sign reversal when determining parabola vertex x-coordinate from -b/(2a).
                 </div>
               </div>
 

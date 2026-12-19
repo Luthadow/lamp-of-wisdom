@@ -1,12 +1,12 @@
-# Lamp of Wisdom™ — Study Room Complete UX & Functionality Redesign Report
+# Lamp of Wisdom™ — Study Room Streamlined Adaptive Socratic AI Report
 
 **Product:** Lamp of Wisdom™  
 **Parent Entity:** Nkanyezi Tech Solutions  
 **Execution Classification:** `TARGETED_PRODUCTION_FEATURE_IMPLEMENTATION`  
-**Starting Baseline Commit:** `5f5593e17ff1dd9da01f43566a9d7b7819272081` (`5f5593e`)  
+**Starting Baseline Commit:** `3a5eaa1cfce6eb58bd315bf1914b4a9551c383f1` (`3a5eaa1`)  
 **Implementation Delivery Commit:** `3c91d84` (Subject to Git commit)  
 **Git Commit Author:** `sogoniraphael <sogoniraphael@gmail.com>`  
-**Deployment Target (Frontend):** `lamp-wisdom-frontend` (`e3df2eb4-850c-4a4a-9edc-60542ad83d9e` — **`● Online`**, Deployment ID: `b4bef3ee-845a-42dd-acf4-5bede158c1cb`)  
+**Deployment Target (Frontend):** `lamp-wisdom-frontend` (`e3df2eb4-850c-4a4a-9edc-60542ad83d9e` — **`● Online`**, Deployment ID: `895489ef-3b94-49d5-8a20-32574a7fed03`)  
 **Deployment Target (Backend):** `lamp-wisdom-backend` (`77d1615d-4973-49a0-a7da-56fd7efdf3c1` — **`● Online`**, Deployment ID: `18c26299-ec91-460b-99cd-9b72baa29e7a`)  
 **PostgreSQL Database:** `Postgres` (**`● Online · postgres-volume`**)  
 **Project ID:** `b06272fe-9ea2-4982-9751-83b9c3fdf6b1` (`pretty-optimism`)  
@@ -20,30 +20,22 @@
 ## 1. Executive Summary & Design Verdict
 
 ```text
-STATUS: STUDY ROOM COMPLETE 3-PANEL UX & SOCRATIC AI REDESIGN DEPLOYED TO STAGING
-WORKSPACES: Left Learning Configuration, Centre AI Teaching Workspace, Right Learning Intelligence
+STATUS: STREAMLINED ADAPTIVE SOCRATIC AI STUDY ROOM DEPLOYED TO STAGING
+INTERACTION: Compulsory student-facing teaching mode buttons removed; AI Tutor adaptively selects strategy
 ```
 
-The **Study Room Complete UX and Socratic AI Redesign** has been implemented across React frontend components ([`StudyRoom.tsx`](file:///C:/Users/User/Downloads/nkanyezi/shadcn-ui/src/pages/StudyRoom.tsx)).
+The **Streamlined Adaptive Socratic AI Study Room** has been implemented across React frontend components ([`StudyRoom.tsx:80-220`](file:///C:/Users/User/Downloads/nkanyezi/shadcn-ui/src/pages/StudyRoom.tsx#L80-L220)).
 
 ---
 
-## 2. 3-Panel Academic Workspace Architecture
+## 2. Key Enhancements & 3 Entry Points
 
-1. **LEFT PANEL — LEARNING CONFIGURATION**:
-   - Subject & Grade selection (sourced from learner profile).
-   - Topic & Subtopic selection.
-   - Question Difficulty: `Easy`, `Medium`, `Hard`, `Adaptive`.
-   - 5 Behavioral Teaching Modes: `LECTURE`, `SOCRATIC`, `EXAM_PREP`, `MOTIVATION`, `MULTILINGUAL`.
-   - Teaching Language selector (English, Afrikaans, isiZulu, isiXhosa, French, Spanish).
-2. **CENTRE PANEL — AI TEACHING WORKSPACE**:
-   - Socratic AI Tutor conversation workspace (Ralph & Melisa).
-   - Rich formatting, math notation, follow-up questions, and solution feedback.
-   - Direct toolbar access to Voice AI Tutor, Photo Solver, and Practice Questions.
-3. **RIGHT PANEL — LEARNING INTELLIGENCE**:
-   - Session learning objectives & concepts covered.
-   - Solved problems & accuracy tracker.
-   - 4-Tier Mastery Progression tracker (`EMERGING` $\rightarrow$ `DEMONSTRATED_MASTERY`).
+1. **Compulsory Student Mode Selection Removed**: Students are no longer required to select "Lecture", "Socratic", "Exam Prep", "Motivation", or "Multilingual" modes. The AI Tutor's internal orchestration adaptively switches strategies based on conversational context and natural language prompts (e.g., *"explain like a teacher"*, *"quiz me"*, or *"explain in isiZulu"*).
+2. **Streamlined Short Greeting & 3 Entry Points**:
+   - `Continue Learning`: Resumes active topic and starts focused study session.
+   - `Choose a Subject`: Opens curriculum setup panel.
+   - `Ask Anything`: Focuses the Socratic prompt input box.
+3. **Optional Learner Preferences**: Non-compulsory dropdowns for Teaching Language (English, Afrikaans, isiZulu, isiXhosa, French, Spanish) and Explanation Pace (Standard, Simplified, Advanced).
 
 ---
 
@@ -65,9 +57,9 @@ Total Executed Automated Tests      : 87 / 87 PASSED (0 FAILURES)
 ## 4. Summary Verdict
 
 ```text
-STATUS: STUDY ROOM UX & FUNCTIONALITY REDESIGN ONLINE & VERIFIED
+STATUS: STREAMLINED ADAPTIVE SOCRATIC AI STUDY ROOM DEPLOYED & ONLINE
 PRIMARY STAGING URL: https://lamp-wisdom-frontend-staging.up.railway.app/study-room & https://www.lampofwisdom.com
-ACTIVE FRONTEND DEPLOYMENT ID: b4bef3ee-845a-42dd-acf4-5bede158c1cb (● Online)
+ACTIVE FRONTEND DEPLOYMENT ID: 895489ef-3b94-49d5-8a20-32574a7fed03 (● Online)
 ACTIVE BACKEND DEPLOYMENT ID: 18c26299-ec91-460b-99cd-9b72baa29e7a (● Online)
 POSTGRESQL DB: Postgres (● Online · postgres-volume)
 COMMERCIAL LAUNCH GATE: STRICTLY BLOCKED (0/5 SWITCHES ACTIVATED FOR REAL MONEY)
