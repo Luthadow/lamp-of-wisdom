@@ -78,6 +78,11 @@ import {
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
+// Global safeguard to ensure icon symbol is always present across dynamic imports and legacy references
+if (typeof window !== 'undefined') {
+  (window as any).Users = Users;
+}
+
 // Helper to check admin/owner access
 function isSuperAdminOrOwner(user: { email?: string; role?: string } | null): boolean {
   if (!user) return false;

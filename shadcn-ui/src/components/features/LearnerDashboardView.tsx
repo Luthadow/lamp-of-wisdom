@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Sparkles, Copy, Share2, ShieldCheck, BookOpen, Award, CheckCircle2, Clock, Target, ArrowRight } from 'lucide-react';
+import { Sparkles, Copy, Share2, ShieldCheck, BookOpen, Award, CheckCircle2, Clock, Target, ArrowRight, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 

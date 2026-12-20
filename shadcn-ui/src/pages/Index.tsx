@@ -28,9 +28,9 @@ export default function LandingPage() {
 
   const handleDemo = async () => {
     try {
-      await login('demo@lampofwisdom.com', 'demo123');
+      const destination = await login('demo.learner@lampofwisdom.com', 'Rluthando@1234');
       toast.success('Welcome to the Lamp of Wisdom™ demonstration session!');
-      navigate('/dashboard', { replace: true });
+      navigate(destination || '/learner/dashboard', { replace: true });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Demo sign in failed.');
     }

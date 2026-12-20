@@ -162,7 +162,7 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
     if (storedSessions || storedProgress) {
       setStudySessions(storedSessions ?? []);
       setProgress(storedProgress ?? []);
-    } else if (userId === 'demo-user') {
+    } else if (userId === 'demo-user' || userId === 'demo-learner' || userId.includes('demo')) {
       const seed = createDemoSeed(userId);
       setStudySessions(seed.sessions);
       setProgress(seed.progress);
