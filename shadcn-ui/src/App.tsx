@@ -510,6 +510,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
             {navGroups.map((group) => {
               const isExpanded = expandedGroup === group.group;
               const hasActiveChild = group.items.some(i => location.pathname === i.href);
+              const GroupIcon = group.icon || LayoutDashboard;
 
               return (
                 <div key={group.group} className="space-y-1 rounded-lg border border-slate-100 overflow-hidden bg-white">
@@ -523,7 +524,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
                     )}
                   >
                     <div className="flex items-center gap-2">
-                      <group.icon className={cn("h-4 w-4", hasActiveChild ? "text-[#44208C]" : "text-slate-500")} />
+                      <GroupIcon className={cn("h-4 w-4", hasActiveChild ? "text-[#44208C]" : "text-slate-500")} />
                       <span className="uppercase tracking-wider text-[11px] font-extrabold">{group.group}</span>
                     </div>
                     {isExpanded ? (
@@ -538,6 +539,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
                     <div className="pl-6 pr-2 py-1 space-y-1 bg-slate-50/60 border-t border-slate-100">
                       {group.items.map((item) => {
                         const isActive = location.pathname === item.href;
+                        const ItemIcon = item.icon || Users || User || LayoutDashboard;
                         return (
                           <Link
                             key={item.name}
@@ -550,7 +552,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
                                 : 'text-slate-700 hover:text-[#44208C] hover:bg-purple-50'
                             )}
                           >
-                            <item.icon
+                            <ItemIcon
                               className={cn(
                                 'mr-2 h-3.5 w-3.5 flex-shrink-0',
                                 isActive ? 'text-[#C9A34E]' : 'text-slate-400 group-hover:text-[#44208C]'
@@ -633,6 +635,28 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   return <Layout>{children}</Layout>;
 }
 
+function getRoleDestination(role?: string): string {
+  const r = (role || 'learner').toLowerCase();
+  switch (r) {
+    case 'parent':
+      return '/parent-connect';
+    case 'learner':
+      return '/learner/dashboard';
+    case 'teacher':
+      return '/teacher/dashboard';
+    case 'principal':
+      return '/principal/dashboard';
+    case 'tutor':
+      return '/study-room';
+    case 'owner':
+    case 'super_admin':
+    case 'admin':
+      return '/admin';
+    default:
+      return '/dashboard';
+  }
+}
+
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   
@@ -644,7 +668,7 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
     );
   }
   
-  return user ? <Navigate to="/dashboard" /> : <>{children}</>;
+  return user ? <Navigate to={getRoleDestination(user.role)} replace /> : <>{children}</>;
 }
 
 export default function App() {
