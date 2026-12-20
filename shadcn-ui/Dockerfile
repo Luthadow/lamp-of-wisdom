@@ -2,23 +2,23 @@
 FROM node:20-alpine AS build
 WORKDIR /app
 
-# Copy root or subdirectory dependency manifests
+# Copy dependency manifests (compatible with both root and subdirectory build contexts)
 COPY package.json* pnpm-lock.yaml* ./
-COPY shadcn-ui/package.json* shadcn-ui/pnpm-lock.yaml* ./
-
-RUN npm install -g pnpm && pnpm install --frozen-lockfile
 
 # Copy all source files
 COPY . .
 
-# Normalize root vs subdirectory context structure
-RUN if [ -d "shadcn-ui/src" ]; then cp -rf shadcn-ui/* . ; fi
+# Normalize root vs subdirectory context structure if built from repository root
+RUN if [ -d "shadcn-ui" ]; then cp -r shadcn-ui/* . ; fi
+
+RUN npm install -g pnpm && pnpm install --frozen-lockfile
 
 RUN pnpm build
 
 # Serve stage with nginx
 FROM nginx:alpine AS final
 ENV PORT=80
+ENV NGINX_ENVSUBST_FILTER='$PORT'
 
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY --from=build /app/nginx.conf /etc/nginx/conf.d/default.conf
