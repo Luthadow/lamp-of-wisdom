@@ -206,9 +206,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const accounts = readAccounts();
       let account = accounts.find((candidate) => candidate.email.toLowerCase() === normalizedEmail);
 
-      // Automatic resolution for general demo identity requests
-      if (!account && (normalizedEmail === 'demo@lampofwisdom.com' || normalizedEmail === 'demo')) {
-        account = accounts.find((candidate) => candidate.email.toLowerCase() === 'demo.learner@lampofwisdom.com');
+      // Automatic resolution for general demo identity requests and role aliases
+      if (!account) {
+        const alias = normalizedEmail.replace('@lampofwisdom.com', '').trim();
+        if (alias === 'demo' || alias === 'learner' || alias === 'demo.learner') {
+          account = accounts.find((a) => a.email.toLowerCase() === 'demo.learner@lampofwisdom.com');
+        } else if (alias === 'parent' || alias === 'demo.parent') {
+          account = accounts.find((a) => a.email.toLowerCase() === 'demo.parent@lampofwisdom.com');
+        } else if (alias === 'teacher' || alias === 'demo.teacher') {
+          account = accounts.find((a) => a.email.toLowerCase() === 'demo.teacher@lampofwisdom.com');
+        } else if (alias === 'principal' || alias === 'demo.principal') {
+          account = accounts.find((a) => a.email.toLowerCase() === 'demo.principal@lampofwisdom.com');
+        } else if (alias === 'tutor' || alias === 'demo.tutor') {
+          account = accounts.find((a) => a.email.toLowerCase() === 'demo.tutor@lampofwisdom.com');
+        } else if (alias === 'owner' || alias === 'admin' || alias === 'super_admin') {
+          account = accounts.find((a) => a.email.toLowerCase() === 'owner@lampofwisdom.com');
+        }
       }
 
       if (!account) {
