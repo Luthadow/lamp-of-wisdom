@@ -21,6 +21,8 @@ import PhotoSolver from '@/components/features/PhotoSolver';
 import QuestionPaperGenerator from '@/components/features/QuestionPaperGenerator';
 import AcademicIntelligenceCenter from '@/components/features/AcademicIntelligenceCenter';
 import CareerGuidanceView from '@/components/features/CareerGuidanceView';
+import GroupStudyHubView from '@/components/features/GroupStudyHubView';
+import StudyScheduleView from '@/components/features/StudyScheduleView';
 
 // Role-Based Portals & Account Pages
 import ParentConnectPortal from '@/pages/ParentConnectPortal';
@@ -73,7 +75,8 @@ import {
   School,
   Building2,
   CheckCircle2,
-  Users
+  Users,
+  Calendar
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -364,7 +367,8 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
       icon: Sparkles,
       items: [
         { name: 'Academic Profile', href: '/academic-intelligence', icon: Sparkles },
-        { name: 'Study Rooms', href: '/study-room', icon: BookOpen }
+        { name: 'Study Rooms', href: '/study-room', icon: BookOpen },
+        { name: 'Study Schedule', href: '/study-schedule', icon: Calendar }
       ]
     },
     {
@@ -388,7 +392,8 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
       icon: BookOpen,
       items: [
         { name: 'Live Classes', href: '/study-room', icon: BookOpen },
-        { name: 'Find a Tutor', href: '/study-room', icon: User }
+        { name: 'Find a Tutor', href: '/study-room', icon: User },
+        { name: 'Group Study', href: '/group-study', icon: Users }
       ]
     },
     {
@@ -690,6 +695,8 @@ export default function App() {
             <Route path="/career-guidance" element={<ProtectedRoute><CareerGuidanceView /></ProtectedRoute>} />
             <Route path="/library" element={<ProtectedRoute><DigitalLibrary /></ProtectedRoute>} />
             <Route path="/study-room" element={<ProtectedRoute><StudyRoom /></ProtectedRoute>} />
+            <Route path="/group-study" element={<ProtectedRoute><GroupStudyHubView /></ProtectedRoute>} />
+            <Route path="/study-schedule" element={<ProtectedRoute><StudyScheduleView /></ProtectedRoute>} />
             <Route path="/voice-chat" element={<ProtectedRoute><VoiceChat /></ProtectedRoute>} />
             <Route path="/content-manager" element={<ProtectedRoute><ContentManager /></ProtectedRoute>} />
             <Route path="/photo-solver" element={<ProtectedRoute><PhotoSolver /></ProtectedRoute>} />
