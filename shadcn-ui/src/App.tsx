@@ -539,7 +539,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
                     <div className="pl-6 pr-2 py-1 space-y-1 bg-slate-50/60 border-t border-slate-100">
                       {group.items.map((item) => {
                         const isActive = location.pathname === item.href;
-                        const ItemIcon = item.icon || Users || User || LayoutDashboard;
+                        const ItemIcon = item.icon || LayoutDashboard;
                         return (
                           <Link
                             key={item.name}
