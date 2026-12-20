@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,8 +24,11 @@ import {
   Sparkles,
   BookOpen,
   FileText,
-  MessageSquare,
-  Award
+  Search,
+  Mail,
+  ShieldCheck,
+  UserCheck,
+  Link as LinkIcon
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
@@ -44,15 +48,25 @@ interface StudyGroup {
 interface ChatMessage {
   id: string;
   senderName: string;
-  senderRole: 'student' | 'ai_tutor' | 'educator';
+  senderRole: 'student' | 'ai_tutor' | 'educator' | 'system';
   timestamp: string;
   content: string;
   likes: number;
   likedByMe?: boolean;
 }
 
+interface GroupMember {
+  id: string;
+  name: string;
+  accountCode: string;
+  role: string;
+  status: 'Online' | 'Active' | 'Invited';
+  avatarInitials: string;
+}
+
 export default function GroupStudyHubView() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
 
   // Initial pre-seeded study groups matching the mockup
   const [groups, setGroups] = useState<StudyGroup[]>([
@@ -93,17 +107,20 @@ export default function GroupStudyHubView() {
 
   const [activeGroupId, setActiveGroupId] = useState<string>('grp-1');
   const [activeTab, setActiveTab] = useState<'groups' | 'members' | 'materials'>('groups');
+  const [groupSearchQuery, setGroupSearchQuery] = useState<string>('');
 
   // Audio / Mic controls
   const [isMicOn, setIsMicOn] = useState<boolean>(false);
   const [isAudioOn, setIsAudioOn] = useState<boolean>(true);
 
-  // Copy code feedback
+  // Copy feedback states
   const [isCopied, setIsCopied] = useState<boolean>(false);
+  const [isLinkCopied, setIsLinkCopied] = useState<boolean>(false);
 
   // Modal dialog states
   const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
   const [isJoinModalOpen, setIsJoinModalOpen] = useState<boolean>(false);
+  const [isInviteModalOpen, setIsInviteModalOpen] = useState<boolean>(false);
   const [isQuizModalOpen, setIsQuizModalOpen] = useState<boolean>(false);
 
   // Form states
@@ -111,6 +128,45 @@ export default function GroupStudyHubView() {
   const [newGroupSubject, setNewGroupSubject] = useState('Mathematics');
   const [newGroupTopic, setNewGroupTopic] = useState('');
   const [joinCode, setJoinCode] = useState('');
+
+  // Learner invite state
+  const [inviteAccountCode, setInviteAccountCode] = useState('');
+
+  // Group Members state per active group
+  const [members, setMembers] = useState<GroupMember[]>([
+    {
+      id: 'mem-1',
+      name: 'Sarah M.',
+      accountCode: 'LW-LRN-9F8A2B4C1D6E',
+      role: 'Grade 12 Learner',
+      status: 'Online',
+      avatarInitials: 'S'
+    },
+    {
+      id: 'mem-2',
+      name: 'AI Tutor',
+      accountCode: 'LW-SYS-AI-CO-PILOT',
+      role: 'Lamp Automated Co-Pilot',
+      status: 'Active',
+      avatarInitials: 'AI'
+    },
+    {
+      id: 'mem-3',
+      name: user?.name || 'Lamp Student',
+      accountCode: 'LW-LRN-7E6D5C4B3A21',
+      role: 'Grade 12 Learner (You)',
+      status: 'Active',
+      avatarInitials: (user?.name?.charAt(0) || 'L').toUpperCase()
+    }
+  ]);
+
+  // Sample registered classmates directory for account code resolution
+  const registeredClassmates = [
+    { name: 'Spho Mthembu', accountCode: 'LW-LRN-8A7B6C5D4E3F', grade: 'Grade 12 NSC' },
+    { name: 'Akani Baloyi', accountCode: 'LW-LRN-3E2D1C0B9A8F', grade: 'Grade 12 IEB' },
+    { name: 'Thabo Ndlovu', accountCode: 'LW-LRN-7F6E5D4C3B2A', grade: 'Grade 11 CAPS' },
+    { name: 'Lamp Demo Learner', accountCode: 'LW-LRN-9F8A2B4C1D6E', grade: 'Grade 12 NSC' }
+  ];
 
   // Active chat messages
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -135,13 +191,47 @@ export default function GroupStudyHubView() {
 
   const [inputMessage, setInputMessage] = useState('');
 
+  // Check URL query parameters on load for direct invite links (?code=... or ?group=...)
+  useEffect(() => {
+    const codeParam = searchParams.get('code') || searchParams.get('group');
+    if (codeParam) {
+      const matched = groups.find(g => g.code.toLowerCase() === codeParam.trim().toLowerCase());
+      if (matched) {
+        setActiveGroupId(matched.id);
+        toast.success(`Accessed "${matched.name}" via share link (Code: ${matched.code})!`);
+      } else {
+        toast.info(`Joining study session for share code ${codeParam.toUpperCase()}...`);
+      }
+    }
+  }, [searchParams]);
+
   const activeGroup = groups.find(g => g.id === activeGroupId) || groups[0];
+
+  // Filter groups by search query
+  const filteredGroups = groups.filter(g => {
+    const q = groupSearchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      g.name.toLowerCase().includes(q) ||
+      g.subject.toLowerCase().includes(q) ||
+      g.topic.toLowerCase().includes(q) ||
+      g.code.toLowerCase().includes(q)
+    );
+  });
 
   const handleCopyCode = () => {
     navigator.clipboard.writeText(activeGroup.code);
     setIsCopied(true);
     toast.success(`Share code ${activeGroup.code} copied to clipboard!`);
     setTimeout(() => setIsCopied(false), 2000);
+  };
+
+  const handleCopyGroupLink = () => {
+    const shareableUrl = `${window.location.origin}/group-study?code=${activeGroup.code}`;
+    navigator.clipboard.writeText(shareableUrl);
+    setIsLinkCopied(true);
+    toast.success(`Direct group invite URL copied: ${shareableUrl}`);
+    setTimeout(() => setIsLinkCopied(false), 2000);
   };
 
   const handleSendMessage = () => {
@@ -160,7 +250,7 @@ export default function GroupStudyHubView() {
     const currentText = inputMessage;
     setInputMessage('');
 
-    // Trigger AI Tutor automated assistance if applicable
+    // Trigger AI Tutor automated assistance
     setTimeout(() => {
       const aiReply: ChatMessage = {
         id: `msg-ai-${Date.now()}`,
@@ -212,7 +302,7 @@ export default function GroupStudyHubView() {
     setIsCreateModalOpen(false);
     setNewGroupName('');
     setNewGroupTopic('');
-    toast.success(`Study Group "${created.name}" created successfully! Code: ${created.code}`);
+    toast.success(`Study Group "${created.name}" created successfully! Share Code: ${created.code}`);
   };
 
   const handleJoinGroup = () => {
@@ -233,6 +323,48 @@ export default function GroupStudyHubView() {
     setJoinCode('');
   };
 
+  // Invite classmate by unique learner account code
+  const handleInviteClassmate = (customCode?: string) => {
+    const codeToUse = customCode || inviteAccountCode;
+    if (!codeToUse.trim()) {
+      toast.error('Please enter a unique Learner Account Code (e.g. LW-LRN-8A7B6C5D4E3F).');
+      return;
+    }
+
+    const matchedPeer = registeredClassmates.find(c => c.accountCode.toLowerCase() === codeToUse.trim().toLowerCase());
+    const invitedName = matchedPeer ? matchedPeer.name : `Learner (${codeToUse.trim().toUpperCase()})`;
+
+    // Add to group member list
+    const newMember: GroupMember = {
+      id: `mem-${Date.now()}`,
+      name: invitedName,
+      accountCode: codeToUse.trim().toUpperCase(),
+      role: matchedPeer ? matchedPeer.grade : 'Invited Classmate',
+      status: 'Invited',
+      avatarInitials: invitedName.charAt(0).toUpperCase()
+    };
+
+    setMembers(prev => [...prev, newMember]);
+
+    // Update group member count
+    setGroups(prev => prev.map(g => g.id === activeGroupId ? { ...g, membersCount: g.membersCount + 1 } : g));
+
+    // Post system invitation message to group chat feed
+    const inviteSysMsg: ChatMessage = {
+      id: `sys-inv-${Date.now()}`,
+      senderName: 'System Notice',
+      senderRole: 'system',
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      content: `📢 ${user?.name || 'Lamp Student'} invited ${invitedName} [${codeToUse.toUpperCase()}] to the study group!`,
+      likes: 0
+    };
+
+    setMessages(prev => [...prev, inviteSysMsg]);
+    setIsInviteModalOpen(false);
+    setInviteAccountCode('');
+    toast.success(`Invitation successfully dispatched to ${invitedName} [${codeToUse.toUpperCase()}]!`);
+  };
+
   return (
     <div className="space-y-6 text-[#11152B] font-sans">
       {/* Page Header */}
@@ -249,26 +381,37 @@ export default function GroupStudyHubView() {
               </Badge>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Collaborative peer study rooms, live whiteboard sharing & integrated AI Tutor assistance
+              Multi-learner collaborative peer study, unique account invites & integrated AI Tutor assistance
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        {/* Share & Invite Action Bar */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            onClick={() => setIsInviteModalOpen(true)}
+            className="bg-[#11152B] hover:bg-[#1C2242] text-white font-bold text-xs flex items-center gap-1.5 px-3 py-1.5 shadow-xs"
+          >
+            <UserPlus className="h-3.5 w-3.5 text-[#C9A34E]" />
+            Invite Classmate
+          </Button>
+
           <Badge className="bg-slate-100 text-slate-800 border border-slate-300 font-mono text-xs px-3 py-1.5 flex items-center gap-2">
             <span>{activeGroup.code}</span>
             <button onClick={handleCopyCode} className="hover:text-[#44208C] transition-colors" title="Copy Group Code">
               {isCopied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
             </button>
           </Badge>
+
           <Button
             variant="outline"
             size="sm"
-            onClick={handleCopyCode}
+            onClick={handleCopyGroupLink}
             className="text-xs border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center gap-1.5"
           >
-            <Share2 className="h-3.5 w-3.5 text-[#44208C]" />
-            Share Code
+            <LinkIcon className="h-3.5 w-3.5 text-[#44208C]" />
+            {isLinkCopied ? 'Link Copied!' : 'Copy Direct Link'}
           </Button>
         </div>
       </div>
@@ -276,27 +419,40 @@ export default function GroupStudyHubView() {
       {/* Main Layout Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-        {/* Left Column: Group Navigation & Member List */}
+        {/* Left Column: Group Navigation, Search Bar & Member List */}
         <div className="lg:col-span-4 space-y-4">
           <Card className="bg-white shadow-sm border-slate-200">
-            <CardHeader className="p-4 pb-2">
+            <CardHeader className="p-4 pb-2 space-y-3">
               <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
                 <TabsList className="grid grid-cols-3 w-full bg-slate-100 p-1 rounded-lg">
                   <TabsTrigger value="groups" className="text-xs font-bold data-[state=active]:bg-white data-[state=active]:text-[#44208C]">
                     Groups
                   </TabsTrigger>
                   <TabsTrigger value="members" className="text-xs font-bold data-[state=active]:bg-white data-[state=active]:text-[#44208C]">
-                    Members
+                    Members ({members.length})
                   </TabsTrigger>
                   <TabsTrigger value="materials" className="text-xs font-bold data-[state=active]:bg-white data-[state=active]:text-[#44208C]">
                     Materials
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
+
+              {/* Group Study Search Bar */}
+              {activeTab === 'groups' && (
+                <div className="relative pt-1">
+                  <Search className="absolute left-2.5 top-3.5 h-3.5 w-3.5 text-slate-400" />
+                  <Input
+                    placeholder="Search groups, topics, or code (e.g. MATH2024)..."
+                    value={groupSearchQuery}
+                    onChange={e => setGroupSearchQuery(e.target.value)}
+                    className="pl-8 text-xs bg-slate-50 border-slate-200 focus:bg-white"
+                  />
+                </div>
+              )}
             </CardHeader>
 
             <CardContent className="p-4 space-y-3">
-              {/* Action Buttons */}
+              {/* Primary Group Action Buttons */}
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   onClick={() => setIsCreateModalOpen(true)}
@@ -309,84 +465,101 @@ export default function GroupStudyHubView() {
                   onClick={() => setIsJoinModalOpen(true)}
                   className="border-slate-300 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-slate-50"
                 >
-                  <UserPlus className="h-4 w-4 text-[#44208C]" /> Join Group
+                  <UserPlus className="h-4 w-4 text-[#44208C]" /> Join Code
                 </Button>
               </div>
 
-              {/* Tab Content: Groups List */}
+              {/* Tab Content: Filtered Groups List */}
               {activeTab === 'groups' && (
-                <div className="space-y-2.5 pt-2">
-                  {groups.map(group => {
-                    const isSelected = group.id === activeGroupId;
-                    return (
-                      <div
-                        key={group.id}
-                        onClick={() => setActiveGroupId(group.id)}
-                        className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
-                          isSelected
-                            ? 'border-2 border-[#44208C] bg-purple-50/40 shadow-xs'
-                            : 'border-slate-200 bg-white hover:border-purple-200 hover:bg-slate-50/50'
-                        }`}
+                <div className="space-y-2.5 pt-2 max-h-[420px] overflow-y-auto">
+                  {filteredGroups.length === 0 ? (
+                    <div className="text-center py-6 border rounded-xl bg-slate-50 space-y-2 text-xs">
+                      <p className="text-slate-500 font-medium">No matching study groups found for "{groupSearchQuery}".</p>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setJoinCode(groupSearchQuery);
+                          setIsJoinModalOpen(true);
+                        }}
+                        className="text-xs text-[#44208C] border-purple-300"
                       >
-                        <div className="flex items-center justify-between mb-1">
-                          <h3 className="font-extrabold text-sm text-[#11152B]">{group.name}</h3>
-                          <Badge className="bg-[#11152B] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
-                            Active
-                          </Badge>
+                        Join Code "{groupSearchQuery.toUpperCase()}" Directly
+                      </Button>
+                    </div>
+                  ) : (
+                    filteredGroups.map(group => {
+                      const isSelected = group.id === activeGroupId;
+                      return (
+                        <div
+                          key={group.id}
+                          onClick={() => setActiveGroupId(group.id)}
+                          className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
+                            isSelected
+                              ? 'border-2 border-[#44208C] bg-purple-50/40 shadow-xs'
+                              : 'border-slate-200 bg-white hover:border-purple-200 hover:bg-slate-50/50'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between mb-1">
+                            <h3 className="font-extrabold text-sm text-[#11152B]">{group.name}</h3>
+                            <Badge className="bg-[#11152B] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                              Active
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-slate-600 font-medium">
+                            {group.subject} • {group.topic}
+                          </p>
+                          <p className="text-[11px] text-slate-400 mt-1 flex items-center justify-between">
+                            <span>{group.membersCount} members</span>
+                            <span className="font-mono text-purple-700 font-bold">{group.code}</span>
+                          </p>
                         </div>
-                        <p className="text-xs text-slate-600 font-medium">
-                          {group.subject} • {group.topic}
-                        </p>
-                        <p className="text-[11px] text-slate-400 mt-1">
-                          {group.membersCount} members • {group.code}
-                        </p>
-                      </div>
-                    );
-                  })}
+                      );
+                    })
+                  )}
                 </div>
               )}
 
-              {/* Tab Content: Members List */}
+              {/* Tab Content: Group Members List with Learner Account Codes */}
               {activeTab === 'members' && (
                 <div className="space-y-2 pt-2">
-                  <div className="p-2.5 rounded-lg border bg-slate-50 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <div className="h-7 w-7 rounded-full bg-[#44208C] text-white font-bold text-xs flex items-center justify-center">
-                        S
-                      </div>
-                      <div>
-                        <div className="font-bold text-[#11152B]">Sarah M.</div>
-                        <div className="text-[10px] text-slate-500">Grade 12 Learner</div>
-                      </div>
-                    </div>
-                    <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-300">Online</Badge>
+                  <div className="flex items-center justify-between pb-2 border-b">
+                    <span className="text-xs font-bold text-slate-700">Group Members ({members.length})</span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setIsInviteModalOpen(true)}
+                      className="text-xs text-[#44208C] font-bold p-1 h-auto flex items-center gap-1"
+                    >
+                      <UserPlus className="h-3.5 w-3.5" /> + Invite
+                    </Button>
                   </div>
 
-                  <div className="p-2.5 rounded-lg border bg-slate-50 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <div className="h-7 w-7 rounded-full bg-[#C9A34E] text-[#11152B] font-bold text-xs flex items-center justify-center">
-                        AI
+                  {members.map(mem => (
+                    <div key={mem.id} className="p-2.5 rounded-lg border bg-slate-50 flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-2">
+                        <div className="h-7 w-7 rounded-full bg-[#44208C] text-white font-bold text-xs flex items-center justify-center">
+                          {mem.avatarInitials}
+                        </div>
+                        <div>
+                          <div className="font-bold text-[#11152B]">{mem.name}</div>
+                          <div className="text-[10px] text-slate-500 font-mono">{mem.accountCode} • {mem.role}</div>
+                        </div>
                       </div>
-                      <div>
-                        <div className="font-bold text-[#11152B]">AI Tutor</div>
-                        <div className="text-[10px] text-purple-700 font-semibold">Lamp Automated Co-Pilot</div>
-                      </div>
+                      <Badge
+                        variant={mem.status === 'Online' || mem.status === 'Active' ? 'outline' : 'secondary'}
+                        className={`text-[10px] ${
+                          mem.status === 'Online'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                            : mem.status === 'Invited'
+                            ? 'bg-amber-50 text-amber-700 border-amber-300'
+                            : 'bg-purple-50 text-purple-700 border-purple-300'
+                        }`}
+                      >
+                        {mem.status}
+                      </Badge>
                     </div>
-                    <Badge className="text-[10px] bg-purple-700 text-white">Bot</Badge>
-                  </div>
-
-                  <div className="p-2.5 rounded-lg border bg-slate-50 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <div className="h-7 w-7 rounded-full bg-slate-700 text-white font-bold text-xs flex items-center justify-center">
-                        L
-                      </div>
-                      <div>
-                        <div className="font-bold text-[#11152B]">{user?.name || 'Lamp Student'}</div>
-                        <div className="text-[10px] text-slate-500">You</div>
-                      </div>
-                    </div>
-                    <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-300">Active</Badge>
-                  </div>
+                  ))}
                 </div>
               )}
 
@@ -418,8 +591,11 @@ export default function GroupStudyHubView() {
             {/* Active Workspace Header */}
             <CardHeader className="p-4 border-b bg-slate-50 flex-row items-center justify-between space-y-0">
               <div>
-                <CardTitle className="text-lg font-extrabold text-[#11152B]">
-                  {activeGroup.name}
+                <CardTitle className="text-lg font-extrabold text-[#11152B] flex items-center gap-2">
+                  <span>{activeGroup.name}</span>
+                  <Badge variant="outline" className="text-[10px] font-mono border-purple-300 text-[#44208C]">
+                    {activeGroup.code}
+                  </Badge>
                 </CardTitle>
                 <CardDescription className="text-xs text-slate-500 mt-0.5">
                   {activeGroup.subject} • {activeGroup.topic} • Phase: <span className="font-semibold text-purple-700">{activeGroup.phase}</span>
@@ -431,7 +607,7 @@ export default function GroupStudyHubView() {
                 <Button
                   size="sm"
                   onClick={() => setIsQuizModalOpen(true)}
-                  className="bg-[#8C4BE8] hover:bg-[#7A3BD5] text-white font-bold text-xs flex items-center gap-1.5 px-3 py-1.5 shadow-sm"
+                  className="bg-[#8C4BE8] hover:bg-[#7A3BD5] text-white font-bold text-xs flex items-center gap-1.5 px-3 py-1.5 shadow-xs"
                 >
                   <BrainCircuit className="h-4 w-4" /> Generate Quiz
                 </Button>
@@ -462,13 +638,33 @@ export default function GroupStudyHubView() {
             <CardContent className="p-4 flex-1 overflow-y-auto space-y-4 bg-slate-50/50">
 
               {/* Welcome Topic Banner */}
-              <div className="p-4 bg-blue-50/80 border border-blue-200 rounded-xl text-xs text-blue-900 leading-relaxed font-medium">
-                Welcome to the <span className="font-bold">{activeGroup.name}</span>! Let's start with <span className="font-bold">{activeGroup.topic}</span>.
+              <div className="p-4 bg-blue-50/80 border border-blue-200 rounded-xl text-xs text-blue-900 leading-relaxed font-medium flex items-center justify-between">
+                <div>
+                  Welcome to the <span className="font-bold">{activeGroup.name}</span>! Let's start with <span className="font-bold">{activeGroup.topic}</span>.
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setIsInviteModalOpen(true)}
+                  className="text-xs text-[#44208C] font-bold hover:bg-blue-100/50 flex items-center gap-1 shrink-0"
+                >
+                  <UserPlus className="h-3.5 w-3.5" /> + Invite Classmate
+                </Button>
               </div>
 
               {/* Rendered Messages */}
               {messages.map(msg => {
                 const isAI = msg.senderRole === 'ai_tutor';
+                const isSys = msg.senderRole === 'system';
+
+                if (isSys) {
+                  return (
+                    <div key={msg.id} className="p-2.5 bg-amber-50/90 border border-amber-200 rounded-lg text-xs font-semibold text-amber-900 text-center my-2 shadow-2xs">
+                      {msg.content}
+                    </div>
+                  );
+                }
+
                 return (
                   <div key={msg.id} className="space-y-1">
                     <div className="flex items-center gap-2 text-[11px] text-slate-500 font-medium">
@@ -528,6 +724,69 @@ export default function GroupStudyHubView() {
           </Card>
         </div>
       </div>
+
+      {/* Modal: Invite Classmate by Learner Account Code */}
+      <Dialog open={isInviteModalOpen} onOpenChange={setIsInviteModalOpen}>
+        <DialogContent className="sm:max-w-md bg-white p-6 font-sans">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
+              <UserPlus className="h-5 w-5 text-[#44208C]" /> Invite Classmate
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Invite peers using their unique Learner Account Code (e.g. LW-LRN-8A7B6C5D4E3F) or registered email.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 pt-2 text-xs">
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">
+                Enter Learner Account Code / ID
+              </label>
+              <div className="flex gap-2">
+                <Input
+                  placeholder="e.g. LW-LRN-8A7B6C5D4E3F"
+                  value={inviteAccountCode}
+                  onChange={e => setInviteAccountCode(e.target.value)}
+                  className="text-xs font-mono font-bold tracking-wide uppercase flex-1"
+                />
+                <Button onClick={() => handleInviteClassmate()} className="bg-[#44208C] text-white font-bold text-xs shrink-0">
+                  Send Invite
+                </Button>
+              </div>
+            </div>
+
+            {/* Quick-Select Directory of Classmates */}
+            <div className="space-y-2 pt-2 border-t">
+              <label className="font-bold text-slate-700 block text-[11px] uppercase tracking-wider">
+                Quick Invite Registered Peers
+              </label>
+              <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                {registeredClassmates.map((peer, idx) => (
+                  <div
+                    key={idx}
+                    onClick={() => handleInviteClassmate(peer.accountCode)}
+                    className="p-2 border rounded-lg bg-slate-50 hover:bg-purple-50 hover:border-purple-300 cursor-pointer transition-colors flex items-center justify-between"
+                  >
+                    <div>
+                      <div className="font-bold text-[#11152B]">{peer.name}</div>
+                      <div className="text-[10px] font-mono text-slate-500">{peer.accountCode} • {peer.grade}</div>
+                    </div>
+                    <Badge variant="outline" className="text-[10px] text-[#44208C] border-purple-300">
+                      + Invite
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="pt-2">
+            <Button variant="outline" size="sm" onClick={() => setIsInviteModalOpen(false)} className="text-xs">
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Modal: Create Group */}
       <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
