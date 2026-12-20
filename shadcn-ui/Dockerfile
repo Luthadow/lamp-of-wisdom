@@ -12,7 +12,7 @@ RUN npm install -g pnpm && pnpm install --frozen-lockfile
 COPY . .
 
 # Normalize root vs subdirectory context structure
-RUN if [ -d "shadcn-ui" ]; then cp -rn shadcn-ui/* . ; fi
+RUN if [ -d "shadcn-ui/src" ]; then cp -rf shadcn-ui/* . ; fi
 
 RUN pnpm build
 
