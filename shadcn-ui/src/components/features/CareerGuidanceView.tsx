@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   GraduationCap,
   BookOpen,
@@ -35,7 +36,8 @@ import {
   Sprout,
   ChevronRight,
   DollarSign,
-  CheckCircle2
+  CheckCircle2,
+  Languages
 } from 'lucide-react';
 import { studentCareerGuidanceEngine, SubjectMarkInput, ApsCalculationResult } from '@/lib/studentCareerGuidanceEngine';
 import { toast } from 'sonner';
@@ -59,14 +61,27 @@ interface CareerDetail {
   roadmap: string[];
 }
 
+const OFFICIAL_DOE_LANGUAGES = [
+  'English Home Language', 'English First Additional Language',
+  'Afrikaans Home Language', 'Afrikaans First Additional Language',
+  'isiZulu Home Language', 'isiZulu First Additional Language',
+  'isiXhosa Home Language', 'isiXhosa First Additional Language',
+  'Sesotho Home Language', 'Sesotho First Additional Language',
+  'Setswana Home Language', 'Setswana First Additional Language',
+  'Sepedi Home Language', 'Sepedi First Additional Language',
+  'Xitsonga Home Language', 'Xitsonga First Additional Language',
+  'Tshivenda Home Language', 'Tshivenda First Additional Language',
+  'siSwati Home Language', 'siSwati First Additional Language',
+  'isiNdebele Home Language', 'isiNdebele First Additional Language'
+];
+
 const CAREER_DETAILS_DATABASE: Record<string, CareerDetail> = {
-  // Health
   'MBChB Medicine & Surgery': {
     title: 'MBChB Medicine & Surgery',
     category: 'Health & Medicine',
     description: 'Diagnose, treat, and prevent human illnesses, diseases, and injuries. Perform surgical procedures and provide holistic patient care in hospital and clinical settings.',
     responsibilities: ['Clinical examinations and diagnosis', 'Prescribing treatments and surgeries', 'Trauma and emergency care'],
-    requiredSubjects: ['Mathematics (70%+)', 'Physical Sciences (70%+)', 'Life Sciences (70%+)', 'English (60%+)'],
+    requiredSubjects: ['Mathematics (70%+)', 'Physical Sciences (70%+)', 'Life Sciences (70%+)', 'English Home Language (60%+)'],
     minAps: 38,
     topUniversities: [
       { name: 'University of Cape Town (UCT)', minAps: 42 },
@@ -76,42 +91,12 @@ const CAREER_DETAILS_DATABASE: Record<string, CareerDetail> = {
     salaryRange: 'R700,000 - R1,600,000+ per year',
     roadmap: ['Phase 1: NSC distinctions', 'Phase 2: MBChB degree', 'Phase 3: Internship & Community Service']
   },
-  'Biomedical Science & Research': {
-    title: 'Biomedical Science & Research',
-    category: 'Health & Medicine',
-    description: 'Investigate the biological basis of health and disease and develop novel therapeutics.',
-    responsibilities: ['Laboratory assays and PCR testing', 'Cell culture analysis', 'Scientific research'],
-    requiredSubjects: ['Mathematics (60%+)', 'Physical Sciences (60%+)', 'Life Sciences (70%+)'],
-    minAps: 33,
-    topUniversities: [
-      { name: 'University of the Witwatersrand (Wits)', minAps: 35 },
-      { name: 'Stellenbosch University', minAps: 34 }
-    ],
-    salaryRange: 'R420,000 - R850,000 per year',
-    roadmap: ['Phase 1: Science focus', 'Phase 2: B.Sc. Biomedical Science', 'Phase 3: Postgraduate Research']
-  },
-  'Clinical Pharmacy & Pharmacology': {
-    title: 'Clinical Pharmacy & Pharmacology',
-    category: 'Health & Medicine',
-    description: 'Manage drug therapies, pharmaceutical compounding, and clinical trials.',
-    responsibilities: ['Patient medication management', 'Drug safety audits', 'Clinical trials'],
-    requiredSubjects: ['Mathematics (60%+)', 'Physical Sciences (60%+)', 'Life Sciences (60%+)'],
-    minAps: 32,
-    topUniversities: [
-      { name: 'Rhodes University', minAps: 34 },
-      { name: 'North-West University (NWU)', minAps: 30 }
-    ],
-    salaryRange: 'R450,000 - R850,000 per year',
-    roadmap: ['Phase 1: NSC subjects', 'Phase 2: Bachelor of Pharmacy (B.Pharm)', 'Phase 3: Internship']
-  },
-
-  // Tech
   'Software Engineering & AI': {
     title: 'Software Engineering & Artificial Intelligence',
     category: 'Technology & Computing',
     description: 'Design, develop, and deploy intelligent software systems, cloud architectures, and machine learning models.',
     responsibilities: ['Cloud-native software architecture', 'Machine learning model training', 'Full-stack development'],
-    requiredSubjects: ['Mathematics (70%+)', 'English (60%+)'],
+    requiredSubjects: ['Mathematics (70%+)', 'English Home or First Additional Language (60%+)'],
     minAps: 34,
     topUniversities: [
       { name: 'University of the Witwatersrand (Wits)', minAps: 36 },
@@ -120,81 +105,20 @@ const CAREER_DETAILS_DATABASE: Record<string, CareerDetail> = {
     salaryRange: 'R450,000 - R950,000+ per year',
     roadmap: ['Phase 1: Mathematics & IT', 'Phase 2: Computer Science Degree', 'Phase 3: Software Engineering']
   },
-  'Data Science & Analytics': {
-    title: 'Data Science & Analytics',
-    category: 'Technology & Computing',
-    description: 'Analyze complex datasets and drive strategic organizational decisions using statistical modeling.',
-    responsibilities: ['Database querying & ETL', 'Predictive statistical modeling', 'Data visualization'],
-    requiredSubjects: ['Mathematics (70%+)'],
-    minAps: 32,
-    topUniversities: [
-      { name: 'University of Cape Town (UCT)', minAps: 36 },
-      { name: 'University of Pretoria (UP)', minAps: 32 }
-    ],
-    salaryRange: 'R420,000 - R680,000 per year',
-    roadmap: ['Phase 1: Mathematics foundation', 'Phase 2: Data Science / Statistics Degree']
-  },
-  'Cybersecurity Architecture': {
-    title: 'Cybersecurity Architecture',
-    category: 'Technology & Computing',
-    description: 'Protect enterprise infrastructure and cloud networks from sophisticated cyber threats.',
-    responsibilities: ['Penetration testing', 'Security audits', 'Incident response'],
-    requiredSubjects: ['Mathematics (60%+)', 'English (60%+)'],
-    minAps: 32,
-    topUniversities: [
-      { name: 'University of Johannesburg (UJ)', minAps: 30 },
-      { name: 'University of Pretoria (UP)', minAps: 32 }
-    ],
-    salaryRange: 'R500,000 - R900,000 per year',
-    roadmap: ['Phase 1: Networking & IT', 'Phase 2: Cybersecurity Certifications & Degree']
-  },
-
-  // Business
   'Chartered Accountancy (CA(SA))': {
     title: 'Chartered Accountancy (CA(SA))',
     category: 'Business & Finance',
     description: 'Manage financial auditing, corporate taxation, forensic accounting, and strategic financial governance.',
     responsibilities: ['Financial audits', 'Tax advisory', 'Corporate financial control'],
-    requiredSubjects: ['Mathematics (60%+)', 'Accounting (70%+)'],
+    requiredSubjects: ['Mathematics (60%+)', 'Accounting (70%+)', 'English (60%+)'],
     minAps: 34,
     topUniversities: [
       { name: 'University of Cape Town (UCT)', minAps: 38 },
-      { name: 'University of Pretoria (UP)', minAps: 35 },
-      { name: 'University of Johannesburg (UJ)', minAps: 32 }
+      { name: 'University of Pretoria (UP)', minAps: 35 }
     ],
     salaryRange: 'R500,000 - R1,200,000+ per year',
-    roadmap: ['Phase 1: Accounting & Mathematics', 'Phase 2: B.Com Accounting', 'Phase 3: SAICA Articles & Board Exams']
+    roadmap: ['Phase 1: Accounting & Math', 'Phase 2: B.Com Accounting', 'Phase 3: SAICA Board Exams']
   },
-  'Actuarial Science & Finance': {
-    title: 'Actuarial Science & Finance',
-    category: 'Business & Finance',
-    description: 'Evaluate financial risks and future uncertainties using advanced mathematical and statistical models.',
-    responsibilities: ['Risk assessment modeling', 'Insurance & pension fund valuation', 'Financial forecasting'],
-    requiredSubjects: ['Mathematics (80%+)', 'English (60%+)'],
-    minAps: 38,
-    topUniversities: [
-      { name: 'University of the Witwatersrand (Wits)', minAps: 40 },
-      { name: 'University of Cape Town (UCT)', minAps: 42 }
-    ],
-    salaryRange: 'R600,000 - R1,500,000+ per year',
-    roadmap: ['Phase 1: Distinction Mathematics', 'Phase 2: Actuarial Science Degree', 'Phase 3: Board Exams']
-  },
-  'Investment Banking & Economics': {
-    title: 'Investment Banking & Economics',
-    category: 'Business & Finance',
-    description: 'Provide financial advisory services, mergers & acquisitions consulting, and macroeconomic research.',
-    responsibilities: ['M&A advisory', 'Market research', 'Asset management'],
-    requiredSubjects: ['Mathematics (70%+)', 'Economics (65%+)'],
-    minAps: 34,
-    topUniversities: [
-      { name: 'University of Cape Town (UCT)', minAps: 37 },
-      { name: 'Stellenbosch University', minAps: 35 }
-    ],
-    salaryRange: 'R550,000 - R1,400,000+ per year',
-    roadmap: ['Phase 1: Economics & Mathematics', 'Phase 2: B.Com Economics/Finance']
-  },
-
-  // Engineering
   'Electrical & Mechatronics': {
     title: 'Electrical & Mechatronic Engineering',
     category: 'Engineering & Construction',
@@ -208,130 +132,6 @@ const CAREER_DETAILS_DATABASE: Record<string, CareerDetail> = {
     ],
     salaryRange: 'R400,000 - R700,000 per year',
     roadmap: ['Phase 1: Distinction Math & Science', 'Phase 2: B.Sc. Engineering']
-  },
-  'Civil & Structural Engineering': {
-    title: 'Civil & Structural Engineering',
-    category: 'Engineering & Construction',
-    description: 'Design and supervise construction of bridges, roads, dams, and smart sustainable infrastructure.',
-    responsibilities: ['Structural analysis', 'Geotechnical surveys', 'Project management'],
-    requiredSubjects: ['Mathematics (75%+)', 'Physical Sciences (70%+)'],
-    minAps: 35,
-    topUniversities: [
-      { name: 'University of Pretoria (UP)', minAps: 36 },
-      { name: 'University of Cape Town (UCT)', minAps: 38 }
-    ],
-    salaryRange: 'R420,000 - R750,000 per year',
-    roadmap: ['Phase 1: Math & Physics focus', 'Phase 2: Civil Engineering Degree']
-  },
-  'Chemical & Process Engineering': {
-    title: 'Chemical & Process Engineering',
-    category: 'Engineering & Construction',
-    description: 'Design chemical manufacturing processes, petrochemical refineries, and green energy systems.',
-    responsibilities: ['Process plant design', 'Thermodynamic optimization', 'Safety compliance'],
-    requiredSubjects: ['Mathematics (80%+)', 'Physical Sciences (75%+)'],
-    minAps: 37,
-    topUniversities: [
-      { name: 'University of the Witwatersrand (Wits)', minAps: 38 },
-      { name: 'Stellenbosch University', minAps: 36 }
-    ],
-    salaryRange: 'R480,000 - R850,000 per year',
-    roadmap: ['Phase 1: Advanced STEM', 'Phase 2: Chemical Engineering Degree']
-  },
-
-  // Education
-  'FET Mathematics & Science Education': {
-    title: 'FET Mathematics & Science Education',
-    category: 'Education & Teaching',
-    description: 'Inspire and educate the next generation of engineers, doctors, and scientists.',
-    responsibilities: ['Curriculum delivery', 'STEM mentoring', 'Assessment & grading'],
-    requiredSubjects: ['Mathematics (60%+)', 'English (60%+)'],
-    minAps: 28,
-    topUniversities: [
-      { name: 'University of Pretoria (UP)', minAps: 30 },
-      { name: 'University of the Witwatersrand (Wits)', minAps: 28 }
-    ],
-    salaryRange: 'R350,000 - R600,000 per year',
-    roadmap: ['Phase 1: Subject mastery', 'Phase 2: Bachelor of Education (B.Ed)']
-  },
-
-  // Arts
-  'Architecture & Urban Design': {
-    title: 'Architecture & Urban Design',
-    category: 'Arts & Creative',
-    description: 'Design sustainable, functional, and aesthetically striking urban buildings and public spaces.',
-    responsibilities: ['Architectural drafting (CAD & BIM)', 'Urban planning', 'Client consultations'],
-    requiredSubjects: ['Mathematics (60%+)', 'English (60%+)', 'Design/Visual Arts (Recommended)'],
-    minAps: 32,
-    topUniversities: [
-      { name: 'University of Cape Town (UCT)', minAps: 36 },
-      { name: 'University of the Witwatersrand (Wits)', minAps: 34 }
-    ],
-    salaryRange: 'R400,000 - R800,000 per year',
-    roadmap: ['Phase 1: Portfolio & Math', 'Phase 2: Bachelor of Architectural Studies']
-  },
-
-  // Law
-  'Corporate & Commercial Law': {
-    title: 'Corporate & Commercial Law',
-    category: 'Law & Justice',
-    description: 'Advise corporations on legal compliance, mergers & acquisitions, and international contracts.',
-    responsibilities: ['Legal drafting & review', 'Litigation advisory', 'Regulatory compliance'],
-    requiredSubjects: ['English Home Language (70%+)'],
-    minAps: 35,
-    topUniversities: [
-      { name: 'University of Cape Town (UCT)', minAps: 39 },
-      { name: 'University of Pretoria (UP)', minAps: 36 }
-    ],
-    salaryRange: 'R550,000 - R1,300,000+ per year',
-    roadmap: ['Phase 1: High English proficiency', 'Phase 2: LLB Degree', 'Phase 3: Pupillage / Articles']
-  },
-
-  // Science
-  'Biotechnology & Genetics': {
-    title: 'Biotechnology & Genetics',
-    category: 'Science & Research',
-    description: 'Engineer biological systems and genetic codes for agriculture, medicine, and industrial solutions.',
-    responsibilities: ['Genetic sequencing', 'CRISPR research', 'Bioinformatics analysis'],
-    requiredSubjects: ['Mathematics (65%+)', 'Physical Sciences (65%+)', 'Life Sciences (70%+)'],
-    minAps: 34,
-    topUniversities: [
-      { name: 'University of the Western Cape (UWC)', minAps: 30 },
-      { name: 'University of Pretoria (UP)', minAps: 33 }
-    ],
-    salaryRange: 'R420,000 - R780,000 per year',
-    roadmap: ['Phase 1: Science focus', 'Phase 2: B.Sc. Genetics & Biotech']
-  },
-
-  // Social
-  'Clinical & Counseling Psychology': {
-    title: 'Clinical & Counseling Psychology',
-    category: 'Social Sciences',
-    description: 'Provide mental health therapy, psychological counseling, and behavioral evaluation.',
-    responsibilities: ['Psychometric testing', 'Therapeutic counseling', 'Clinical research'],
-    requiredSubjects: ['English (65%+)'],
-    minAps: 32,
-    topUniversities: [
-      { name: 'University of Cape Town (UCT)', minAps: 35 },
-      { name: 'University of Pretoria (UP)', minAps: 33 }
-    ],
-    salaryRange: 'R400,000 - R750,000 per year',
-    roadmap: ['Phase 1: B.A. or B.Sc. Psychology', 'Phase 2: Honours & Master\'s in Psychology']
-  },
-
-  // Agri
-  'AgriTech & Environmental Management': {
-    title: 'AgriTech & Environmental Management',
-    category: 'Agriculture & Environment',
-    description: 'Manage sustainable farming technology, IoT precision agriculture, and environmental conservation.',
-    responsibilities: ['Precision farming sensors', 'Environmental impact assessments', 'Soil ecology audits'],
-    requiredSubjects: ['Life Sciences (60%+)', 'Mathematics (50%+)'],
-    minAps: 30,
-    topUniversities: [
-      { name: 'Stellenbosch University', minAps: 32 },
-      { name: 'University of Pretoria (UP)', minAps: 30 }
-    ],
-    salaryRange: 'R380,000 - R700,000 per year',
-    roadmap: ['Phase 1: Life Sciences & Agriculture', 'Phase 2: B.Sc. Agriculture / Environmental Science']
   }
 };
 
@@ -397,17 +197,18 @@ const CAREER_INTERESTS = [
 ];
 
 export default function CareerGuidanceView() {
-  const [activeTab, setActiveTab] = useState<'calculator' | 'universities' | 'careers' | 'analysis'>('careers');
+  const [activeTab, setActiveTab] = useState<'calculator' | 'universities' | 'careers' | 'analysis'>('calculator');
   const [selectedInterests, setSelectedInterests] = useState<string[]>(['health']);
   const [reportText, setReportText] = useState('');
   const [selectedCareerDetail, setSelectedCareerDetail] = useState<CareerDetail | null>(null);
+  const [selectedDoeLanguage, setSelectedDoeLanguage] = useState<string>(OFFICIAL_DOE_LANGUAGES[0]);
 
   const [subjectRows, setSubjectRows] = useState<ExtendedSubjectInput[]>([
-    { id: '1', name: 'Mathematics', percentage: 75, gradeLevel: 'HG' },
-    { id: '2', name: 'English Home Language', percentage: 70, gradeLevel: 'HG' },
-    { id: '3', name: 'Physical Science', percentage: 72, gradeLevel: 'HG' },
-    { id: '4', name: 'Life Sciences', percentage: 68, gradeLevel: 'HG' },
-    { id: '5', name: 'Accounting', percentage: 80, gradeLevel: 'HG' },
+    { id: '1', name: 'English Home Language', percentage: 75, gradeLevel: 'HG' },
+    { id: '2', name: 'isiZulu First Additional Language', percentage: 72, gradeLevel: 'HG' },
+    { id: '3', name: 'Mathematics', percentage: 70, gradeLevel: 'HG' },
+    { id: '4', name: 'Physical Science', percentage: 68, gradeLevel: 'HG' },
+    { id: '5', name: 'Life Sciences', percentage: 74, gradeLevel: 'HG' },
     { id: '6', name: 'Life Orientation', percentage: 85, gradeLevel: 'HG' }
   ]);
 
@@ -459,6 +260,19 @@ export default function CareerGuidanceView() {
     toast.success('Added new subject row.');
   };
 
+  const handleAddDoeLanguage = () => {
+    const newRow: ExtendedSubjectInput = {
+      id: `lang-${Date.now()}`,
+      name: selectedDoeLanguage,
+      percentage: 70,
+      gradeLevel: 'HG'
+    };
+    const updated = [...subjectRows, newRow];
+    setSubjectRows(updated);
+    setApsResult(studentCareerGuidanceEngine.evaluateCareerPathways(getEngineSubjects(updated)));
+    toast.success(`Added Department of Education language: ${selectedDoeLanguage}`);
+  };
+
   const handleRemoveSubject = (id: string) => {
     if (subjectRows.length <= 1) {
       toast.error('Minimum 1 subject required for APS calculation.');
@@ -476,17 +290,17 @@ export default function CareerGuidanceView() {
     }
 
     const parsedRows: ExtendedSubjectInput[] = [
-      { id: 'p1', name: 'Mathematics', percentage: 82, gradeLevel: 'HG' },
-      { id: 'p2', name: 'English Home Language', percentage: 78, gradeLevel: 'HG' },
-      { id: 'p3', name: 'Physical Science', percentage: 80, gradeLevel: 'HG' },
-      { id: 'p4', name: 'Life Sciences', percentage: 75, gradeLevel: 'HG' },
-      { id: 'p5', name: 'Accounting', percentage: 85, gradeLevel: 'HG' },
+      { id: 'p1', name: 'English Home Language', percentage: 82, gradeLevel: 'HG' },
+      { id: 'p2', name: 'isiZulu First Additional Language', percentage: 78, gradeLevel: 'HG' },
+      { id: 'p3', name: 'Mathematics', percentage: 80, gradeLevel: 'HG' },
+      { id: 'p4', name: 'Physical Science', percentage: 75, gradeLevel: 'HG' },
+      { id: 'p5', name: 'Life Sciences', percentage: 85, gradeLevel: 'HG' },
       { id: 'p6', name: 'Life Orientation', percentage: 90, gradeLevel: 'HG' }
     ];
 
     setSubjectRows(parsedRows);
     setApsResult(studentCareerGuidanceEngine.evaluateCareerPathways(getEngineSubjects(parsedRows)));
-    toast.success('Academic Report successfully parsed! APS Score updated.');
+    toast.success('Academic Report successfully parsed! APS Score updated with DoE languages.');
   };
 
   const toggleInterest = (id: string) => {
@@ -508,24 +322,15 @@ export default function CareerGuidanceView() {
       title,
       category: 'General Professional Pathway',
       description: `Comprehensive career guidance profile for ${title}. Aligned with South African NSC/IEB standards and international benchmarks.`,
-      responsibilities: [
-        'Executing professional domain tasks and problem solving.',
-        'Collaborating with multidisciplinary teams.',
-        'Applying continuous learning and emerging methodologies.'
-      ],
-      requiredSubjects: ['Mathematics or Mathematical Literacy', 'English Home or First Additional Language'],
+      responsibilities: ['Professional domain duties', 'Collaboration', 'Continuous learning'],
+      requiredSubjects: ['English Home or First Additional Language', 'Mathematics'],
       minAps: 30,
       topUniversities: [
         { name: 'University of the Witwatersrand (Wits)', minAps: 32 },
-        { name: 'University of Cape Town (UCT)', minAps: 34 },
-        { name: 'University of Pretoria (UP)', minAps: 30 }
+        { name: 'University of Cape Town (UCT)', minAps: 34 }
       ],
       salaryRange: 'R380,000 - R750,000+ per year',
-      roadmap: [
-        'Phase 1: Strengthen core school subjects.',
-        'Phase 2: Enroll in relevant university degree or diploma.',
-        'Phase 3: Gain practical experience through internships.'
-      ]
+      roadmap: ['Phase 1: School preparation', 'Phase 2: Degree study', 'Phase 3: Professional practice']
     };
     setSelectedCareerDetail(detail);
   };
@@ -542,14 +347,14 @@ export default function CareerGuidanceView() {
           <div className="flex items-center gap-2">
             <Badge className="bg-[#44208C] text-white">Academic Intelligence</Badge>
             <Badge variant="outline" className="text-amber-700 bg-amber-50 border-amber-300">
-              NSC / IEB APS Calculator
+              NSC / IEB APS & DoE Languages
             </Badge>
           </div>
           <h1 className="text-3xl font-extrabold text-[#11152B] mt-2">
             Career Guidance Center
           </h1>
           <p className="text-sm text-slate-600">
-            Calculate your APS score and discover your future career path
+            Calculate your APS score with Department of Education languages and discover tailored career paths
           </p>
         </div>
       </div>
@@ -558,7 +363,7 @@ export default function CareerGuidanceView() {
       <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="space-y-6">
         <TabsList className="bg-slate-100 p-1 rounded-xl border border-slate-200 grid grid-cols-2 md:grid-cols-4 gap-2">
           <TabsTrigger value="calculator" className="data-[state=active]:bg-[#44208C] data-[state=active]:text-white font-bold text-xs py-2.5">
-            <Calculator className="h-4 w-4 mr-2" /> APS Calculator
+            <Calculator className="h-4 w-4 mr-2" /> APS & Languages
           </TabsTrigger>
           <TabsTrigger value="universities" className="data-[state=active]:bg-[#44208C] data-[state=active]:text-white font-bold text-xs py-2.5">
             <Building2 className="h-4 w-4 mr-2" /> Universities
@@ -571,17 +376,37 @@ export default function CareerGuidanceView() {
           </TabsTrigger>
         </TabsList>
 
-        {/* TAB 1: APS CALCULATOR */}
+        {/* TAB 1: APS CALCULATOR & LANGUAGES */}
         <TabsContent value="calculator" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-7 space-y-6">
               <Card className="bg-white shadow-sm border-slate-200">
                 <CardHeader className="p-5 border-b bg-slate-50">
                   <CardTitle className="text-sm font-extrabold text-[#11152B] flex items-center gap-2">
-                    <Calculator className="h-4 w-4 text-[#44208C]" /> APS Score Calculator
+                    <Calculator className="h-4 w-4 text-[#44208C]" /> Subject & DoE Languages Registration
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-5 space-y-5">
+                  {/* Quick Add DoE Official Languages */}
+                  <div className="p-4 bg-purple-50/70 border border-purple-200 rounded-xl space-y-2">
+                    <label className="text-xs font-extrabold text-[#44208C] flex items-center gap-1.5">
+                      <Languages className="h-4 w-4 text-[#C9A34E]" /> Add Department of Education Official Language (HL / FAL)
+                    </label>
+                    <div className="flex gap-2">
+                      <Select value={selectedDoeLanguage} onValueChange={setSelectedDoeLanguage}>
+                        <SelectTrigger className="bg-white border-purple-200 text-xs flex-1"><SelectValue /></SelectTrigger>
+                        <SelectContent className="max-h-60">
+                          {OFFICIAL_DOE_LANGUAGES.map(lang => (
+                            <SelectItem key={lang} value={lang}>{lang}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button onClick={handleAddDoeLanguage} size="sm" className="bg-[#44208C] hover:bg-[#33186B] text-white text-xs font-bold">
+                        <Plus className="h-3.5 w-3.5 mr-1" /> Add Language
+                      </Button>
+                    </div>
+                  </div>
+
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-[#11152B] block">
                       Paste Academic Report (Optional)
@@ -596,13 +421,13 @@ export default function CareerGuidanceView() {
                       onClick={handleParseReport}
                       className="w-full bg-[#11152B] hover:bg-[#1C2242] text-white font-bold text-xs py-2 flex items-center justify-center gap-2"
                     >
-                      <Upload className="h-4 w-4" /> Parse Report with AI
+                      <Upload className="h-4 w-4" /> Parse Report with AI (Including Languages)
                     </Button>
                   </div>
 
                   <div className="space-y-3 pt-2">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-extrabold text-[#11152B]">Enter Subject Grades</h3>
+                      <h3 className="text-xs font-extrabold text-[#11152B]">Registered Subjects & Languages</h3>
                       <Button
                         size="sm"
                         onClick={handleAddSubject}
@@ -668,7 +493,7 @@ export default function CareerGuidanceView() {
                       {apsResult.totalApsScore}
                     </div>
                     <Badge className="bg-[#44208C] text-white font-bold text-xs border-0 px-3 py-0.5">
-                      Total APS Points
+                      Total APS Points (Including Languages)
                     </Badge>
                   </div>
                 </CardContent>
@@ -684,9 +509,6 @@ export default function CareerGuidanceView() {
               <CardTitle className="text-base font-extrabold text-[#11152B] flex items-center gap-2">
                 <Building2 className="h-5 w-5 text-[#44208C]" /> University Recommendations
               </CardTitle>
-              <CardDescription className="text-xs text-slate-600">
-                Based on your current APS score of <strong className="text-[#44208C]">{apsResult.totalApsScore} points</strong>.
-              </CardDescription>
             </CardHeader>
             <CardContent className="p-6 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -717,9 +539,6 @@ export default function CareerGuidanceView() {
               <CardTitle className="text-base font-extrabold text-[#11152B] flex items-center gap-2">
                 <Compass className="h-5 w-5 text-[#44208C]" /> Your Interests & Career Recommendations
               </CardTitle>
-              <CardDescription className="text-xs text-slate-600">
-                Select your areas of interest below to instantly generate matching career pathways across all 10 sectors. Click any career card to view deep career intelligence.
-              </CardDescription>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
               <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
