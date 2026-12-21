@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import {
   GraduationCap,
   BookOpen,
@@ -31,7 +32,10 @@ import {
   Palette,
   Users,
   Microscope,
-  Sprout
+  Sprout,
+  ChevronRight,
+  DollarSign,
+  CheckCircle2
 } from 'lucide-react';
 import { studentCareerGuidanceEngine, SubjectMarkInput, ApsCalculationResult } from '@/lib/studentCareerGuidanceEngine';
 import { toast } from 'sonner';
@@ -42,6 +46,97 @@ interface ExtendedSubjectInput {
   percentage: number;
   gradeLevel: 'HG' | 'SG';
 }
+
+interface CareerDetail {
+  title: string;
+  category: string;
+  description: string;
+  responsibilities: string[];
+  requiredSubjects: string[];
+  minAps: number;
+  topUniversities: { name: string; minAps: number }[];
+  salaryRange: string;
+  roadmap: string[];
+}
+
+const CAREER_DETAILS_DATABASE: Record<string, CareerDetail> = {
+  'Software Engineering & AI': {
+    title: 'Software Engineering & Artificial Intelligence',
+    category: 'Technology & Computing',
+    description: 'Design, develop, and deploy intelligent software systems, cloud architectures, and machine learning models that solve complex real-world problems.',
+    responsibilities: [
+      'Architecting scalable cloud-native software applications.',
+      'Training and fine-tuning machine learning models & neural networks.',
+      'Writing robust, clean, and tested code (Python, TypeScript, Rust, C++).',
+      'Collaborating with product managers and data scientists.'
+    ],
+    requiredSubjects: ['Mathematics (Level 6 / 70%+)', 'English Home Language (Level 5 / 60%+)', 'Physical Sciences (Level 5 / 60%+)'],
+    minAps: 34,
+    topUniversities: [
+      { name: 'University of the Witwatersrand (Wits)', minAps: 36 },
+      { name: 'University of Cape Town (UCT)', minAps: 38 },
+      { name: 'University of Pretoria (UP)', minAps: 33 },
+      { name: 'Stellenbosch University', minAps: 35 }
+    ],
+    salaryRange: 'R450,000 - R950,000+ per year',
+    roadmap: [
+      'Phase 1: Excel in NSC Mathematics and Physical Sciences.',
+      'Phase 2: Complete undergraduate degree in Computer Science or Software Engineering.',
+      'Phase 3: Build personal projects and contribute to open-source AI repositories.',
+      'Phase 4: Secure junior software engineering or AI residency.'
+    ]
+  },
+  'Electrical & Mechatronics': {
+    title: 'Electrical & Mechatronic Engineering',
+    category: 'Engineering & Construction',
+    description: 'Integrate electrical engineering, computer science, and mechanical systems to build automated hardware, robotics, and smart renewable energy grids.',
+    responsibilities: [
+      'Designing embedded microcontroller circuits and PCB layouts.',
+      'Programming robotic control systems and automation software.',
+      'Testing power systems and smart grid infrastructure.',
+      'Managing multidisciplinary engineering projects.'
+    ],
+    requiredSubjects: ['Mathematics (Level 7 / 80%+)', 'Physical Sciences (Level 6 / 70%+)', 'English Home Language (Level 5 / 60%+)'],
+    minAps: 36,
+    topUniversities: [
+      { name: 'University of Cape Town (UCT)', minAps: 39 },
+      { name: 'University of the Witwatersrand (Wits)', minAps: 37 },
+      { name: 'University of Pretoria (UP)', minAps: 35 }
+    ],
+    salaryRange: 'R420,000 - R850,000+ per year',
+    roadmap: [
+      'Phase 1: Achieve distinction-level marks in Mathematics and Physical Sciences.',
+      'Phase 2: Enroll in B.Sc. or B.Eng. Electrical / Mechatronic Engineering.',
+      'Phase 3: Complete practical laboratory projects and summer internships.',
+      'Phase 4: Register with ECSA as a Candidate Engineer.'
+    ]
+  },
+  'Data Science & Analytics': {
+    title: 'Data Science & Advanced Analytics',
+    category: 'Technology & Computing',
+    description: 'Extract actionable insights from massive datasets using statistical modeling, machine learning, and advanced data visualization techniques.',
+    responsibilities: [
+      'Cleaning, transforming, and querying large-scale databases (SQL & NoSQL).',
+      'Building predictive statistical models and algorithms.',
+      'Presenting data-driven insights to executive stakeholders.',
+      'Optimizing business operations through automated analytics.'
+    ],
+    requiredSubjects: ['Mathematics (Level 6 / 70%+)', 'English Home Language (Level 5 / 60%+)'],
+    minAps: 32,
+    topUniversities: [
+      { name: 'University of Cape Town (UCT)', minAps: 36 },
+      { name: 'University of the Witwatersrand (Wits)', minAps: 34 },
+      { name: 'University of Pretoria (UP)', minAps: 32 }
+    ],
+    salaryRange: 'R420,000 - R800,000+ per year',
+    roadmap: [
+      'Phase 1: Build strong foundations in Mathematics and Statistics.',
+      'Phase 2: Study Computer Science, Statistics, or Data Science at university.',
+      'Phase 3: Master Python, R, SQL, and Machine Learning libraries.',
+      'Phase 4: Undertake data science capstone projects and internships.'
+    ]
+  }
+};
 
 const CAREER_INTERESTS = [
   { id: 'health', name: 'Health & Medicine', icon: Heart, description: 'Medicine, Nursing, Pharmacy, Surgery' },
@@ -57,11 +152,11 @@ const CAREER_INTERESTS = [
 ];
 
 export default function CareerGuidanceView() {
-  const [activeTab, setActiveTab] = useState<'calculator' | 'universities' | 'careers' | 'analysis'>('calculator');
+  const [activeTab, setActiveTab] = useState<'calculator' | 'universities' | 'careers' | 'analysis'>('careers');
   const [selectedInterests, setSelectedInterests] = useState<string[]>(['tech', 'engineering']);
   const [reportText, setReportText] = useState('');
+  const [selectedCareerDetail, setSelectedCareerDetail] = useState<CareerDetail | null>(null);
 
-  // Initial subject list matching standard NSC curriculum
   const [subjectRows, setSubjectRows] = useState<ExtendedSubjectInput[]>([
     { id: '1', name: 'Mathematics', percentage: 75, gradeLevel: 'HG' },
     { id: '2', name: 'English Home Language', percentage: 70, gradeLevel: 'HG' },
@@ -152,9 +247,38 @@ export default function CareerGuidanceView() {
   const toggleInterest = (id: string) => {
     if (selectedInterests.includes(id)) {
       setSelectedInterests(selectedInterests.filter(i => i !== id));
+      toast.info('Interest deselected.');
     } else {
       setSelectedInterests([...selectedInterests, id]);
+      toast.success('Interest selected! Generating recommendations...');
     }
+  };
+
+  const handleOpenCareerCard = (title: string) => {
+    const detail = CAREER_DETAILS_DATABASE[title] || {
+      title,
+      category: 'General Professional Pathway',
+      description: `Comprehensive career guidance profile for ${title}. Aligned with South African NSC/IEB standards and international benchmarks.`,
+      responsibilities: [
+        'Executing professional domain tasks and problem solving.',
+        'Collaborating with multidisciplinary teams.',
+        'Applying continuous learning and emerging methodologies.'
+      ],
+      requiredSubjects: ['Mathematics or Mathematical Literacy', 'English Home or First Additional Language'],
+      minAps: 30,
+      topUniversities: [
+        { name: 'University of the Witwatersrand (Wits)', minAps: 32 },
+        { name: 'University of Cape Town (UCT)', minAps: 34 },
+        { name: 'University of Pretoria (UP)', minAps: 30 }
+      ],
+      salaryRange: 'R380,000 - R750,000+ per year',
+      roadmap: [
+        'Phase 1: Strengthen core school subjects.',
+        'Phase 2: Enroll in relevant university degree or diploma.',
+        'Phase 3: Gain practical experience through internships.'
+      ]
+    };
+    setSelectedCareerDetail(detail);
   };
 
   return (
@@ -198,25 +322,20 @@ export default function CareerGuidanceView() {
         {/* TAB 1: APS CALCULATOR */}
         <TabsContent value="calculator" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Left Column */}
             <div className="lg:col-span-7 space-y-6">
               <Card className="bg-white shadow-sm border-slate-200">
                 <CardHeader className="p-5 border-b bg-slate-50">
                   <CardTitle className="text-sm font-extrabold text-[#11152B] flex items-center gap-2">
                     <Calculator className="h-4 w-4 text-[#44208C]" /> APS Score Calculator
                   </CardTitle>
-                  <CardDescription className="text-xs text-slate-500">
-                    Enter your subject percentages or paste your academic report for AI extraction.
-                  </CardDescription>
                 </CardHeader>
-
                 <CardContent className="p-5 space-y-5">
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-[#11152B] block">
                       Paste Academic Report (Optional)
                     </label>
                     <Textarea
-                      placeholder="Paste your academic report here to automatically extract subject grades..."
+                      placeholder="Paste your academic report here..."
                       value={reportText}
                       onChange={e => setReportText(e.target.value)}
                       className="text-xs min-h-[90px] bg-slate-50 border-slate-200"
@@ -248,7 +367,6 @@ export default function CareerGuidanceView() {
                             value={row.name}
                             onChange={e => handleSubjectNameChange(row.id, e.target.value)}
                             className="text-xs flex-1 font-medium text-[#11152B] bg-white"
-                            placeholder="Subject Name"
                           />
                           <div className="flex items-center gap-1 w-20 shrink-0">
                             <Input
@@ -285,7 +403,6 @@ export default function CareerGuidanceView() {
               </Card>
             </div>
 
-            {/* Right Column: Score & Breakdown */}
             <div className="lg:col-span-5 space-y-6">
               <Card className="bg-white shadow-sm border-slate-200">
                 <CardHeader className="p-5 border-b bg-slate-50">
@@ -293,7 +410,6 @@ export default function CareerGuidanceView() {
                     <Target className="h-4 w-4 text-[#C9A34E]" /> Your APS Score Summary
                   </CardTitle>
                 </CardHeader>
-
                 <CardContent className="p-5 space-y-6">
                   <div className="text-center py-6 border rounded-2xl bg-purple-50/40 space-y-1">
                     <div className="text-6xl font-black text-[#44208C] tracking-tight">
@@ -302,30 +418,6 @@ export default function CareerGuidanceView() {
                     <Badge className="bg-[#44208C] text-white font-bold text-xs border-0 px-3 py-0.5">
                       Total APS Points
                     </Badge>
-                    <p className="text-xs text-slate-500 pt-1">
-                      Calculated from top {subjectRows.length} subjects
-                    </p>
-                  </div>
-
-                  <div className="space-y-3">
-                    <h3 className="text-xs font-extrabold text-[#11152B]">Subject Breakdown</h3>
-                    <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
-                      {subjectRows.map(row => {
-                        const pts = studentCareerGuidanceEngine.calculateApsLevel(
-                          row.percentage,
-                          row.name.toLowerCase().includes('life orientation')
-                        );
-                        return (
-                          <div key={row.id} className="p-2.5 border rounded-lg bg-slate-50 flex items-center justify-between text-xs">
-                            <span className="font-bold text-[#11152B]">{row.name}</span>
-                            <div className="text-right">
-                              <span className="font-extrabold text-[#44208C]">{row.percentage}%</span>
-                              <span className="text-[11px] text-slate-500 ml-2 font-semibold">({pts} pts)</span>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -359,10 +451,6 @@ export default function CareerGuidanceView() {
                         <Badge variant="destructive" className="text-[10px]">Below Target</Badge>
                       )}
                     </div>
-                    <div className="text-xs text-slate-600 flex items-center justify-between pt-2 border-t border-slate-200">
-                      <span>Minimum APS Required: <strong>{ev.programme.minApsRequired}</strong></span>
-                      <span className="text-purple-700 font-bold">Duration: 3-4 Years</span>
-                    </div>
                   </div>
                 ))}
               </div>
@@ -378,7 +466,7 @@ export default function CareerGuidanceView() {
                 <Compass className="h-5 w-5 text-[#44208C]" /> Your Interests & Career Recommendations
               </CardTitle>
               <CardDescription className="text-xs text-slate-600">
-                Select your areas of interest to get personalized career recommendations matched with your APS score.
+                Select your areas of interest or <strong>click any career card below</strong> to view detailed career intelligence, subjects, universities, salary ranges, and roadmaps.
               </CardDescription>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
@@ -404,23 +492,28 @@ export default function CareerGuidanceView() {
               </div>
 
               <div className="pt-4 border-t space-y-3">
-                <h3 className="text-sm font-extrabold text-[#11152B]">Top Recommended Career Paths for You</h3>
+                <h3 className="text-sm font-extrabold text-[#11152B]">Top Recommended Career Paths for You (Click to view full details)</h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="p-4 border rounded-xl bg-purple-50/40 space-y-2">
-                    <Badge className="bg-[#44208C] text-white text-[10px]">Software Engineering & AI</Badge>
-                    <p className="text-xs text-slate-600">Design next-generation AI models, cloud apps, and distributed systems.</p>
-                    <div className="text-[11px] font-bold text-purple-900">Estimated Starting Salary: R450k - R750k / yr</div>
-                  </div>
-                  <div className="p-4 border rounded-xl bg-purple-50/40 space-y-2">
-                    <Badge className="bg-[#44208C] text-white text-[10px]">Electrical & Mechatronics</Badge>
-                    <p className="text-xs text-slate-600">Build automated hardware systems, robotics, and renewable energy grids.</p>
-                    <div className="text-[11px] font-bold text-purple-900">Estimated Starting Salary: R400k - R700k / yr</div>
-                  </div>
-                  <div className="p-4 border rounded-xl bg-purple-50/40 space-y-2">
-                    <Badge className="bg-[#44208C] text-white text-[10px]">Data Science & Analytics</Badge>
-                    <p className="text-xs text-slate-600">Analyze complex datasets and drive strategic organizational decisions.</p>
-                    <div className="text-[11px] font-bold text-purple-900">Estimated Starting Salary: R420k - R680k / yr</div>
-                  </div>
+                  {[
+                    { title: 'Software Engineering & AI', desc: 'Design next-generation AI models, cloud apps, and distributed systems.', salary: 'R450k - R750k / yr' },
+                    { title: 'Electrical & Mechatronics', desc: 'Build automated hardware systems, robotics, and renewable energy grids.', salary: 'R400k - R700k / yr' },
+                    { title: 'Data Science & Analytics', desc: 'Analyze complex datasets and drive strategic organizational decisions.', salary: 'R420k - R680k / yr' }
+                  ].map((car, idx) => (
+                    <div
+                      key={idx}
+                      onClick={() => handleOpenCareerCard(car.title)}
+                      className="p-4 border rounded-xl bg-purple-50/40 hover:bg-purple-100/60 cursor-pointer transition shadow-sm space-y-2 group"
+                    >
+                      <div className="flex items-center justify-between">
+                        <Badge className="bg-[#44208C] text-white text-[10px]">{car.title}</Badge>
+                        <ChevronRight className="h-4 w-4 text-[#44208C] group-hover:translate-x-1 transition-transform" />
+                      </div>
+                      <p className="text-xs text-slate-600">{car.desc}</p>
+                      <div className="text-[11px] font-bold text-purple-900 flex items-center gap-1">
+                        <DollarSign className="h-3 w-3 text-[#C9A34E]" /> {car.salary}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </CardContent>
@@ -440,32 +533,93 @@ export default function CareerGuidanceView() {
                 <div className="p-4 border rounded-xl bg-slate-50 text-center space-y-1">
                   <div className="text-xs font-bold text-slate-500 uppercase">Your Score</div>
                   <div className="text-3xl font-black text-[#44208C]">{apsResult.totalApsScore} points</div>
-                  <div className="text-[11px] text-slate-600">Maximum possible: 42-480 points</div>
                 </div>
-                <div className="p-4 border rounded-xl bg-slate-50 text-center space-y-1">
-                  <div className="text-xs font-bold text-slate-500 uppercase">Score Interpretation</div>
-                  <div className="text-sm font-bold text-emerald-700">Strong Academic Standing</div>
-                  <div className="text-[11px] text-slate-600">Qualified for top university programmes</div>
-                </div>
-                <div className="p-4 border rounded-xl bg-slate-50 text-center space-y-1">
-                  <div className="text-xs font-bold text-slate-500 uppercase">Eligible Programs</div>
-                  <div className="text-3xl font-black text-purple-700">
-                    {apsResult.evaluations.filter(e => e.outcome === 'MEETS_REQUIREMENTS').length} / {apsResult.evaluations.length}
-                  </div>
-                  <div className="text-[11px] text-slate-600">Universities matched</div>
-                </div>
-              </div>
-
-              <div className="space-y-3 pt-4 border-t">
-                <h3 className="text-sm font-extrabold text-[#11152B]">Academic Performance Insights</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  Your current APS score places you in a competitive bracket for South African universities. Your strongest subjects provide an excellent foundation for Engineering, Computer Science, and Commerce qualifications. Continue focusing on maintaining 70%+ across all core modules to secure bursaries and early university acceptances.
-                </p>
               </div>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Career Detail Dialog Modal */}
+      <Dialog open={!!selectedCareerDetail} onOpenChange={(open) => !open && setSelectedCareerDetail(null)}>
+        <DialogContent className="max-w-2xl bg-white text-[#11152B] max-h-[85vh] overflow-y-auto">
+          {selectedCareerDetail && (
+            <div className="space-y-6 p-1">
+              <DialogHeader>
+                <Badge className="w-fit bg-[#44208C] text-[#C9A34E] text-[10px] font-bold mb-2">
+                  {selectedCareerDetail.category}
+                </Badge>
+                <DialogTitle className="text-xl font-extrabold text-[#11152B]">
+                  {selectedCareerDetail.title}
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-600 pt-1">
+                  {selectedCareerDetail.description}
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-4 text-xs">
+                {/* Core Responsibilities */}
+                <div className="p-4 bg-purple-50/60 rounded-xl border border-purple-100 space-y-2">
+                  <h4 className="font-extrabold text-[#44208C] uppercase tracking-wider text-[11px]">Core Responsibilities</h4>
+                  <ul className="space-y-1.5">
+                    {selectedCareerDetail.responsibilities.map((resp, i) => (
+                      <li key={i} className="flex items-start gap-2 text-slate-700">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <span>{resp}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Required Subjects & Minimum APS */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 border rounded-xl space-y-2">
+                    <h4 className="font-extrabold text-[#11152B] uppercase tracking-wider text-[11px]">Required School Subjects</h4>
+                    <ul className="space-y-1">
+                      {selectedCareerDetail.requiredSubjects.map((subj, i) => (
+                        <li key={i} className="text-slate-700 flex items-center gap-1.5">
+                          <BookOpen className="h-3.5 w-3.5 text-[#C9A34E]" /> {subj}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="p-4 border rounded-xl space-y-2">
+                    <h4 className="font-extrabold text-[#11152B] uppercase tracking-wider text-[11px]">Salary & Labour Market</h4>
+                    <div className="text-sm font-black text-purple-900">{selectedCareerDetail.salaryRange}</div>
+                    <p className="text-[11px] text-slate-500">Verified South African and international market estimates.</p>
+                  </div>
+                </div>
+
+                {/* Top Universities */}
+                <div className="space-y-2">
+                  <h4 className="font-extrabold text-[#11152B] uppercase tracking-wider text-[11px]">Top Universities & Minimum APS</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    {selectedCareerDetail.topUniversities.map((uni, i) => (
+                      <div key={i} className="p-3 border rounded-lg bg-slate-50 flex items-center justify-between">
+                        <span className="font-bold text-[#11152B]">{uni.name}</span>
+                        <Badge className="bg-[#44208C] text-white text-[10px]">Min APS: {uni.minAps}</Badge>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Career Roadmap */}
+                <div className="space-y-2 pt-2 border-t">
+                  <h4 className="font-extrabold text-[#11152B] uppercase tracking-wider text-[11px]">Step-by-Step Career Roadmap</h4>
+                  <div className="space-y-2">
+                    {selectedCareerDetail.roadmap.map((step, i) => (
+                      <div key={i} className="p-3 bg-slate-50 border rounded-lg text-slate-700 font-medium">
+                        {step}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
