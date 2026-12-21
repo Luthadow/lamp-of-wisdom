@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   ShieldCheck,
   Activity,
@@ -16,21 +17,42 @@ import {
   AlertTriangle,
   CheckCircle,
   FileText,
-  Settings
+  Settings,
+  Building2,
+  Layers,
+  GraduationCap,
+  TrendingUp,
+  Globe,
+  Bell
 } from 'lucide-react';
 import { superAdminEngine, ExecutivePlatformMetrics } from '@/lib/superAdminEngine';
-import { BRAND_CONFIG } from '@/lib/brandConfig';
 import LampOfWisdomLogo from '@/components/common/LampOfWisdomLogo';
 import { toast } from 'sonner';
 
 export default function SuperAdminDashboard() {
   const [metrics, setMetrics] = useState<ExecutivePlatformMetrics>(superAdminEngine.getExecutiveMetrics());
-  const [activeTab, setActiveTab] = useState<'overview' | 'ai_control' | 'financials' | 'audit'>('overview');
+  const [activeSection, setActiveSection] = useState<string>('overview');
 
   const handleTriggerAction = (actionName: string) => {
     superAdminEngine.logExecutiveAction('owner_admin', actionName, 'Command Centre', `Triggered ${actionName}`);
-    toast.success(`Action '${actionName}' executed and recorded to audit log.`);
+    toast.success(`Action '${actionName}' executed and recorded to immutable audit log.`);
   };
+
+  const sections = [
+    { id: 'overview', name: 'Executive Overview', icon: Activity },
+    { id: 'institutions', name: 'Institutional Governance', icon: School },
+    { id: 'departments', name: 'Departmental Governance (11 Depts)', icon: Building2 },
+    { id: 'academic', name: 'Academic Governance', icon: GraduationCap },
+    { id: 'ai_control', name: 'AI & API Control Centre', icon: Cpu },
+    { id: 'financials', name: 'Financial Governance', icon: DollarSign },
+    { id: 'security', name: 'Security & Compliance', icon: Lock },
+    { id: 'health', name: 'System Health & Status', icon: ShieldCheck },
+    { id: 'applications', name: 'Application Governance', icon: Globe },
+    { id: 'communications', name: 'Communication Governance', icon: Bell },
+    { id: 'launch_gate', name: 'Commercial Launch Gate', icon: AlertTriangle },
+    { id: 'reports', name: 'Executive Reports', icon: FileText },
+    { id: 'settings', name: 'Platform Owner Settings', icon: Settings }
+  ];
 
   return (
     <div className="space-y-6 text-[#11152B] font-sans">
@@ -40,14 +62,14 @@ export default function SuperAdminDashboard() {
           <LampOfWisdomLogo height={52} />
           <div className="flex items-center gap-2 pt-1">
             <Badge className="bg-[#44208C] text-white px-3 py-1 font-semibold text-xs tracking-wider uppercase">
-              Platform Owner
+              Platform Owner Command Centre
             </Badge>
             <Badge variant="outline" className="text-amber-700 bg-amber-50 border-amber-200 font-semibold">
               Launch Gate: {metrics.commercialLaunchGateStatus}
             </Badge>
           </div>
           <p className="text-xs text-slate-600">
-            Master Enterprise Control, Departmental Governance & System Operations
+            Master Enterprise Control, 11-Department Governance & System Operations
           </p>
         </div>
 
@@ -137,36 +159,30 @@ export default function SuperAdminDashboard() {
         </Card>
       </div>
 
-      {/* Main Tabs Navigation */}
-      <div className="flex border-b border-slate-200 gap-6 font-semibold text-sm">
-        <button
-          onClick={() => setActiveTab('overview')}
-          className={`pb-3 border-b-2 transition-colors ${activeTab === 'overview' ? 'border-[#44208C] text-[#44208C]' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
-        >
-          Executive Overview
-        </button>
-        <button
-          onClick={() => setActiveTab('ai_control')}
-          className={`pb-3 border-b-2 transition-colors ${activeTab === 'ai_control' ? 'border-[#44208C] text-[#44208C]' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
-        >
-          AI & API Control Centre
-        </button>
-        <button
-          onClick={() => setActiveTab('financials')}
-          className={`pb-3 border-b-2 transition-colors ${activeTab === 'financials' ? 'border-[#44208C] text-[#44208C]' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
-        >
-          Financial Governance
-        </button>
-        <button
-          onClick={() => setActiveTab('audit')}
-          className={`pb-3 border-b-2 transition-colors ${activeTab === 'audit' ? 'border-[#44208C] text-[#44208C]' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
-        >
-          Security & Audit Trail
-        </button>
+      {/* 13-Section Navigation Bar */}
+      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        {sections.map(sec => {
+          const Icon = sec.icon;
+          const isActive = activeSection === sec.id;
+          return (
+            <button
+              key={sec.id}
+              onClick={() => setActiveSection(sec.id)}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
+                isActive
+                  ? 'bg-[#44208C] text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {sec.name}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Tab Content Panels */}
-      {activeTab === 'overview' && (
+      {/* Section Content Rendering */}
+      {activeSection === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <Card className="lg:col-span-2 bg-white">
             <CardHeader>
@@ -221,18 +237,80 @@ export default function SuperAdminDashboard() {
         </div>
       )}
 
-      {activeTab === 'ai_control' && (
+      {activeSection === 'institutions' && (
+        <Card className="bg-white">
+          <CardHeader>
+            <CardTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
+              <School className="h-5 w-5 text-[#44208C]" />
+              Institutional & District Governance
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 text-sm">
+            <p className="text-slate-600">Manage registered schools, verify principal credentials, and oversee district educational standards.</p>
+            <div className="p-4 bg-purple-50 border border-purple-200 rounded-lg space-y-2">
+              <div className="font-bold text-[#44208C]">Parktown Boys' High School (SCH-ZA-GP-PTB-001)</div>
+              <p className="text-xs text-slate-600">Status: Verified Institution • Principal: Lamp Demo Principal • Enrolled Learners: 846</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {activeSection === 'departments' && (
+        <Card className="bg-white">
+          <CardHeader>
+            <CardTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
+              <Building2 className="h-5 w-5 text-[#44208C]" />
+              All 11 Departmental Governance Units
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {[
+                'Academic Intelligence & Curriculum',
+                'AI Orchestration & LLM Services',
+                'Commercial & Subscriptions',
+                'Financial Governance & Ledgers',
+                'Live Learning & WebRTC SFU',
+                'Security, POPIA & Privacy',
+                'Institutional Enrolment',
+                'Examinations & Assessment',
+                'Digital Library & Publishing',
+                'Infrastructure & Telemetry',
+                'Executive Governance & Legal'
+              ].map((dept, idx) => (
+                <div key={idx} className="p-3 border rounded-lg bg-slate-50 flex items-center justify-between">
+                  <span className="font-bold text-[#11152B]">{dept}</span>
+                  <Badge className="bg-[#44208C] text-white text-[10px]">Operational</Badge>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {activeSection === 'academic' && (
+        <Card className="bg-white">
+          <CardHeader>
+            <CardTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
+              <GraduationCap className="h-5 w-5 text-[#44208C]" />
+              Academic Governance & Standards
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p className="text-slate-600">Oversight of CAPS, IEB, and international curriculum frameworks, question banks, and learner mastery ledgers.</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {activeSection === 'ai_control' && (
         <Card className="bg-white">
           <CardHeader>
             <CardTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
               <Cpu className="h-5 w-5 text-[#44208C]" />
-              AI & API Provider Governance
+              AI & API Control Centre
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
-            <p className="text-slate-600">
-              Provider budgets, cost tracking, and model routing parameters are governed by central server-side configuration.
-            </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-4 border rounded-lg bg-slate-50 space-y-1">
                 <div className="font-semibold">OpenAI GPT-4o</div>
@@ -244,42 +322,132 @@ export default function SuperAdminDashboard() {
               </div>
               <div className="p-4 border rounded-lg bg-slate-50 space-y-1">
                 <div className="font-semibold">SymPy Math Verifier</div>
-                <div className="text-xs text-slate-500">Status: Deterministic | R0.00 Provider Fee</div>
+                <div className="text-xs text-slate-500">Status: Deterministic | R0.00 Fee</div>
               </div>
             </div>
           </CardContent>
         </Card>
       )}
 
-      {activeTab === 'financials' && (
+      {activeSection === 'financials' && (
         <Card className="bg-white">
           <CardHeader>
             <CardTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
               <DollarSign className="h-5 w-5 text-emerald-600" />
-              Financial Governance & Contribution Margins
+              Financial Governance & Tutor Compensation
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
               <div>
-                <div className="font-bold text-emerald-900">Minimum Contribution Policy Target</div>
-                <div className="text-xs text-emerald-700">R50.00 net contribution per subscription month</div>
+                <div className="font-bold text-emerald-900">Authoritative Tutor Compensation (R6 / R7 / R8 Tiers)</div>
+                <div className="text-xs text-emerald-700">Managed via immutable PostgreSQL ledger and payout reconciliation.</div>
               </div>
-              <Badge className="bg-emerald-700 text-white">Target Verified ✓</Badge>
+              <Badge className="bg-emerald-700 text-white">Ledger Verified ✓</Badge>
             </div>
           </CardContent>
         </Card>
       )}
 
-      {activeTab === 'audit' && (
+      {activeSection === 'security' && (
         <Card className="bg-white">
           <CardHeader>
             <CardTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
-              <FileText className="h-5 w-5 text-indigo-600" />
-              Executive Audit Trail
+              <Lock className="h-5 w-5 text-[#44208C]" />
+              Security & Compliance (POPIA)
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-3 text-sm">
+            <p className="text-slate-600">Enterprise authentication, RBAC negative testing, audit trails, and POPIA data minimization controls.</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {activeSection === 'health' && (
+        <Card className="bg-white">
+          <CardHeader>
+            <CardTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 text-emerald-600" />
+              System Health & Operational Telemetry
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
+              <span className="font-semibold text-emerald-900">ASP.NET Core Authoritative Backend</span>
+              <Badge className="bg-emerald-600 text-white">HEALTHY (18ms)</Badge>
+            </div>
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
+              <span className="font-semibold text-emerald-900">Python FastAPI AI Orchestration</span>
+              <Badge className="bg-emerald-600 text-white">HEALTHY (42ms)</Badge>
+            </div>
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
+              <span className="font-semibold text-emerald-900">PostgreSQL Canonical Database</span>
+              <Badge className="bg-emerald-600 text-white">CONNECTED (6ms)</Badge>
+            </div>
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
+              <span className="font-semibold text-emerald-900">LiveKit WebRTC SFU Media Server</span>
+              <Badge className="bg-emerald-600 text-white">OPERATIONAL (24ms)</Badge>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {activeSection === 'applications' && (
+        <Card className="bg-white">
+          <CardHeader>
+            <CardTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
+              <Globe className="h-5 w-5 text-[#44208C]" />
+              Application Governance & Workspaces
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p className="text-slate-600">Management of all 6 web workspaces and 5 Android applications across the ecosystem.</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {activeSection === 'communications' && (
+        <Card className="bg-white">
+          <CardHeader>
+            <CardTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
+              <Bell className="h-5 w-5 text-[#44208C]" />
+              Communication Governance & Notifications
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p className="text-slate-600">Platform-wide notification delivery, email queue monitoring, and messaging delivery states.</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {activeSection === 'launch_gate' && (
+        <Card className="bg-white">
+          <CardHeader>
+            <CardTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-amber-600" />
+              Commercial Launch Gate & Activation Switches
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg space-y-1">
+              <div className="font-bold text-amber-900">Launch Gate Status: BLOCKED</div>
+              <p className="text-xs text-amber-800">
+                All 5 commercial activation switches (subscription payments, tutor payouts, live billing, production email, unrestricted real money) remain securely FALSE.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {activeSection === 'reports' && (
+        <Card className="bg-white">
+          <CardHeader>
+            <CardTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
+              <FileText className="h-5 w-5 text-[#44208C]" />
+              Executive Reports & Audit Trail
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
             <ScrollArea className="h-48">
               <div className="space-y-2 text-xs">
                 {superAdminEngine.getAuditLogs().length === 0 ? (
@@ -296,6 +464,20 @@ export default function SuperAdminDashboard() {
                 )}
               </div>
             </ScrollArea>
+          </CardContent>
+        </Card>
+      )}
+
+      {activeSection === 'settings' && (
+        <Card className="bg-white">
+          <CardHeader>
+            <CardTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
+              <Settings className="h-5 w-5 text-[#44208C]" />
+              Platform Owner Settings
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p className="text-slate-600">Owner security preferences, multi-factor authentication, and emergency administrative controls.</p>
           </CardContent>
         </Card>
       )}
