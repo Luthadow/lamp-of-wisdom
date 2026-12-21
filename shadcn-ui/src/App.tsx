@@ -23,6 +23,8 @@ import AcademicIntelligenceCenter from '@/components/features/AcademicIntelligen
 import CareerGuidanceView from '@/components/features/CareerGuidanceView';
 import GroupStudyHubView from '@/components/features/GroupStudyHubView';
 import StudyScheduleView from '@/components/features/StudyScheduleView';
+import FindTutorView from '@/components/features/FindTutorView';
+import LiveClassesView from '@/components/features/LiveClassesView';
 
 // Role-Based Portals & Account Pages
 import ParentConnectPortal from '@/pages/ParentConnectPortal';
@@ -391,8 +393,8 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
       group: 'LIVE LEARNING',
       icon: BookOpen,
       items: [
-        { name: 'Live Classes', href: '/study-room', icon: BookOpen },
-        { name: 'Find a Tutor', href: '/study-room', icon: User },
+        { name: 'Live Classes', href: '/live-classes', icon: BookOpen },
+        { name: 'Find a Tutor', href: '/find-tutor', icon: User },
         { name: 'Group Study', href: '/group-study', icon: Users }
       ]
     },
@@ -697,6 +699,8 @@ export default function App() {
             <Route path="/study-room" element={<ProtectedRoute><StudyRoom /></ProtectedRoute>} />
             <Route path="/group-study" element={<ProtectedRoute><GroupStudyHubView /></ProtectedRoute>} />
             <Route path="/study-schedule" element={<ProtectedRoute><StudyScheduleView /></ProtectedRoute>} />
+            <Route path="/find-tutor" element={<ProtectedRoute><FindTutorView /></ProtectedRoute>} />
+            <Route path="/live-classes" element={<ProtectedRoute><LiveClassesView /></ProtectedRoute>} />
             <Route path="/voice-chat" element={<ProtectedRoute><VoiceChat /></ProtectedRoute>} />
             <Route path="/content-manager" element={<ProtectedRoute><ContentManager /></ProtectedRoute>} />
             <Route path="/photo-solver" element={<ProtectedRoute><PhotoSolver /></ProtectedRoute>} />
