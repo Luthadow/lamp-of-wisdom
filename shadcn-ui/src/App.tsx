@@ -345,173 +345,204 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
 
   const [expandedGroup, setExpandedGroup] = useState<string | null>('HOME');
 
-  const getDashboardGroupConfig = () => {
+  const getNavGroupsForRole = () => {
     const role = (user?.role || 'learner').toLowerCase();
+
     if (role === 'teacher') {
-      return {
-        group: 'TEACHER PORTAL',
-        icon: Users,
-        items: [{ name: 'Teacher Dashboard', href: '/teacher/dashboard', icon: Users }]
-      };
+      return [
+        {
+          group: 'TEACHER PORTAL',
+          icon: Users,
+          items: [
+            { name: 'Teacher Dashboard', href: '/teacher/dashboard', icon: Users },
+            { name: 'Content Manager', href: '/content-manager', icon: Upload }
+          ]
+        },
+        {
+          group: 'CLASSES & ROSTER',
+          icon: Building2,
+          items: [
+            { name: 'Assigned Classes', href: '/teacher/dashboard', icon: Users },
+            { name: 'Student Roster', href: '/teacher/dashboard', icon: Award }
+          ]
+        },
+        {
+          group: 'ASSESSMENTS & GRADING',
+          icon: FileText,
+          items: [
+            { name: 'Question Generator', href: '/question-generator', icon: FileText },
+            { name: 'Photo Solver', href: '/photo-solver', icon: Camera }
+          ]
+        },
+        {
+          group: 'ACCOUNT & SUPPORT',
+          icon: Heart,
+          items: [
+            { name: 'Account Settings', href: '/settings', icon: Settings }
+          ]
+        }
+      ];
     }
+
     if (role === 'parent') {
-      return {
-        group: 'PARENT PORTAL',
-        icon: Heart,
-        items: [{ name: 'Parent Connect', href: '/parent-connect', icon: Heart }]
-      };
+      return [
+        {
+          group: 'PARENT PORTAL',
+          icon: Heart,
+          items: [
+            { name: 'Parent Connect', href: '/parent-connect', icon: Heart },
+            { name: 'Child Academic Overview', href: '/parent-connect', icon: Sparkles }
+          ]
+        },
+        {
+          group: 'LEARNING RESOURCES',
+          icon: BookOpen,
+          items: [
+            { name: 'Digital Library', href: '/library', icon: BookOpen },
+            { name: 'Study Schedule', href: '/study-schedule', icon: Calendar }
+          ]
+        },
+        {
+          group: 'ACCOUNT & SUPPORT',
+          icon: Heart,
+          items: [
+            { name: 'Subscription & Billing', href: '/subscriptions', icon: Award },
+            { name: 'Account Settings', href: '/settings', icon: Settings }
+          ]
+        }
+      ];
     }
+
     if (role === 'principal') {
-      return {
-        group: 'PRINCIPAL PORTAL',
-        icon: Building2,
-        items: [{ name: 'Principal Command Centre', href: '/principal/dashboard', icon: Building2 }]
-      };
+      return [
+        {
+          group: 'PRINCIPAL PORTAL',
+          icon: Building2,
+          items: [
+            { name: 'Principal Command Centre', href: '/principal/dashboard', icon: Building2 },
+            { name: 'School Command Centre', href: '/school-admin', icon: School }
+          ]
+        },
+        {
+          group: 'OVERSIGHT & STAFF',
+          icon: Users,
+          items: [
+            { name: 'Teacher Roster', href: '/principal/dashboard', icon: Users },
+            { name: 'Enrolled Learners', href: '/principal/dashboard', icon: Award }
+          ]
+        },
+        {
+          group: 'ACCOUNT & SUPPORT',
+          icon: Heart,
+          items: [
+            { name: 'Account Settings', href: '/settings', icon: Settings }
+          ]
+        }
+      ];
     }
-    if (role === 'owner' || role === 'admin' || role === 'super_admin') {
-      return {
-        group: 'FOUR-DASHBOARD ECOSYSTEM',
+
+    if (isOwner || role === 'admin' || role === 'super_admin') {
+      return [
+        {
+          group: 'ADMINISTRATION',
+          icon: ShieldCheck,
+          items: [
+            { name: 'Command Centre', href: '/admin', icon: ShieldCheck }
+          ]
+        },
+        {
+          group: 'FOUR-DASHBOARD ECOSYSTEM',
+          icon: LayoutDashboard,
+          items: [
+            { name: 'Learner Dashboard', href: '/learner/dashboard', icon: LayoutDashboard },
+            { name: 'Parent Connect', href: '/parent-connect', icon: Heart },
+            { name: 'Teacher Dashboard', href: '/teacher/dashboard', icon: Users },
+            { name: 'Principal Command Centre', href: '/principal/dashboard', icon: Building2 }
+          ]
+        },
+        {
+          group: 'PORTALS',
+          icon: Building2,
+          items: [
+            { name: 'School Command Centre', href: '/school-admin', icon: Building2 },
+            { name: 'District Governance', href: '/governance', icon: School }
+          ]
+        },
+        {
+          group: 'SYSTEM MANAGEMENT',
+          icon: Upload,
+          items: [
+            { name: 'Content Manager', href: '/content-manager', icon: Upload },
+            { name: 'Account Settings', href: '/settings', icon: Settings }
+          ]
+        }
+      ];
+    }
+
+    // Default Learner Navigation
+    return [
+      {
+        group: 'LEARNER PORTAL',
         icon: LayoutDashboard,
         items: [
           { name: 'Learner Dashboard', href: '/learner/dashboard', icon: LayoutDashboard },
-          { name: 'Parent Connect', href: '/parent-connect', icon: Heart },
-          { name: 'Teacher Dashboard', href: '/teacher/dashboard', icon: Users },
-          { name: 'Principal Command Centre', href: '/principal/dashboard', icon: Building2 }
+          { name: 'Academic Profile', href: '/academic-intelligence', icon: Sparkles }
         ]
-      };
-    }
-    return {
-      group: 'LEARNER PORTAL',
-      icon: LayoutDashboard,
-      items: [{ name: 'Learner Dashboard', href: '/learner/dashboard', icon: LayoutDashboard }]
-    };
+      },
+      {
+        group: 'MY LEARNING',
+        icon: BookOpen,
+        items: [
+          { name: 'Study Rooms', href: '/study-room', icon: BookOpen },
+          { name: 'Study Schedule', href: '/study-schedule', icon: Calendar },
+          { name: 'Discover Catalogue', href: '/library', icon: BookOpen }
+        ]
+      },
+      {
+        group: 'AI LEARNING TOOLS',
+        icon: Mic,
+        items: [
+          { name: 'Voice AI Tutor', href: '/voice-chat', icon: Mic },
+          { name: 'Photo Solver', href: '/photo-solver', icon: Camera }
+        ]
+      },
+      {
+        group: 'LIVE LEARNING',
+        icon: Users,
+        items: [
+          { name: 'Live Classes', href: '/live-classes', icon: BookOpen },
+          { name: 'Find a Tutor', href: '/find-tutor', icon: User },
+          { name: 'Group Study', href: '/group-study', icon: Users }
+        ]
+      },
+      {
+        group: 'ASSESSMENTS & PRACTICE',
+        icon: FileText,
+        items: [
+          { name: 'Practice Tests', href: '/question-generator', icon: FileText },
+          { name: 'Question Generator', href: '/question-generator', icon: FileText }
+        ]
+      },
+      {
+        group: 'CAREER & GUIDANCE',
+        icon: Target,
+        items: [
+          { name: 'APS Calculator', href: '/career-guidance', icon: Target },
+          { name: 'Global Career Pathways', href: '/career-guidance', icon: Target }
+        ]
+      },
+      {
+        group: 'ACCOUNT & SUPPORT',
+        icon: Heart,
+        items: [
+          { name: 'Parent Connect', href: '/parent-connect', icon: Heart },
+          { name: 'Account Settings', href: '/settings', icon: Settings }
+        ]
+      }
+    ];
   };
 
-  const navGroups = isOwner ? [
-    {
-      group: 'ADMINISTRATION',
-      icon: ShieldCheck,
-      items: [
-        { name: 'Command Centre', href: '/admin', icon: ShieldCheck }
-      ]
-    },
-    {
-      group: 'FOUR-DASHBOARD ECOSYSTEM',
-      icon: LayoutDashboard,
-      items: [
-        { name: 'Learner Dashboard', href: '/learner/dashboard', icon: LayoutDashboard },
-        { name: 'Parent Connect', href: '/parent-connect', icon: Heart },
-        { name: 'Teacher Dashboard', href: '/teacher/dashboard', icon: Users },
-        { name: 'Principal Command Centre', href: '/principal/dashboard', icon: Building2 }
-      ]
-    },
-    {
-      group: 'SCHOOL PORTAL',
-      icon: Building2,
-      items: [
-        { name: 'School Command Centre', href: '/school-admin', icon: Building2 }
-      ]
-    },
-    {
-      group: 'GOVERNANCE PORTAL',
-      icon: School,
-      items: [
-        { name: 'District Governance', href: '/governance', icon: School }
-      ]
-    },
-    {
-      group: 'CONTENT & SETTINGS',
-      icon: Upload,
-      items: [
-        { name: 'Content Manager', href: '/content-manager', icon: Upload },
-        { name: 'Account Settings', href: '/settings', icon: Settings }
-      ]
-    }
-  ] : [
-    getDashboardGroupConfig(),
-    {
-      group: 'HOME',
-      icon: LayoutDashboard,
-      items: [
-        { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-        { name: 'Learning Activity', href: '/dashboard', icon: Sparkles }
-      ]
-    },
-    {
-      group: 'MY LEARNING',
-      icon: Sparkles,
-      items: [
-        { name: 'Academic Profile', href: '/academic-intelligence', icon: Sparkles },
-        { name: 'Study Rooms', href: '/study-room', icon: BookOpen },
-        { name: 'Study Schedule', href: '/study-schedule', icon: Calendar }
-      ]
-    },
-    {
-      group: 'AI LEARNING TOOLS',
-      icon: Mic,
-      items: [
-        { name: 'Voice AI Tutor', href: '/voice-chat', icon: Mic },
-        { name: 'Photo Solver', href: '/photo-solver', icon: Camera }
-      ]
-    },
-    {
-      group: 'DIGITAL LIBRARY',
-      icon: BookOpen,
-      items: [
-        { name: 'Discover Catalogue', href: '/library', icon: BookOpen },
-        { name: 'My Bookshelf', href: '/library', icon: BookOpen }
-      ]
-    },
-    {
-      group: 'LIVE LEARNING',
-      icon: BookOpen,
-      items: [
-        { name: 'Live Classes', href: '/live-classes', icon: BookOpen },
-        { name: 'Find a Tutor', href: '/find-tutor', icon: User },
-        { name: 'Group Study', href: '/group-study', icon: Users }
-      ]
-    },
-    {
-      group: 'ASSESSMENTS & PRACTICE',
-      icon: FileText,
-      items: [
-        { name: 'Practice Tests', href: '/question-generator', icon: FileText },
-        { name: 'Question Generator', href: '/question-generator', icon: FileText }
-      ]
-    },
-    {
-      group: 'COMPETITIONS & ACHIEVEMENTS',
-      icon: Award,
-      items: [
-        { name: 'Academic Competitions', href: '/academic-intelligence', icon: Award },
-        { name: 'Leaderboards & Badges', href: '/academic-intelligence', icon: Award }
-      ]
-    },
-    {
-      group: 'ACADEMIC PROGRESS',
-      icon: Sparkles,
-      items: [
-        { name: 'Mastery Ledger', href: '/academic-intelligence', icon: Sparkles },
-        { name: 'Performance Reports', href: '/academic-intelligence', icon: FileText }
-      ]
-    },
-    {
-      group: 'CAREER & GUIDANCE',
-      icon: Target,
-      items: [
-        { name: 'APS Calculator', href: '/career-guidance', icon: Target },
-        { name: 'Global Career Pathways', href: '/career-guidance', icon: Target }
-      ]
-    },
-    {
-      group: 'ACCOUNT & SUPPORT',
-      icon: Heart,
-      items: [
-        { name: 'Parent Connect', href: '/parent-connect', icon: Heart },
-        { name: 'Account Settings', href: '/settings', icon: Settings }
-      ]
-    }
-  ];
+  const navGroups = getNavGroupsForRole();
 
   React.useEffect(() => {
     const activeGroupObj = navGroups.find(g => g.items.some(i => i.href === location.pathname));
