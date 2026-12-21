@@ -345,17 +345,50 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
 
   const [expandedGroup, setExpandedGroup] = useState<string | null>('HOME');
 
-  const navGroups = [
-    {
-      group: 'FOUR-DASHBOARD ECOSYSTEM',
+  const getDashboardGroupConfig = () => {
+    const role = (user?.role || 'learner').toLowerCase();
+    if (role === 'teacher') {
+      return {
+        group: 'TEACHER PORTAL',
+        icon: Users,
+        items: [{ name: 'Teacher Dashboard', href: '/teacher/dashboard', icon: Users }]
+      };
+    }
+    if (role === 'parent') {
+      return {
+        group: 'PARENT PORTAL',
+        icon: Heart,
+        items: [{ name: 'Parent Connect', href: '/parent-connect', icon: Heart }]
+      };
+    }
+    if (role === 'principal') {
+      return {
+        group: 'PRINCIPAL PORTAL',
+        icon: Building2,
+        items: [{ name: 'Principal Command Centre', href: '/principal/dashboard', icon: Building2 }]
+      };
+    }
+    if (role === 'owner' || role === 'admin' || role === 'super_admin') {
+      return {
+        group: 'FOUR-DASHBOARD ECOSYSTEM',
+        icon: LayoutDashboard,
+        items: [
+          { name: 'Learner Dashboard', href: '/learner/dashboard', icon: LayoutDashboard },
+          { name: 'Parent Connect', href: '/parent-connect', icon: Heart },
+          { name: 'Teacher Dashboard', href: '/teacher/dashboard', icon: Users },
+          { name: 'Principal Command Centre', href: '/principal/dashboard', icon: Building2 }
+        ]
+      };
+    }
+    return {
+      group: 'LEARNER PORTAL',
       icon: LayoutDashboard,
-      items: [
-        { name: 'Learner Dashboard', href: '/learner/dashboard', icon: LayoutDashboard },
-        { name: 'Parent Connect', href: '/parent-connect', icon: Heart },
-        { name: 'Teacher Dashboard', href: '/teacher/dashboard', icon: Users },
-        { name: 'Principal Command Centre', href: '/principal/dashboard', icon: Building2 }
-      ]
-    },
+      items: [{ name: 'Learner Dashboard', href: '/learner/dashboard', icon: LayoutDashboard }]
+    };
+  };
+
+  const navGroups = [
+    getDashboardGroupConfig(),
     {
       group: 'HOME',
       icon: LayoutDashboard,
