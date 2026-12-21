@@ -60,119 +60,278 @@ interface CareerDetail {
 }
 
 const CAREER_DETAILS_DATABASE: Record<string, CareerDetail> = {
+  // Health
   'MBChB Medicine & Surgery': {
     title: 'MBChB Medicine & Surgery',
     category: 'Health & Medicine',
     description: 'Diagnose, treat, and prevent human illnesses, diseases, and injuries. Perform surgical procedures and provide holistic patient care in hospital and clinical settings.',
-    responsibilities: [
-      'Conducting comprehensive clinical examinations and diagnosing medical conditions.',
-      'Prescribing treatments, medications, and surgical interventions.',
-      'Monitoring post-operative recovery and managing emergency trauma cases.',
-      'Collaborating with multidisciplinary healthcare teams.'
-    ],
-    requiredSubjects: ['Mathematics (Level 6 / 70%+)', 'Physical Sciences (Level 6 / 70%+)', 'Life Sciences (Level 6 / 70%+)', 'English Home Language (Level 5 / 60%+)'],
+    responsibilities: ['Clinical examinations and diagnosis', 'Prescribing treatments and surgeries', 'Trauma and emergency care'],
+    requiredSubjects: ['Mathematics (70%+)', 'Physical Sciences (70%+)', 'Life Sciences (70%+)', 'English (60%+)'],
     minAps: 38,
     topUniversities: [
       { name: 'University of Cape Town (UCT)', minAps: 42 },
       { name: 'University of the Witwatersrand (Wits)', minAps: 40 },
-      { name: 'University of Pretoria (UP)', minAps: 38 },
-      { name: 'University of KwaZulu-Natal (UKZN)', minAps: 36 }
+      { name: 'University of Pretoria (UP)', minAps: 38 }
     ],
     salaryRange: 'R700,000 - R1,600,000+ per year',
-    roadmap: [
-      'Phase 1: Achieve distinction-level marks in Mathematics, Physical Sciences, and Life Sciences.',
-      'Phase 2: Complete 6-year MBChB degree at an accredited medical school.',
-      'Phase 3: Complete 2 years of internship and 1 year of community service.',
-      'Phase 4: Specialize in Surgery, Pediatrics, Internal Medicine, or General Practice.'
-    ]
+    roadmap: ['Phase 1: NSC distinctions', 'Phase 2: MBChB degree', 'Phase 3: Internship & Community Service']
   },
   'Biomedical Science & Research': {
     title: 'Biomedical Science & Research',
     category: 'Health & Medicine',
-    description: 'Investigate the biological basis of health and disease, develop novel therapeutics, and conduct groundbreaking laboratory research in genetics and immunology.',
-    responsibilities: [
-      'Performing advanced laboratory assays, PCR testing, and cell culture analysis.',
-      'Analyzing complex biological datasets to discover disease mechanisms.',
-      'Writing scientific papers and grant proposals.',
-      'Working in clinical diagnostic and pharmaceutical research laboratories.'
-    ],
-    requiredSubjects: ['Mathematics (Level 5 / 60%+)', 'Physical Sciences (Level 5 / 60%+)', 'Life Sciences (Level 6 / 70%+)'],
+    description: 'Investigate the biological basis of health and disease and develop novel therapeutics.',
+    responsibilities: ['Laboratory assays and PCR testing', 'Cell culture analysis', 'Scientific research'],
+    requiredSubjects: ['Mathematics (60%+)', 'Physical Sciences (60%+)', 'Life Sciences (70%+)'],
     minAps: 33,
     topUniversities: [
       { name: 'University of the Witwatersrand (Wits)', minAps: 35 },
-      { name: 'Stellenbosch University', minAps: 34 },
-      { name: 'University of Cape Town (UCT)', minAps: 36 }
+      { name: 'Stellenbosch University', minAps: 34 }
     ],
     salaryRange: 'R420,000 - R850,000 per year',
-    roadmap: [
-      'Phase 1: Excel in Life Sciences and Physical Sciences.',
-      'Phase 2: Complete Bachelor of Science in Biomedical Sciences or Molecular Biology.',
-      'Phase 3: Pursue Honours and Master\'s degrees in specialized research fields.',
-      'Phase 4: Work as a clinical researcher or biotechnology scientist.'
-    ]
+    roadmap: ['Phase 1: Science focus', 'Phase 2: B.Sc. Biomedical Science', 'Phase 3: Postgraduate Research']
   },
+  'Clinical Pharmacy & Pharmacology': {
+    title: 'Clinical Pharmacy & Pharmacology',
+    category: 'Health & Medicine',
+    description: 'Manage drug therapies, pharmaceutical compounding, and clinical trials.',
+    responsibilities: ['Patient medication management', 'Drug safety audits', 'Clinical trials'],
+    requiredSubjects: ['Mathematics (60%+)', 'Physical Sciences (60%+)', 'Life Sciences (60%+)'],
+    minAps: 32,
+    topUniversities: [
+      { name: 'Rhodes University', minAps: 34 },
+      { name: 'North-West University (NWU)', minAps: 30 }
+    ],
+    salaryRange: 'R450,000 - R850,000 per year',
+    roadmap: ['Phase 1: NSC subjects', 'Phase 2: Bachelor of Pharmacy (B.Pharm)', 'Phase 3: Internship']
+  },
+
+  // Tech
   'Software Engineering & AI': {
     title: 'Software Engineering & Artificial Intelligence',
     category: 'Technology & Computing',
     description: 'Design, develop, and deploy intelligent software systems, cloud architectures, and machine learning models.',
-    responsibilities: [
-      'Architecting scalable cloud-native software applications.',
-      'Training and fine-tuning machine learning models & neural networks.',
-      'Writing robust, clean, and tested code.'
-    ],
-    requiredSubjects: ['Mathematics (Level 6 / 70%+)', 'English Home Language (Level 5 / 60%+)'],
+    responsibilities: ['Cloud-native software architecture', 'Machine learning model training', 'Full-stack development'],
+    requiredSubjects: ['Mathematics (70%+)', 'English (60%+)'],
     minAps: 34,
     topUniversities: [
       { name: 'University of the Witwatersrand (Wits)', minAps: 36 },
-      { name: 'University of Cape Town (UCT)', minAps: 38 },
-      { name: 'University of Pretoria (UP)', minAps: 33 }
+      { name: 'University of Cape Town (UCT)', minAps: 38 }
     ],
     salaryRange: 'R450,000 - R950,000+ per year',
-    roadmap: [
-      'Phase 1: Excel in NSC Mathematics.',
-      'Phase 2: Complete degree in Computer Science or Software Engineering.',
-      'Phase 3: Build software portfolios and AI applications.'
-    ]
-  },
-  'Electrical & Mechatronics': {
-    title: 'Electrical & Mechatronic Engineering',
-    category: 'Engineering & Construction',
-    description: 'Integrate electrical engineering, computer science, and mechanical systems to build automated hardware, robotics, and smart grids.',
-    responsibilities: [
-      'Designing embedded microcontroller circuits and PCB layouts.',
-      'Programming robotic control systems and automation software.'
-    ],
-    requiredSubjects: ['Mathematics (Level 7 / 80%+)', 'Physical Sciences (Level 6 / 70%+)'],
-    minAps: 36,
-    topUniversities: [
-      { name: 'University of Cape Town (UCT)', minAps: 39 },
-      { name: 'University of the Witwatersrand (Wits)', minAps: 37 }
-    ],
-    salaryRange: 'R400,000 - R700,000 / yr',
-    roadmap: [
-      'Phase 1: Distinction marks in Mathematics and Physical Sciences.',
-      'Phase 2: Complete B.Sc. or B.Eng. in Engineering.'
-    ]
+    roadmap: ['Phase 1: Mathematics & IT', 'Phase 2: Computer Science Degree', 'Phase 3: Software Engineering']
   },
   'Data Science & Analytics': {
     title: 'Data Science & Analytics',
     category: 'Technology & Computing',
-    description: 'Analyze complex datasets and drive strategic organizational decisions using statistical modeling and machine learning.',
-    responsibilities: [
-      'Cleaning and querying large-scale databases.',
-      'Building predictive statistical models.'
-    ],
-    requiredSubjects: ['Mathematics (Level 6 / 70%+)'],
+    description: 'Analyze complex datasets and drive strategic organizational decisions using statistical modeling.',
+    responsibilities: ['Database querying & ETL', 'Predictive statistical modeling', 'Data visualization'],
+    requiredSubjects: ['Mathematics (70%+)'],
     minAps: 32,
     topUniversities: [
       { name: 'University of Cape Town (UCT)', minAps: 36 },
       { name: 'University of Pretoria (UP)', minAps: 32 }
     ],
-    salaryRange: 'R420,000 - R680,000 / yr',
-    roadmap: [
-      'Phase 1: Strong mathematics foundation.',
-      'Phase 2: Complete degree in Statistics or Data Science.'
-    ]
+    salaryRange: 'R420,000 - R680,000 per year',
+    roadmap: ['Phase 1: Mathematics foundation', 'Phase 2: Data Science / Statistics Degree']
+  },
+  'Cybersecurity Architecture': {
+    title: 'Cybersecurity Architecture',
+    category: 'Technology & Computing',
+    description: 'Protect enterprise infrastructure and cloud networks from sophisticated cyber threats.',
+    responsibilities: ['Penetration testing', 'Security audits', 'Incident response'],
+    requiredSubjects: ['Mathematics (60%+)', 'English (60%+)'],
+    minAps: 32,
+    topUniversities: [
+      { name: 'University of Johannesburg (UJ)', minAps: 30 },
+      { name: 'University of Pretoria (UP)', minAps: 32 }
+    ],
+    salaryRange: 'R500,000 - R900,000 per year',
+    roadmap: ['Phase 1: Networking & IT', 'Phase 2: Cybersecurity Certifications & Degree']
+  },
+
+  // Business
+  'Chartered Accountancy (CA(SA))': {
+    title: 'Chartered Accountancy (CA(SA))',
+    category: 'Business & Finance',
+    description: 'Manage financial auditing, corporate taxation, forensic accounting, and strategic financial governance.',
+    responsibilities: ['Financial audits', 'Tax advisory', 'Corporate financial control'],
+    requiredSubjects: ['Mathematics (60%+)', 'Accounting (70%+)'],
+    minAps: 34,
+    topUniversities: [
+      { name: 'University of Cape Town (UCT)', minAps: 38 },
+      { name: 'University of Pretoria (UP)', minAps: 35 },
+      { name: 'University of Johannesburg (UJ)', minAps: 32 }
+    ],
+    salaryRange: 'R500,000 - R1,200,000+ per year',
+    roadmap: ['Phase 1: Accounting & Mathematics', 'Phase 2: B.Com Accounting', 'Phase 3: SAICA Articles & Board Exams']
+  },
+  'Actuarial Science & Finance': {
+    title: 'Actuarial Science & Finance',
+    category: 'Business & Finance',
+    description: 'Evaluate financial risks and future uncertainties using advanced mathematical and statistical models.',
+    responsibilities: ['Risk assessment modeling', 'Insurance & pension fund valuation', 'Financial forecasting'],
+    requiredSubjects: ['Mathematics (80%+)', 'English (60%+)'],
+    minAps: 38,
+    topUniversities: [
+      { name: 'University of the Witwatersrand (Wits)', minAps: 40 },
+      { name: 'University of Cape Town (UCT)', minAps: 42 }
+    ],
+    salaryRange: 'R600,000 - R1,500,000+ per year',
+    roadmap: ['Phase 1: Distinction Mathematics', 'Phase 2: Actuarial Science Degree', 'Phase 3: Board Exams']
+  },
+  'Investment Banking & Economics': {
+    title: 'Investment Banking & Economics',
+    category: 'Business & Finance',
+    description: 'Provide financial advisory services, mergers & acquisitions consulting, and macroeconomic research.',
+    responsibilities: ['M&A advisory', 'Market research', 'Asset management'],
+    requiredSubjects: ['Mathematics (70%+)', 'Economics (65%+)'],
+    minAps: 34,
+    topUniversities: [
+      { name: 'University of Cape Town (UCT)', minAps: 37 },
+      { name: 'Stellenbosch University', minAps: 35 }
+    ],
+    salaryRange: 'R550,000 - R1,400,000+ per year',
+    roadmap: ['Phase 1: Economics & Mathematics', 'Phase 2: B.Com Economics/Finance']
+  },
+
+  // Engineering
+  'Electrical & Mechatronics': {
+    title: 'Electrical & Mechatronic Engineering',
+    category: 'Engineering & Construction',
+    description: 'Build automated hardware systems, robotics, and smart renewable energy grids.',
+    responsibilities: ['Embedded circuit design', 'Robotics control systems', 'Power systems engineering'],
+    requiredSubjects: ['Mathematics (80%+)', 'Physical Sciences (70%+)'],
+    minAps: 36,
+    topUniversities: [
+      { name: 'University of Cape Town (UCT)', minAps: 39 },
+      { name: 'University of the Witwatersrand (Wits)', minAps: 37 }
+    ],
+    salaryRange: 'R400,000 - R700,000 per year',
+    roadmap: ['Phase 1: Distinction Math & Science', 'Phase 2: B.Sc. Engineering']
+  },
+  'Civil & Structural Engineering': {
+    title: 'Civil & Structural Engineering',
+    category: 'Engineering & Construction',
+    description: 'Design and supervise construction of bridges, roads, dams, and smart sustainable infrastructure.',
+    responsibilities: ['Structural analysis', 'Geotechnical surveys', 'Project management'],
+    requiredSubjects: ['Mathematics (75%+)', 'Physical Sciences (70%+)'],
+    minAps: 35,
+    topUniversities: [
+      { name: 'University of Pretoria (UP)', minAps: 36 },
+      { name: 'University of Cape Town (UCT)', minAps: 38 }
+    ],
+    salaryRange: 'R420,000 - R750,000 per year',
+    roadmap: ['Phase 1: Math & Physics focus', 'Phase 2: Civil Engineering Degree']
+  },
+  'Chemical & Process Engineering': {
+    title: 'Chemical & Process Engineering',
+    category: 'Engineering & Construction',
+    description: 'Design chemical manufacturing processes, petrochemical refineries, and green energy systems.',
+    responsibilities: ['Process plant design', 'Thermodynamic optimization', 'Safety compliance'],
+    requiredSubjects: ['Mathematics (80%+)', 'Physical Sciences (75%+)'],
+    minAps: 37,
+    topUniversities: [
+      { name: 'University of the Witwatersrand (Wits)', minAps: 38 },
+      { name: 'Stellenbosch University', minAps: 36 }
+    ],
+    salaryRange: 'R480,000 - R850,000 per year',
+    roadmap: ['Phase 1: Advanced STEM', 'Phase 2: Chemical Engineering Degree']
+  },
+
+  // Education
+  'FET Mathematics & Science Education': {
+    title: 'FET Mathematics & Science Education',
+    category: 'Education & Teaching',
+    description: 'Inspire and educate the next generation of engineers, doctors, and scientists.',
+    responsibilities: ['Curriculum delivery', 'STEM mentoring', 'Assessment & grading'],
+    requiredSubjects: ['Mathematics (60%+)', 'English (60%+)'],
+    minAps: 28,
+    topUniversities: [
+      { name: 'University of Pretoria (UP)', minAps: 30 },
+      { name: 'University of the Witwatersrand (Wits)', minAps: 28 }
+    ],
+    salaryRange: 'R350,000 - R600,000 per year',
+    roadmap: ['Phase 1: Subject mastery', 'Phase 2: Bachelor of Education (B.Ed)']
+  },
+
+  // Arts
+  'Architecture & Urban Design': {
+    title: 'Architecture & Urban Design',
+    category: 'Arts & Creative',
+    description: 'Design sustainable, functional, and aesthetically striking urban buildings and public spaces.',
+    responsibilities: ['Architectural drafting (CAD & BIM)', 'Urban planning', 'Client consultations'],
+    requiredSubjects: ['Mathematics (60%+)', 'English (60%+)', 'Design/Visual Arts (Recommended)'],
+    minAps: 32,
+    topUniversities: [
+      { name: 'University of Cape Town (UCT)', minAps: 36 },
+      { name: 'University of the Witwatersrand (Wits)', minAps: 34 }
+    ],
+    salaryRange: 'R400,000 - R800,000 per year',
+    roadmap: ['Phase 1: Portfolio & Math', 'Phase 2: Bachelor of Architectural Studies']
+  },
+
+  // Law
+  'Corporate & Commercial Law': {
+    title: 'Corporate & Commercial Law',
+    category: 'Law & Justice',
+    description: 'Advise corporations on legal compliance, mergers & acquisitions, and international contracts.',
+    responsibilities: ['Legal drafting & review', 'Litigation advisory', 'Regulatory compliance'],
+    requiredSubjects: ['English Home Language (70%+)'],
+    minAps: 35,
+    topUniversities: [
+      { name: 'University of Cape Town (UCT)', minAps: 39 },
+      { name: 'University of Pretoria (UP)', minAps: 36 }
+    ],
+    salaryRange: 'R550,000 - R1,300,000+ per year',
+    roadmap: ['Phase 1: High English proficiency', 'Phase 2: LLB Degree', 'Phase 3: Pupillage / Articles']
+  },
+
+  // Science
+  'Biotechnology & Genetics': {
+    title: 'Biotechnology & Genetics',
+    category: 'Science & Research',
+    description: 'Engineer biological systems and genetic codes for agriculture, medicine, and industrial solutions.',
+    responsibilities: ['Genetic sequencing', 'CRISPR research', 'Bioinformatics analysis'],
+    requiredSubjects: ['Mathematics (65%+)', 'Physical Sciences (65%+)', 'Life Sciences (70%+)'],
+    minAps: 34,
+    topUniversities: [
+      { name: 'University of the Western Cape (UWC)', minAps: 30 },
+      { name: 'University of Pretoria (UP)', minAps: 33 }
+    ],
+    salaryRange: 'R420,000 - R780,000 per year',
+    roadmap: ['Phase 1: Science focus', 'Phase 2: B.Sc. Genetics & Biotech']
+  },
+
+  // Social
+  'Clinical & Counseling Psychology': {
+    title: 'Clinical & Counseling Psychology',
+    category: 'Social Sciences',
+    description: 'Provide mental health therapy, psychological counseling, and behavioral evaluation.',
+    responsibilities: ['Psychometric testing', 'Therapeutic counseling', 'Clinical research'],
+    requiredSubjects: ['English (65%+)'],
+    minAps: 32,
+    topUniversities: [
+      { name: 'University of Cape Town (UCT)', minAps: 35 },
+      { name: 'University of Pretoria (UP)', minAps: 33 }
+    ],
+    salaryRange: 'R400,000 - R750,000 per year',
+    roadmap: ['Phase 1: B.A. or B.Sc. Psychology', 'Phase 2: Honours & Master\'s in Psychology']
+  },
+
+  // Agri
+  'AgriTech & Environmental Management': {
+    title: 'AgriTech & Environmental Management',
+    category: 'Agriculture & Environment',
+    description: 'Manage sustainable farming technology, IoT precision agriculture, and environmental conservation.',
+    responsibilities: ['Precision farming sensors', 'Environmental impact assessments', 'Soil ecology audits'],
+    requiredSubjects: ['Life Sciences (60%+)', 'Mathematics (50%+)'],
+    minAps: 30,
+    topUniversities: [
+      { name: 'Stellenbosch University', minAps: 32 },
+      { name: 'University of Pretoria (UP)', minAps: 30 }
+    ],
+    salaryRange: 'R380,000 - R700,000 per year',
+    roadmap: ['Phase 1: Life Sciences & Agriculture', 'Phase 2: B.Sc. Agriculture / Environmental Science']
   }
 };
 
@@ -185,40 +344,42 @@ interface RecommendedCareer {
 }
 
 const ALL_CAREER_RECOMMENDATIONS: RecommendedCareer[] = [
-  // Health & Medicine
+  // Health
   { title: 'MBChB Medicine & Surgery', category: 'Health & Medicine', desc: 'Diagnose and treat human illnesses and perform surgical operations in clinical environments.', salary: 'R700k - R1.6m / yr', interestId: 'health' },
   { title: 'Biomedical Science & Research', category: 'Health & Medicine', desc: 'Investigate disease mechanisms, genetics, and develop pharmaceutical therapeutics.', salary: 'R420k - R850k / yr', interestId: 'health' },
   { title: 'Clinical Pharmacy & Pharmacology', category: 'Health & Medicine', desc: 'Manage drug therapies, pharmaceutical compounding, and clinical trials.', salary: 'R450k - R850k / yr', interestId: 'health' },
 
-  // Technology & Computing
+  // Tech
   { title: 'Software Engineering & AI', category: 'Technology & Computing', desc: 'Design next-generation AI models, cloud apps, and distributed systems.', salary: 'R450k - R750k / yr', interestId: 'tech' },
   { title: 'Data Science & Analytics', category: 'Technology & Computing', desc: 'Analyze complex datasets and drive strategic organizational decisions.', salary: 'R420k - R680k / yr', interestId: 'tech' },
   { title: 'Cybersecurity Architecture', category: 'Technology & Computing', desc: 'Protect enterprise infrastructure and cloud networks from cyber threats.', salary: 'R500k - R900k / yr', interestId: 'tech' },
 
-  // Business & Finance
+  // Business
   { title: 'Chartered Accountancy (CA(SA))', category: 'Business & Finance', desc: 'Manage financial auditing, corporate taxation, and financial governance.', salary: 'R500k - R1.2m / yr', interestId: 'business' },
   { title: 'Actuarial Science & Finance', category: 'Business & Finance', desc: 'Evaluate financial risks using mathematical and statistical models.', salary: 'R600k - R1.5m / yr', interestId: 'business' },
+  { title: 'Investment Banking & Economics', category: 'Business & Finance', desc: 'Provide financial advisory services, mergers & acquisitions consulting, and macroeconomic research.', salary: 'R550k - R1.4m / yr', interestId: 'business' },
 
-  // Engineering & Construction
+  // Engineering
   { title: 'Electrical & Mechatronics', category: 'Engineering & Construction', desc: 'Build automated hardware systems, robotics, and renewable energy grids.', salary: 'R400k - R700k / yr', interestId: 'engineering' },
   { title: 'Civil & Structural Engineering', category: 'Engineering & Construction', desc: 'Design and supervise construction of bridges, roads, and smart buildings.', salary: 'R420k - R750k / yr', interestId: 'engineering' },
+  { title: 'Chemical & Process Engineering', category: 'Engineering & Construction', desc: 'Design chemical manufacturing processes, petrochemical refineries, and green energy systems.', salary: 'R480k - R850k / yr', interestId: 'engineering' },
 
-  // Education & Teaching
+  // Education
   { title: 'FET Mathematics & Science Education', category: 'Education & Teaching', desc: 'Inspire and educate the next generation of engineers and scientists.', salary: 'R350k - R600k / yr', interestId: 'education' },
 
-  // Arts & Creative
+  // Arts
   { title: 'Architecture & Urban Design', category: 'Arts & Creative', desc: 'Design sustainable, functional, and aesthetically striking structures.', salary: 'R400k - R800k / yr', interestId: 'arts' },
 
-  // Law & Justice
+  // Law
   { title: 'Corporate & Commercial Law', category: 'Law & Justice', desc: 'Advise corporations on legal compliance, mergers, and contracts.', salary: 'R550k - R1.3m / yr', interestId: 'law' },
 
-  // Science & Research
+  // Science
   { title: 'Biotechnology & Genetics', category: 'Science & Research', desc: 'Engineer biological systems for agriculture, medicine, and industry.', salary: 'R420k - R780k / yr', interestId: 'science' },
 
-  // Social Sciences
+  // Social
   { title: 'Clinical & Counseling Psychology', category: 'Social Sciences', desc: 'Provide mental health therapy, counseling, and behavioral evaluation.', salary: 'R400k - R750k / yr', interestId: 'social' },
 
-  // Agriculture & Environment
+  // Agri
   { title: 'AgriTech & Environmental Management', category: 'Agriculture & Environment', desc: 'Manage sustainable farming technology, conservation, and ecology.', salary: 'R380k - R700k / yr', interestId: 'agri' }
 ];
 
@@ -330,6 +491,10 @@ export default function CareerGuidanceView() {
 
   const toggleInterest = (id: string) => {
     if (selectedInterests.includes(id)) {
+      if (selectedInterests.length === 1) {
+        toast.error('Please keep at least one interest selected.');
+        return;
+      }
       setSelectedInterests(selectedInterests.filter(i => i !== id));
       toast.info('Interest deselected.');
     } else {
@@ -553,7 +718,7 @@ export default function CareerGuidanceView() {
                 <Compass className="h-5 w-5 text-[#44208C]" /> Your Interests & Career Recommendations
               </CardTitle>
               <CardDescription className="text-xs text-slate-600">
-                Select your areas of interest below to instantly generate matching career pathways. Click any career card to view deep career intelligence.
+                Select your areas of interest below to instantly generate matching career pathways across all 10 sectors. Click any career card to view deep career intelligence.
               </CardDescription>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
@@ -580,7 +745,7 @@ export default function CareerGuidanceView() {
 
               <div className="pt-4 border-t space-y-3">
                 <h3 className="text-sm font-extrabold text-[#11152B]">
-                  Recommended Career Paths for Selected Interests ({selectedInterests.length > 0 ? selectedInterests.join(', ') : 'All'})
+                  Recommended Career Paths for Selected Interests ({selectedInterests.length} selected)
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {displayedCareers.map((car, idx) => (
@@ -644,7 +809,6 @@ export default function CareerGuidanceView() {
               </DialogHeader>
 
               <div className="space-y-4 text-xs">
-                {/* Core Responsibilities */}
                 <div className="p-4 bg-purple-50/60 rounded-xl border border-purple-100 space-y-2">
                   <h4 className="font-extrabold text-[#44208C] uppercase tracking-wider text-[11px]">Core Responsibilities</h4>
                   <ul className="space-y-1.5">
@@ -657,7 +821,6 @@ export default function CareerGuidanceView() {
                   </ul>
                 </div>
 
-                {/* Required Subjects & Minimum APS */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="p-4 border rounded-xl space-y-2">
                     <h4 className="font-extrabold text-[#11152B] uppercase tracking-wider text-[11px]">Required School Subjects</h4>
@@ -677,7 +840,6 @@ export default function CareerGuidanceView() {
                   </div>
                 </div>
 
-                {/* Top Universities */}
                 <div className="space-y-2">
                   <h4 className="font-extrabold text-[#11152B] uppercase tracking-wider text-[11px]">Top Universities & Minimum APS</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -690,7 +852,6 @@ export default function CareerGuidanceView() {
                   </div>
                 </div>
 
-                {/* Career Roadmap */}
                 <div className="space-y-2 pt-2 border-t">
                   <h4 className="font-extrabold text-[#11152B] uppercase tracking-wider text-[11px]">Step-by-Step Career Roadmap</h4>
                   <div className="space-y-2">
