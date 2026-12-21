@@ -1,0 +1,9 @@
+node_modules
+dist
+.git
+.idea
+.artifacts
+shadcn-ui/node_modules
+shadcn-ui/dist
+backend/bin
+backend/obj

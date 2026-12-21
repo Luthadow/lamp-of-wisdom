@@ -2,14 +2,17 @@
 FROM node:20-alpine AS build
 WORKDIR /app
 
-# Copy dependency manifests (compatible with both root and subdirectory build contexts)
+# Copy dependency manifests
 COPY package.json* pnpm-lock.yaml* ./
 
 # Copy all source files
 COPY . .
 
 # Normalize root vs subdirectory context structure if built from repository root
-RUN if [ -d "shadcn-ui" ]; then cp -r shadcn-ui/* . ; fi
+RUN if [ -d "shadcn-ui" ]; then \
+      cp -r shadcn-ui/* . && \
+      rm -rf shadcn-ui backend ai_fastapi .artifacts; \
+    fi
 
 RUN npm install -g pnpm && pnpm install --frozen-lockfile
 
