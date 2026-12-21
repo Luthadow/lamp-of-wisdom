@@ -18,6 +18,7 @@ public class LampDbContext : DbContext
     public DbSet<TutorQualificationEntity> TutorQualifications => Set<TutorQualificationEntity>();
     public DbSet<OutboxEventEntity> OutboxEvents => Set<OutboxEventEntity>();
     public DbSet<PlatformNotificationEntity> PlatformNotifications => Set<PlatformNotificationEntity>();
+    public DbSet<InboxReceiptEntity> InboxReceipts => Set<InboxReceiptEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -99,6 +100,14 @@ public class LampDbContext : DbContext
             entity.ToTable("platform_notifications");
             entity.HasKey(e => e.NotificationId);
             entity.HasIndex(e => new { e.RecipientId, e.IsRead }).HasDatabaseName("idx_notif_recipient");
+        });
+
+        // 9. Inbox Receipts Entity Configuration (Idempotency Protection)
+        modelBuilder.Entity<InboxReceiptEntity>(entity =>
+        {
+            entity.ToTable("platform_inbox_receipts");
+            entity.HasKey(e => new { e.EventId, e.ConsumerName });
+            entity.HasIndex(e => e.EventId).HasDatabaseName("idx_inbox_event_id");
         });
     }
 }
@@ -215,4 +224,13 @@ public class PlatformNotificationEntity
     public string? RelatedEntityId { get; set; }
     public bool IsRead { get; set; } = false;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class InboxReceiptEntity
+{
+    public string EventId { get; set; } = string.Empty;
+    public string ConsumerName { get; set; } = string.Empty;
+    public string EventType { get; set; } = string.Empty;
+    public string Status { get; set; } = "PROCESSED";
+    public DateTime ReceivedAtUtc { get; set; } = DateTime.UtcNow;
 }
