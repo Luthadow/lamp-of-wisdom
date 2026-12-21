@@ -387,7 +387,47 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
     };
   };
 
-  const navGroups = [
+  const navGroups = isOwner ? [
+    {
+      group: 'ADMINISTRATION',
+      icon: ShieldCheck,
+      items: [
+        { name: 'Command Centre', href: '/admin', icon: ShieldCheck }
+      ]
+    },
+    {
+      group: 'FOUR-DASHBOARD ECOSYSTEM',
+      icon: LayoutDashboard,
+      items: [
+        { name: 'Learner Dashboard', href: '/learner/dashboard', icon: LayoutDashboard },
+        { name: 'Parent Connect', href: '/parent-connect', icon: Heart },
+        { name: 'Teacher Dashboard', href: '/teacher/dashboard', icon: Users },
+        { name: 'Principal Command Centre', href: '/principal/dashboard', icon: Building2 }
+      ]
+    },
+    {
+      group: 'SCHOOL PORTAL',
+      icon: Building2,
+      items: [
+        { name: 'School Command Centre', href: '/school-admin', icon: Building2 }
+      ]
+    },
+    {
+      group: 'GOVERNANCE PORTAL',
+      icon: School,
+      items: [
+        { name: 'District Governance', href: '/governance', icon: School }
+      ]
+    },
+    {
+      group: 'CONTENT & SETTINGS',
+      icon: Upload,
+      items: [
+        { name: 'Content Manager', href: '/content-manager', icon: Upload },
+        { name: 'Account Settings', href: '/settings', icon: Settings }
+      ]
+    }
+  ] : [
     getDashboardGroupConfig(),
     {
       group: 'HOME',
@@ -472,50 +512,6 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
       ]
     }
   ];
-
-  if (!isLearner) {
-    navGroups[1].items.push({ name: 'Content Manager', href: '/content-manager', icon: Upload });
-  }
-
-  if (isParent || isOwner) {
-    navGroups.push({
-      group: 'GUARDIAN PORTAL',
-      icon: Heart,
-      items: [
-        { name: 'Parent Connect', href: '/parent-connect', icon: Heart }
-      ]
-    });
-  }
-
-  if (isPrincipal || isOwner) {
-    navGroups.push({
-      group: 'SCHOOL PORTAL',
-      icon: Building2,
-      items: [
-        { name: 'School Command Centre', href: '/school-admin', icon: Building2 }
-      ]
-    });
-  }
-
-  if (isDistrict || isOwner) {
-    navGroups.push({
-      group: 'GOVERNANCE PORTAL',
-      icon: School,
-      items: [
-        { name: 'District Governance', href: '/governance', icon: School }
-      ]
-    });
-  }
-
-  if (isOwner) {
-    navGroups.push({
-      group: 'ADMINISTRATION',
-      icon: ShieldCheck,
-      items: [
-        { name: 'Command Centre', href: '/admin', icon: ShieldCheck }
-      ]
-    });
-  }
 
   React.useEffect(() => {
     const activeGroupObj = navGroups.find(g => g.items.some(i => i.href === location.pathname));
