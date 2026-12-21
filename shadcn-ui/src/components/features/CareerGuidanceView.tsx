@@ -216,7 +216,8 @@ export default function CareerGuidanceView() {
     return rows.map(r => ({
       subjectName: r.name,
       percentageMark: r.percentage,
-      isLifeOrientation: r.name.toLowerCase().includes('life orientation')
+      isLifeOrientation: r.name.toLowerCase().includes('life orientation'),
+      gradeLevel: r.gradeLevel
     }));
   };
 

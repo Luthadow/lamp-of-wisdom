@@ -44,6 +44,8 @@ obj/
 .DS_Store
 *.pending.json
 .last_project_mode.json
+.artifacts/
+*.artifact.md
 
 # All environment files (keep example template tracked)
 .env.*

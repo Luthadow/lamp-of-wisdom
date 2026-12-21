@@ -10,6 +10,7 @@ export interface SubjectMarkInput {
   isLifeOrientation?: boolean;
   mathType?: MathType;
   languageType?: LanguageType;
+  gradeLevel?: 'HG' | 'SG';
 }
 
 export type AdmissionEvaluationOutcome =
@@ -60,9 +61,9 @@ export class StudentCareerGuidanceEngine {
   }
 
   /**
-   * Converts percentage mark (0-100%) to NSC / IEB Achievement Level (1-7) with boundary validation
+   * Converts percentage mark (0-100%) to NSC / IEB Achievement Level (1-7) or Senior Certificate (HG/SG) points with boundary validation
    */
-  calculateApsLevel(percentageMark: number, isLifeOrientation: boolean = false): number {
+  calculateApsLevel(percentageMark: number, isLifeOrientation: boolean = false, gradeLevel?: 'HG' | 'SG'): number {
     // Validate boundary limits between 0 and 100
     if (percentageMark < 0 || percentageMark > 100 || isNaN(percentageMark)) {
       throw new Error(`Invalid percentage mark '${percentageMark}'. Marks must be between 0% and 100%.`);
@@ -73,6 +74,17 @@ export class StudentCareerGuidanceEngine {
       return percentageMark >= 80 ? 1 : 0;
     }
 
+    // Standard Grade (SG) Senior Certificate conversion scale (A=5, B=4, C=3, D=2, E=1, F=0)
+    if (gradeLevel === 'SG') {
+      if (percentageMark >= 80) return 5; // SG A
+      if (percentageMark >= 70) return 4; // SG B
+      if (percentageMark >= 60) return 3; // SG C
+      if (percentageMark >= 50) return 2; // SG D
+      if (percentageMark >= 40) return 1; // SG E
+      return 0; // SG <40%
+    }
+
+    // Higher Grade (HG) / Standard NSC Level (1-7)
     if (percentageMark >= 80) return 7; // Level 7 (80-100%)
     if (percentageMark >= 70) return 6; // Level 6 (70-79%)
     if (percentageMark >= 60) return 5; // Level 5 (60-69%)
@@ -88,19 +100,19 @@ export class StudentCareerGuidanceEngine {
   evaluateCareerPathways(subjectInputs: SubjectMarkInput[], framework: QualificationFramework = 'NSC'): ApsCalculationResult {
     // Validate inputs
     subjectInputs.forEach(s => {
-      this.calculateApsLevel(s.percentageMark, s.isLifeOrientation);
+      this.calculateApsLevel(s.percentageMark, s.isLifeOrientation, s.gradeLevel);
     });
 
     // Filter out Life Orientation from top 6 subject calculation
     const nonLoSubjects = subjectInputs.filter(s => !s.isLifeOrientation);
     const sortedSubjects = [...nonLoSubjects].sort((a, b) =>
-      this.calculateApsLevel(b.percentageMark, false) - this.calculateApsLevel(a.percentageMark, false)
+      this.calculateApsLevel(b.percentageMark, false, b.gradeLevel) - this.calculateApsLevel(a.percentageMark, false, a.gradeLevel)
     );
 
     const top6 = sortedSubjects.slice(0, 6);
     let totalAps = 0;
     top6.forEach(s => {
-      totalAps += this.calculateApsLevel(s.percentageMark, false);
+      totalAps += this.calculateApsLevel(s.percentageMark, false, s.gradeLevel);
     });
 
     const universityCatalog: UniversityProgrammeRequirement[] = [
@@ -169,7 +181,7 @@ export class StudentCareerGuidanceEngine {
         if (!matchingSubject) {
           failedPrereqs.push(`Missing required subject: ${req.subjectName}`);
         } else {
-          const level = this.calculateApsLevel(matchingSubject.percentageMark, matchingSubject.isLifeOrientation);
+          const level = this.calculateApsLevel(matchingSubject.percentageMark, matchingSubject.isLifeOrientation, matchingSubject.gradeLevel);
           if (level < req.minLevel) {
             failedPrereqs.push(`${req.subjectName} Level ${level} achieved (Level ${req.minLevel} required)`);
           }

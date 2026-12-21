@@ -17,4 +17,7 @@ public interface IPayFastService
     CartCalculationResultDto GetApprovedCustomPremiumReferenceCart();
     CartCalculationResultDto SaveCustomerCart(string learnerId, CartCalculationRequestDto request);
     CartCalculationResultDto? GetCustomerCart(string learnerId);
+    LaunchGateDetailsDto GetLaunchGateDetails();
+    PreflightCheckResultDto RunPreflightChecks();
+    LaunchGateDetailsDto SignOffRequirement(string requirementKey, bool approved, string ownerId);
 }

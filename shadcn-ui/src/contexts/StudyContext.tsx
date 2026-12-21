@@ -42,12 +42,87 @@ export interface StudyStats {
   favoriteSubject: string;
 }
 
+export interface ScheduledStudySession {
+  id: string;
+  userId: string;
+  day: 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday';
+  subject: string;
+  topic: string;
+  startTime: string;
+  durationMinutes: number;
+  completed: boolean;
+}
+
+export interface GroupStudyRoom {
+  id: string;
+  name: string;
+  subject: string;
+  topic: string;
+  phase: string;
+  code: string;
+  membersCount: number;
+  status: 'Active' | 'Scheduled' | 'Archived';
+  description: string;
+  createdBy: string;
+}
+
+export interface GroupStudyChatMessage {
+  id: string;
+  groupId: string;
+  senderName: string;
+  senderRole: 'student' | 'ai_tutor' | 'educator' | 'system';
+  timestamp: string;
+  content: string;
+  likes: number;
+  likedByMe?: boolean;
+}
+
+export interface GroupStudyMember {
+  id: string;
+  groupId: string;
+  name: string;
+  accountCode: string;
+  role: string;
+  status: 'Online' | 'Active' | 'Invited';
+  avatarInitials: string;
+}
+
+export interface GroupStudyMaterial {
+  id: string;
+  groupId: string;
+  name: string;
+  uploadedBy: string;
+  fileSize: string;
+  type: string;
+}
+
 interface StudyContextType {
   currentSession: StudySession | null;
   studySessions: StudySession[];
   progress: UserProgress[];
   reminders: StudyReminder[];
   studyStats: StudyStats;
+
+  // Scheduled Sessions
+  scheduledSessions: ScheduledStudySession[];
+  userXp: number;
+  addScheduledSession: (session: Omit<ScheduledStudySession, 'id' | 'userId'>) => ScheduledStudySession;
+  toggleScheduledSessionComplete: (id: string) => boolean;
+  deleteScheduledSession: (id: string) => void;
+  setAllScheduledSessions: (sessions: ScheduledStudySession[]) => void;
+
+  // Group Study Hub
+  groupRooms: GroupStudyRoom[];
+  groupMessages: GroupStudyChatMessage[];
+  groupMembers: GroupStudyMember[];
+  groupMaterials: GroupStudyMaterial[];
+  createGroupRoom: (name: string, subject: string, topic: string, description?: string) => GroupStudyRoom;
+  joinGroupRoom: (code: string) => GroupStudyRoom | null;
+  sendGroupMessage: (groupId: string, content: string, senderRole?: 'student' | 'ai_tutor' | 'system') => GroupStudyChatMessage;
+  likeGroupMessage: (messageId: string) => void;
+  inviteGroupMember: (groupId: string, accountCode: string, name?: string) => GroupStudyMember;
+  uploadGroupMaterial: (groupId: string, name: string, fileSize: string) => GroupStudyMaterial;
+
   startStudySession: (subjectId: string, moduleId: string, topicId: string) => void;
   endStudySession: (notes?: string) => void;
   getLastStudySession: () => StudySession | null;
@@ -69,7 +144,6 @@ function readJson<T>(key: string, fallback: T): T {
   }
 }
 
-/** Give the built-in demo account a little history so the dashboard is not empty. */
 function createDemoSeed(userId: string): { sessions: StudySession[]; progress: UserProgress[] } {
   const dayMs = 24 * 60 * 60 * 1000;
   const now = Date.now();
@@ -124,21 +198,111 @@ function createDemoSeed(userId: string): { sessions: StudySession[]; progress: U
       questionsAnswered: 8,
       correctAnswers: 6,
     },
-    {
-      userId,
-      subjectId: 'Mathematics',
-      moduleId: 'calculus',
-      topicId: 'Differentiation',
-      progressPercentage: 40,
-      lastStudied: new Date(now - 4 * dayMs).toISOString(),
-      timeSpent: 25,
-      questionsAnswered: 5,
-      correctAnswers: 3,
-    },
   ];
 
   return { sessions, progress };
 }
+
+const DEFAULT_GROUPS: GroupStudyRoom[] = [
+  {
+    id: 'grp-1',
+    name: 'Mathematics Study Group',
+    subject: 'Mathematics',
+    topic: 'Calculus - Derivatives',
+    phase: 'studying',
+    code: 'MATH2024',
+    membersCount: 3,
+    status: 'Active',
+    description: 'Collaborative Grade 12 NSC Mathematics problem solving and derivatives practice.',
+    createdBy: 'system'
+  },
+  {
+    id: 'grp-2',
+    name: 'Physical Sciences Circle',
+    subject: 'Physical Sciences',
+    topic: "Newton's Laws of Motion",
+    phase: 'reviewing',
+    code: 'PHYS2024',
+    membersCount: 5,
+    status: 'Active',
+    description: 'Grade 12 Physics exam preparation and vector mechanics calculations.',
+    createdBy: 'system'
+  },
+  {
+    id: 'grp-3',
+    name: 'Accounting Mastery Group',
+    subject: 'Accounting',
+    topic: 'Financial Statements Analysis',
+    phase: 'practice',
+    code: 'ACC2024',
+    membersCount: 4,
+    status: 'Active',
+    description: 'Balance sheets, cash flow statements, and ledger reconciliations.',
+    createdBy: 'system'
+  }
+];
+
+const DEFAULT_MESSAGES: GroupStudyChatMessage[] = [
+  {
+    id: 'msg-1',
+    groupId: 'grp-1',
+    senderName: 'Sarah M.',
+    senderRole: 'student',
+    timestamp: '9:14:01 PM',
+    content: "Hi everyone! I'm excited to learn derivatives together 🚀",
+    likes: 2,
+    likedByMe: true
+  },
+  {
+    id: 'msg-2',
+    groupId: 'grp-1',
+    senderName: 'AI Tutor',
+    senderRole: 'ai_tutor',
+    timestamp: '9:15:41 PM',
+    content: "Great! Let me explain derivatives step by step. A derivative represents the rate of change of a function with respect to a variable. For example, if f(x) = x², then its derivative f'(x) = 2x using the power rule.",
+    likes: 4
+  }
+];
+
+const DEFAULT_MEMBERS: GroupStudyMember[] = [
+  {
+    id: 'mem-1',
+    groupId: 'grp-1',
+    name: 'Sarah M.',
+    accountCode: 'LW-LRN-9F8A2B4C1D6E',
+    role: 'Grade 12 Learner',
+    status: 'Online',
+    avatarInitials: 'S'
+  },
+  {
+    id: 'mem-2',
+    groupId: 'grp-1',
+    name: 'AI Tutor',
+    accountCode: 'LW-SYS-AI-CO-PILOT',
+    role: 'Lamp Automated Co-Pilot',
+    status: 'Active',
+    avatarInitials: 'AI'
+  }
+];
+
+const DEFAULT_MATERIALS: GroupStudyMaterial[] = [
+  {
+    id: 'mat-1',
+    groupId: 'grp-1',
+    name: 'Calculus Derivatives Notes.pdf',
+    uploadedBy: 'Sarah M.',
+    fileSize: '1.2 MB',
+    type: 'pdf'
+  },
+  {
+    id: 'mat-2',
+    groupId: 'grp-1',
+    name: 'Grade 12 NSC Prelim Paper 1.pdf',
+    uploadedBy: 'CAPS Library',
+    fileSize: '2.4 MB',
+    type: 'pdf'
+  }
+];
 
 export function StudyProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
@@ -148,21 +312,32 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
   const [studySessions, setStudySessions] = useState<StudySession[]>([]);
   const [progress, setProgress] = useState<UserProgress[]>([]);
 
-  // Load (or seed) the learner's study history whenever the signed-in user changes.
+  // Scheduled Sessions state & XP
+  const [scheduledSessions, setScheduledSessions] = useState<ScheduledStudySession[]>([]);
+  const [userXp, setUserXp] = useState<number>(0);
+
+  // Group Study Hub state
+  const [groupRooms, setGroupRooms] = useState<GroupStudyRoom[]>([]);
+  const [groupMessages, setGroupMessages] = useState<GroupStudyChatMessage[]>([]);
+  const [groupMembers, setGroupMembers] = useState<GroupStudyMember[]>([]);
+  const [groupMaterials, setGroupMaterials] = useState<GroupStudyMaterial[]>([]);
+
+  // Load user data on mount / user change
   useEffect(() => {
-    const storedSessions = readJson<StudySession[] | null>(
-      storageKey(userId, 'sessions'),
-      null,
-    );
-    const storedProgress = readJson<UserProgress[] | null>(
-      storageKey(userId, 'progress'),
-      null,
-    );
+    const storedSessions = readJson<StudySession[] | null>(storageKey(userId, 'sessions'), null);
+    const storedProgress = readJson<UserProgress[] | null>(storageKey(userId, 'progress'), null);
+    const storedScheduled = readJson<ScheduledStudySession[] | null>(storageKey(userId, 'scheduled_sessions'), null);
+    const storedXp = readJson<number>(storageKey(userId, 'xp'), 0);
+
+    const storedGroups = readJson<GroupStudyRoom[] | null>(storageKey(userId, 'groups'), null);
+    const storedMsgs = readJson<GroupStudyChatMessage[] | null>(storageKey(userId, 'group_messages'), null);
+    const storedMems = readJson<GroupStudyMember[] | null>(storageKey(userId, 'group_members'), null);
+    const storedMats = readJson<GroupStudyMaterial[] | null>(storageKey(userId, 'group_materials'), null);
 
     if (storedSessions || storedProgress) {
       setStudySessions(storedSessions ?? []);
       setProgress(storedProgress ?? []);
-    } else if (userId === 'demo-user' || userId === 'demo-learner' || userId.includes('demo')) {
+    } else if (userId.includes('demo') || userId === 'guest') {
       const seed = createDemoSeed(userId);
       setStudySessions(seed.sessions);
       setProgress(seed.progress);
@@ -170,6 +345,14 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
       setStudySessions([]);
       setProgress([]);
     }
+
+    setScheduledSessions(storedScheduled ?? []);
+    setUserXp(storedXp);
+
+    setGroupRooms(storedGroups ?? DEFAULT_GROUPS);
+    setGroupMessages(storedMsgs ?? DEFAULT_MESSAGES);
+    setGroupMembers(storedMems ?? DEFAULT_MEMBERS);
+    setGroupMaterials(storedMats ?? DEFAULT_MATERIALS);
 
     setCurrentSession(null);
   }, [userId]);
@@ -182,6 +365,174 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
   const persistProgress = (entries: UserProgress[]) => {
     setProgress(entries);
     localStorage.setItem(storageKey(userId, 'progress'), JSON.stringify(entries));
+  };
+
+  const persistScheduled = (items: ScheduledStudySession[]) => {
+    setScheduledSessions(items);
+    localStorage.setItem(storageKey(userId, 'scheduled_sessions'), JSON.stringify(items));
+  };
+
+  const persistXp = (xp: number) => {
+    setUserXp(xp);
+    localStorage.setItem(storageKey(userId, 'xp'), JSON.stringify(xp));
+  };
+
+  const persistGroups = (groups: GroupStudyRoom[]) => {
+    setGroupRooms(groups);
+    localStorage.setItem(storageKey(userId, 'groups'), JSON.stringify(groups));
+  };
+
+  const persistGroupMessages = (msgs: GroupStudyChatMessage[]) => {
+    setGroupMessages(msgs);
+    localStorage.setItem(storageKey(userId, 'group_messages'), JSON.stringify(msgs));
+  };
+
+  const persistGroupMembers = (mems: GroupStudyMember[]) => {
+    setGroupMembers(mems);
+    localStorage.setItem(storageKey(userId, 'group_members'), JSON.stringify(mems));
+  };
+
+  const persistGroupMaterials = (mats: GroupStudyMaterial[]) => {
+    setGroupMaterials(mats);
+    localStorage.setItem(storageKey(userId, 'group_materials'), JSON.stringify(mats));
+  };
+
+  // Scheduled Sessions API
+  const addScheduledSession = (input: Omit<ScheduledStudySession, 'id' | 'userId'>): ScheduledStudySession => {
+    const created: ScheduledStudySession = {
+      ...input,
+      id: `sched-${Date.now()}`,
+      userId
+    };
+    const updated = [...scheduledSessions, created];
+    persistScheduled(updated);
+    return created;
+  };
+
+  const toggleScheduledSessionComplete = (id: string): boolean => {
+    let nowCompleted = false;
+    const updated = scheduledSessions.map(s => {
+      if (s.id === id) {
+        nowCompleted = !s.completed;
+        return { ...s, completed: nowCompleted };
+      }
+      return s;
+    });
+    persistScheduled(updated);
+    if (nowCompleted) {
+      persistXp(userXp + 20);
+    }
+    return nowCompleted;
+  };
+
+  const deleteScheduledSession = (id: string) => {
+    const updated = scheduledSessions.filter(s => s.id !== id);
+    persistScheduled(updated);
+  };
+
+  const setAllScheduledSessions = (items: ScheduledStudySession[]) => {
+    persistScheduled(items);
+  };
+
+  // Group Study API
+  const createGroupRoom = (name: string, subject: string, topic: string, description?: string): GroupStudyRoom => {
+    const code = `${subject.slice(0, 4).toUpperCase()}${Math.floor(1000 + Math.random() * 9000)}`;
+    const created: GroupStudyRoom = {
+      id: `grp-${Date.now()}`,
+      name,
+      subject,
+      topic,
+      phase: 'studying',
+      code,
+      membersCount: 1,
+      status: 'Active',
+      description: description ?? `Group for ${subject} ${topic}`,
+      createdBy: userId
+    };
+    const updated = [created, ...groupRooms];
+    persistGroups(updated);
+
+    // Add user as member
+    const newMember: GroupMember = {
+      id: `mem-${Date.now()}`,
+      groupId: created.id,
+      name: user?.name || 'Learner',
+      accountCode: `LW-LRN-${userId.slice(0, 8).toUpperCase()}`,
+      role: 'Group Creator',
+      status: 'Active',
+      avatarInitials: (user?.name?.charAt(0) || 'L').toUpperCase()
+    };
+    persistGroupMembers([...groupMembers, newMember]);
+    return created;
+  };
+
+  const joinGroupRoom = (code: string): GroupStudyRoom | null => {
+    const matched = groupRooms.find(g => g.code.toLowerCase() === code.trim().toLowerCase());
+    if (matched) {
+      const updatedRooms = groupRooms.map(g => g.id === matched.id ? { ...g, membersCount: g.membersCount + 1 } : g);
+      persistGroups(updatedRooms);
+      return matched;
+    }
+    return null;
+  };
+
+  const sendGroupMessage = (groupId: string, content: string, senderRole: 'student' | 'ai_tutor' | 'system' = 'student'): GroupStudyChatMessage => {
+    const newMsg: GroupStudyChatMessage = {
+      id: `msg-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      groupId,
+      senderName: senderRole === 'ai_tutor' ? 'AI Tutor' : senderRole === 'system' ? 'System Notice' : (user?.name || 'Student'),
+      senderRole,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      content,
+      likes: 0
+    };
+    persistGroupMessages([...groupMessages, newMsg]);
+    return newMsg;
+  };
+
+  const likeGroupMessage = (messageId: string) => {
+    const updated = groupMessages.map(m => {
+      if (m.id === messageId) {
+        const likedByMe = !m.likedByMe;
+        return {
+          ...m,
+          likedByMe,
+          likes: likedByMe ? m.likes + 1 : Math.max(0, m.likes - 1)
+        };
+      }
+      return m;
+    });
+    persistGroupMessages(updated);
+  };
+
+  const inviteGroupMember = (groupId: string, accountCode: string, name?: string): GroupStudyMember => {
+    const invitedName = name || `Learner (${accountCode.slice(0, 8).toUpperCase()})`;
+    const created: GroupStudyMember = {
+      id: `mem-${Date.now()}`,
+      groupId,
+      name: invitedName,
+      accountCode: accountCode.toUpperCase(),
+      role: 'Invited Classmate',
+      status: 'Invited',
+      avatarInitials: invitedName.charAt(0).toUpperCase()
+    };
+    persistGroupMembers([...groupMembers, created]);
+    const updatedRooms = groupRooms.map(g => g.id === groupId ? { ...g, membersCount: g.membersCount + 1 } : g);
+    persistGroups(updatedRooms);
+    return created;
+  };
+
+  const uploadGroupMaterial = (groupId: string, name: string, fileSize: string): GroupStudyMaterial => {
+    const created: GroupStudyMaterial = {
+      id: `mat-${Date.now()}`,
+      groupId,
+      name,
+      uploadedBy: user?.name || 'Student',
+      fileSize,
+      type: name.endsWith('.pdf') ? 'pdf' : 'doc'
+    };
+    persistGroupMaterials([...groupMaterials, created]);
+    return created;
   };
 
   const startStudySession = (subjectId: string, moduleId: string, topicId: string) => {
@@ -392,6 +743,22 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
     progress,
     reminders: getTodayReminders(),
     studyStats,
+    scheduledSessions,
+    userXp,
+    addScheduledSession,
+    toggleScheduledSessionComplete,
+    deleteScheduledSession,
+    setAllScheduledSessions,
+    groupRooms,
+    groupMessages,
+    groupMembers,
+    groupMaterials,
+    createGroupRoom,
+    joinGroupRoom,
+    sendGroupMessage,
+    likeGroupMessage,
+    inviteGroupMember,
+    uploadGroupMaterial,
     startStudySession,
     endStudySession,
     getLastStudySession,

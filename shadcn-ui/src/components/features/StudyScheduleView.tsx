@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import {
   Calendar as CalendarIcon,
@@ -13,39 +12,35 @@ import {
   Target,
   Plus,
   Sparkles,
-  BookOpen,
-  Bell,
-  Settings as SettingsIcon,
   Trash2,
-  Check
+  Check,
+  Award,
+  BookOpen
 } from 'lucide-react';
 import { toast } from 'sonner';
-
-interface ScheduledSession {
-  id: string;
-  day: 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday';
-  subject: string;
-  topic: string;
-  startTime: string;
-  durationMinutes: number;
-  completed: boolean;
-}
+import { useStudy, ScheduledStudySession } from '@/contexts/StudyContext';
 
 export default function StudyScheduleView() {
-  const [activeTab, setActiveTab] = useState<'Schedule' | 'Today' | 'AI Planner' | 'Progress' | 'Settings'>('Schedule');
+  const {
+    scheduledSessions,
+    userXp,
+    addScheduledSession,
+    toggleScheduledSessionComplete,
+    deleteScheduledSession,
+    setAllScheduledSessions
+  } = useStudy();
 
-  // Scheduled sessions state
-  const [sessions, setSessions] = useState<ScheduledSession[]>([]);
+  const [activeTab, setActiveTab] = useState<'Schedule' | 'Today' | 'AI Planner' | 'Progress' | 'Settings'>('Schedule');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   // Add session form state
-  const [sessionDay, setSessionDay] = useState<ScheduledSession['day']>('Monday');
+  const [sessionDay, setSessionDay] = useState<ScheduledStudySession['day']>('Monday');
   const [sessionSubject, setSessionSubject] = useState('Mathematics');
   const [sessionTopic, setSessionTopic] = useState('');
   const [sessionTime, setSessionTime] = useState('16:00');
   const [sessionDuration, setSessionDuration] = useState('60');
 
-  const daysOfWeek: ScheduledSession['day'][] = [
+  const daysOfWeek: ScheduledStudySession['day'][] = [
     'Monday',
     'Tuesday',
     'Wednesday',
@@ -55,10 +50,10 @@ export default function StudyScheduleView() {
     'Sunday'
   ];
 
-  // Calculated metrics
-  const completedCount = sessions.filter(s => s.completed).length;
-  const totalSessionsCount = sessions.length;
-  const totalMinutes = sessions.reduce((acc, s) => acc + s.durationMinutes, 0);
+  // Dynamic calculated metrics from persistent context state
+  const completedCount = scheduledSessions.filter(s => s.completed).length;
+  const totalSessionsCount = scheduledSessions.length;
+  const totalMinutes = scheduledSessions.reduce((acc, s) => acc + s.durationMinutes, 0);
   const studyHours = (totalMinutes / 60).toFixed(1);
   const completionRate = totalSessionsCount > 0 ? Math.round((completedCount / totalSessionsCount) * 100) : 0;
 
@@ -68,46 +63,40 @@ export default function StudyScheduleView() {
       return;
     }
 
-    const newSession: ScheduledSession = {
-      id: `session-${Date.now()}`,
+    addScheduledSession({
       day: sessionDay,
       subject: sessionSubject,
       topic: sessionTopic,
       startTime: sessionTime,
       durationMinutes: parseInt(sessionDuration) || 60,
       completed: false
-    };
+    });
 
-    setSessions(prev => [...prev, newSession]);
     setIsAddModalOpen(false);
     setSessionTopic('');
     toast.success(`Study session added for ${sessionDay} at ${sessionTime}!`);
   };
 
   const handleToggleComplete = (id: string) => {
-    setSessions(prev =>
-      prev.map(s => {
-        if (s.id === id) {
-          const updated = !s.completed;
-          if (updated) {
-            toast.success(`Marked "${s.subject} - ${s.topic}" as completed! +20 XP`);
-          }
-          return { ...s, completed: updated };
-        }
-        return s;
-      })
-    );
+    const isNowCompleted = toggleScheduledSessionComplete(id);
+    const session = scheduledSessions.find(s => s.id === id);
+    if (isNowCompleted && session) {
+      toast.success(`Marked "${session.subject} - ${session.topic}" as completed! +20 XP awarded!`);
+    } else {
+      toast.info('Session status updated.');
+    }
   };
 
   const handleDeleteSession = (id: string) => {
-    setSessions(prev => prev.filter(s => s.id !== id));
+    deleteScheduledSession(id);
     toast.info('Study session removed.');
   };
 
   const handleGenerateAiPlan = () => {
-    const aiSessions: ScheduledSession[] = [
+    const aiSessions: ScheduledStudySession[] = [
       {
-        id: `ai-1`,
+        id: `ai-1-${Date.now()}`,
+        userId: 'demo',
         day: 'Monday',
         subject: 'Mathematics',
         topic: 'Calculus Optimization',
@@ -116,7 +105,8 @@ export default function StudyScheduleView() {
         completed: false
       },
       {
-        id: `ai-2`,
+        id: `ai-2-${Date.now()}`,
+        userId: 'demo',
         day: 'Wednesday',
         subject: 'Physical Sciences',
         topic: 'Electrodynamics & Generators',
@@ -125,7 +115,8 @@ export default function StudyScheduleView() {
         completed: false
       },
       {
-        id: `ai-[#`,
+        id: `ai-3-${Date.now()}`,
+        userId: 'demo',
         day: 'Friday',
         subject: 'Accounting',
         topic: 'Cash Flow Statements',
@@ -135,7 +126,7 @@ export default function StudyScheduleView() {
       }
     ];
 
-    setSessions(aiSessions);
+    setAllScheduledSessions(aiSessions);
     setActiveTab('Schedule');
     toast.success('AI Study Planner created a personalized CAPS timetable for you!');
   };
@@ -151,8 +142,13 @@ export default function StudyScheduleView() {
           </div>
         </div>
         <h1 className="text-3xl font-extrabold text-[#44208C]">Smart Study Schedule</h1>
-        <p className="text-sm text-slate-600 max-w-xl mx-auto">
-          AI-powered study planning with intelligent reminders and progress tracking
+        <p className="text-sm text-slate-600 max-w-xl mx-auto flex items-center justify-center gap-2">
+          <span>AI-powered study planning with intelligent reminders and progress tracking</span>
+          {userXp > 0 && (
+            <Badge className="bg-amber-500 text-white font-bold text-xs">
+              <Award className="h-3.5 w-3.5 mr-1" /> {userXp} XP
+            </Badge>
+          )}
         </p>
       </div>
 
@@ -175,7 +171,7 @@ export default function StudyScheduleView() {
             <div className="p-2.5 rounded-full bg-blue-50 text-blue-600 mb-2">
               <Clock className="h-7 w-7" />
             </div>
-            <div className="text-2xl font-extrabold text-[#11152B]">{studyHours === '0.0' ? '2.5h' : `${studyHours}h`}</div>
+            <div className="text-2xl font-extrabold text-[#11152B]">{studyHours}h</div>
             <div className="text-xs text-slate-500 font-medium">Study Hours</div>
           </CardContent>
         </Card>
@@ -239,7 +235,7 @@ export default function StudyScheduleView() {
 
           <CardContent className="p-5 space-y-4">
             {daysOfWeek.map(day => {
-              const daySessions = sessions.filter(s => s.day === day);
+              const daySessions = scheduledSessions.filter(s => s.day === day);
               return (
                 <div key={day} className="space-y-2">
                   <h3 className="font-extrabold text-sm text-[#11152B]">{day}</h3>
@@ -304,7 +300,7 @@ export default function StudyScheduleView() {
             <Clock className="h-5 w-5 text-blue-600" /> Today's Focus Plan
           </h2>
           <p className="text-xs text-slate-600">
-            You have {sessions.filter(s => s.day === 'Monday').length} sessions scheduled for today. Keep up the high mastery momentum!
+            You have {scheduledSessions.filter(s => s.day === 'Monday').length} sessions scheduled for today. Keep up the high mastery momentum!
           </p>
         </Card>
       )}

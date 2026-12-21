@@ -121,3 +121,34 @@ public class CartCalculationResultDto
     public string RestrictionReason { get; set; } = string.Empty;
     public List<CartItemDto> CalculatedLineItems { get; set; } = new();
 }
+
+public class LaunchGateDetailsDto
+{
+    public string Status { get; set; } = "BLOCKED";
+    public Dictionary<string, bool> Switches { get; set; } = new();
+    public List<LaunchRequirementDto> Requirements { get; set; } = new();
+}
+
+public class LaunchRequirementDto
+{
+    public string Key { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public bool SignedOff { get; set; }
+    public string SignedOffBy { get; set; } = string.Empty;
+    public string Timestamp { get; set; } = string.Empty;
+}
+
+public class PreflightCheckResultDto
+{
+    public bool Success { get; set; }
+    public List<PreflightCheckItemDto> Checks { get; set; } = new();
+}
+
+public class PreflightCheckItemDto
+{
+    public string ServiceName { get; set; } = string.Empty;
+    public string Status { get; set; } = "HEALTHY";
+    public int LatencyMs { get; set; }
+    public string Details { get; set; } = string.Empty;
+}
+

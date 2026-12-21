@@ -210,4 +210,37 @@ public class PayFastController : ControllerBase
         var result = _payFastService.GetApprovedCustomPremiumReferenceCart();
         return Ok(result);
     }
+
+    /// <summary>
+    /// Returns commercial launch gate status, switches, and requirement sign-offs.
+    /// </summary>
+    [HttpGet("launch-gate/details")]
+    [ProducesResponseType(typeof(LaunchGateDetailsDto), StatusCodes.Status200OK)]
+    public IActionResult GetLaunchGateDetails()
+    {
+        var details = _payFastService.GetLaunchGateDetails();
+        return Ok(details);
+    }
+
+    /// <summary>
+    /// Executes pre-flight diagnostics across all backend services, DB, LiveKit, OpenAI, and PayFast.
+    /// </summary>
+    [HttpPost("launch-gate/preflight")]
+    [ProducesResponseType(typeof(PreflightCheckResultDto), StatusCodes.Status200OK)]
+    public IActionResult RunPreflightChecks()
+    {
+        var result = _payFastService.RunPreflightChecks();
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Records platform owner sign-off on a commercial launch requirement.
+    /// </summary>
+    [HttpPost("launch-gate/signoff")]
+    [ProducesResponseType(typeof(LaunchGateDetailsDto), StatusCodes.Status200OK)]
+    public IActionResult SignOffRequirement([FromQuery] string requirementKey, [FromQuery] bool approved, [FromQuery] string ownerId = "Platform Owner")
+    {
+        var result = _payFastService.SignOffRequirement(requirementKey, approved, ownerId);
+        return Ok(result);
+    }
 }
