@@ -60,83 +60,167 @@ interface CareerDetail {
 }
 
 const CAREER_DETAILS_DATABASE: Record<string, CareerDetail> = {
+  'MBChB Medicine & Surgery': {
+    title: 'MBChB Medicine & Surgery',
+    category: 'Health & Medicine',
+    description: 'Diagnose, treat, and prevent human illnesses, diseases, and injuries. Perform surgical procedures and provide holistic patient care in hospital and clinical settings.',
+    responsibilities: [
+      'Conducting comprehensive clinical examinations and diagnosing medical conditions.',
+      'Prescribing treatments, medications, and surgical interventions.',
+      'Monitoring post-operative recovery and managing emergency trauma cases.',
+      'Collaborating with multidisciplinary healthcare teams.'
+    ],
+    requiredSubjects: ['Mathematics (Level 6 / 70%+)', 'Physical Sciences (Level 6 / 70%+)', 'Life Sciences (Level 6 / 70%+)', 'English Home Language (Level 5 / 60%+)'],
+    minAps: 38,
+    topUniversities: [
+      { name: 'University of Cape Town (UCT)', minAps: 42 },
+      { name: 'University of the Witwatersrand (Wits)', minAps: 40 },
+      { name: 'University of Pretoria (UP)', minAps: 38 },
+      { name: 'University of KwaZulu-Natal (UKZN)', minAps: 36 }
+    ],
+    salaryRange: 'R700,000 - R1,600,000+ per year',
+    roadmap: [
+      'Phase 1: Achieve distinction-level marks in Mathematics, Physical Sciences, and Life Sciences.',
+      'Phase 2: Complete 6-year MBChB degree at an accredited medical school.',
+      'Phase 3: Complete 2 years of internship and 1 year of community service.',
+      'Phase 4: Specialize in Surgery, Pediatrics, Internal Medicine, or General Practice.'
+    ]
+  },
+  'Biomedical Science & Research': {
+    title: 'Biomedical Science & Research',
+    category: 'Health & Medicine',
+    description: 'Investigate the biological basis of health and disease, develop novel therapeutics, and conduct groundbreaking laboratory research in genetics and immunology.',
+    responsibilities: [
+      'Performing advanced laboratory assays, PCR testing, and cell culture analysis.',
+      'Analyzing complex biological datasets to discover disease mechanisms.',
+      'Writing scientific papers and grant proposals.',
+      'Working in clinical diagnostic and pharmaceutical research laboratories.'
+    ],
+    requiredSubjects: ['Mathematics (Level 5 / 60%+)', 'Physical Sciences (Level 5 / 60%+)', 'Life Sciences (Level 6 / 70%+)'],
+    minAps: 33,
+    topUniversities: [
+      { name: 'University of the Witwatersrand (Wits)', minAps: 35 },
+      { name: 'Stellenbosch University', minAps: 34 },
+      { name: 'University of Cape Town (UCT)', minAps: 36 }
+    ],
+    salaryRange: 'R420,000 - R850,000 per year',
+    roadmap: [
+      'Phase 1: Excel in Life Sciences and Physical Sciences.',
+      'Phase 2: Complete Bachelor of Science in Biomedical Sciences or Molecular Biology.',
+      'Phase 3: Pursue Honours and Master\'s degrees in specialized research fields.',
+      'Phase 4: Work as a clinical researcher or biotechnology scientist.'
+    ]
+  },
   'Software Engineering & AI': {
     title: 'Software Engineering & Artificial Intelligence',
     category: 'Technology & Computing',
-    description: 'Design, develop, and deploy intelligent software systems, cloud architectures, and machine learning models that solve complex real-world problems.',
+    description: 'Design, develop, and deploy intelligent software systems, cloud architectures, and machine learning models.',
     responsibilities: [
       'Architecting scalable cloud-native software applications.',
       'Training and fine-tuning machine learning models & neural networks.',
-      'Writing robust, clean, and tested code (Python, TypeScript, Rust, C++).',
-      'Collaborating with product managers and data scientists.'
+      'Writing robust, clean, and tested code.'
     ],
-    requiredSubjects: ['Mathematics (Level 6 / 70%+)', 'English Home Language (Level 5 / 60%+)', 'Physical Sciences (Level 5 / 60%+)'],
+    requiredSubjects: ['Mathematics (Level 6 / 70%+)', 'English Home Language (Level 5 / 60%+)'],
     minAps: 34,
     topUniversities: [
       { name: 'University of the Witwatersrand (Wits)', minAps: 36 },
       { name: 'University of Cape Town (UCT)', minAps: 38 },
-      { name: 'University of Pretoria (UP)', minAps: 33 },
-      { name: 'Stellenbosch University', minAps: 35 }
+      { name: 'University of Pretoria (UP)', minAps: 33 }
     ],
     salaryRange: 'R450,000 - R950,000+ per year',
     roadmap: [
-      'Phase 1: Excel in NSC Mathematics and Physical Sciences.',
-      'Phase 2: Complete undergraduate degree in Computer Science or Software Engineering.',
-      'Phase 3: Build personal projects and contribute to open-source AI repositories.',
-      'Phase 4: Secure junior software engineering or AI residency.'
+      'Phase 1: Excel in NSC Mathematics.',
+      'Phase 2: Complete degree in Computer Science or Software Engineering.',
+      'Phase 3: Build software portfolios and AI applications.'
     ]
   },
   'Electrical & Mechatronics': {
     title: 'Electrical & Mechatronic Engineering',
     category: 'Engineering & Construction',
-    description: 'Integrate electrical engineering, computer science, and mechanical systems to build automated hardware, robotics, and smart renewable energy grids.',
+    description: 'Integrate electrical engineering, computer science, and mechanical systems to build automated hardware, robotics, and smart grids.',
     responsibilities: [
       'Designing embedded microcontroller circuits and PCB layouts.',
-      'Programming robotic control systems and automation software.',
-      'Testing power systems and smart grid infrastructure.',
-      'Managing multidisciplinary engineering projects.'
+      'Programming robotic control systems and automation software.'
     ],
-    requiredSubjects: ['Mathematics (Level 7 / 80%+)', 'Physical Sciences (Level 6 / 70%+)', 'English Home Language (Level 5 / 60%+)'],
+    requiredSubjects: ['Mathematics (Level 7 / 80%+)', 'Physical Sciences (Level 6 / 70%+)'],
     minAps: 36,
     topUniversities: [
       { name: 'University of Cape Town (UCT)', minAps: 39 },
-      { name: 'University of the Witwatersrand (Wits)', minAps: 37 },
-      { name: 'University of Pretoria (UP)', minAps: 35 }
+      { name: 'University of the Witwatersrand (Wits)', minAps: 37 }
     ],
-    salaryRange: 'R420,000 - R850,000+ per year',
+    salaryRange: 'R400,000 - R700,000 / yr',
     roadmap: [
-      'Phase 1: Achieve distinction-level marks in Mathematics and Physical Sciences.',
-      'Phase 2: Enroll in B.Sc. or B.Eng. Electrical / Mechatronic Engineering.',
-      'Phase 3: Complete practical laboratory projects and summer internships.',
-      'Phase 4: Register with ECSA as a Candidate Engineer.'
+      'Phase 1: Distinction marks in Mathematics and Physical Sciences.',
+      'Phase 2: Complete B.Sc. or B.Eng. in Engineering.'
     ]
   },
   'Data Science & Analytics': {
-    title: 'Data Science & Advanced Analytics',
+    title: 'Data Science & Analytics',
     category: 'Technology & Computing',
-    description: 'Extract actionable insights from massive datasets using statistical modeling, machine learning, and advanced data visualization techniques.',
+    description: 'Analyze complex datasets and drive strategic organizational decisions using statistical modeling and machine learning.',
     responsibilities: [
-      'Cleaning, transforming, and querying large-scale databases (SQL & NoSQL).',
-      'Building predictive statistical models and algorithms.',
-      'Presenting data-driven insights to executive stakeholders.',
-      'Optimizing business operations through automated analytics.'
+      'Cleaning and querying large-scale databases.',
+      'Building predictive statistical models.'
     ],
-    requiredSubjects: ['Mathematics (Level 6 / 70%+)', 'English Home Language (Level 5 / 60%+)'],
+    requiredSubjects: ['Mathematics (Level 6 / 70%+)'],
     minAps: 32,
     topUniversities: [
       { name: 'University of Cape Town (UCT)', minAps: 36 },
-      { name: 'University of the Witwatersrand (Wits)', minAps: 34 },
       { name: 'University of Pretoria (UP)', minAps: 32 }
     ],
-    salaryRange: 'R420,000 - R800,000+ per year',
+    salaryRange: 'R420,000 - R680,000 / yr',
     roadmap: [
-      'Phase 1: Build strong foundations in Mathematics and Statistics.',
-      'Phase 2: Study Computer Science, Statistics, or Data Science at university.',
-      'Phase 3: Master Python, R, SQL, and Machine Learning libraries.',
-      'Phase 4: Undertake data science capstone projects and internships.'
+      'Phase 1: Strong mathematics foundation.',
+      'Phase 2: Complete degree in Statistics or Data Science.'
     ]
   }
 };
+
+interface RecommendedCareer {
+  title: string;
+  category: string;
+  desc: string;
+  salary: string;
+  interestId: string;
+}
+
+const ALL_CAREER_RECOMMENDATIONS: RecommendedCareer[] = [
+  // Health & Medicine
+  { title: 'MBChB Medicine & Surgery', category: 'Health & Medicine', desc: 'Diagnose and treat human illnesses and perform surgical operations in clinical environments.', salary: 'R700k - R1.6m / yr', interestId: 'health' },
+  { title: 'Biomedical Science & Research', category: 'Health & Medicine', desc: 'Investigate disease mechanisms, genetics, and develop pharmaceutical therapeutics.', salary: 'R420k - R850k / yr', interestId: 'health' },
+  { title: 'Clinical Pharmacy & Pharmacology', category: 'Health & Medicine', desc: 'Manage drug therapies, pharmaceutical compounding, and clinical trials.', salary: 'R450k - R850k / yr', interestId: 'health' },
+
+  // Technology & Computing
+  { title: 'Software Engineering & AI', category: 'Technology & Computing', desc: 'Design next-generation AI models, cloud apps, and distributed systems.', salary: 'R450k - R750k / yr', interestId: 'tech' },
+  { title: 'Data Science & Analytics', category: 'Technology & Computing', desc: 'Analyze complex datasets and drive strategic organizational decisions.', salary: 'R420k - R680k / yr', interestId: 'tech' },
+  { title: 'Cybersecurity Architecture', category: 'Technology & Computing', desc: 'Protect enterprise infrastructure and cloud networks from cyber threats.', salary: 'R500k - R900k / yr', interestId: 'tech' },
+
+  // Business & Finance
+  { title: 'Chartered Accountancy (CA(SA))', category: 'Business & Finance', desc: 'Manage financial auditing, corporate taxation, and financial governance.', salary: 'R500k - R1.2m / yr', interestId: 'business' },
+  { title: 'Actuarial Science & Finance', category: 'Business & Finance', desc: 'Evaluate financial risks using mathematical and statistical models.', salary: 'R600k - R1.5m / yr', interestId: 'business' },
+
+  // Engineering & Construction
+  { title: 'Electrical & Mechatronics', category: 'Engineering & Construction', desc: 'Build automated hardware systems, robotics, and renewable energy grids.', salary: 'R400k - R700k / yr', interestId: 'engineering' },
+  { title: 'Civil & Structural Engineering', category: 'Engineering & Construction', desc: 'Design and supervise construction of bridges, roads, and smart buildings.', salary: 'R420k - R750k / yr', interestId: 'engineering' },
+
+  // Education & Teaching
+  { title: 'FET Mathematics & Science Education', category: 'Education & Teaching', desc: 'Inspire and educate the next generation of engineers and scientists.', salary: 'R350k - R600k / yr', interestId: 'education' },
+
+  // Arts & Creative
+  { title: 'Architecture & Urban Design', category: 'Arts & Creative', desc: 'Design sustainable, functional, and aesthetically striking structures.', salary: 'R400k - R800k / yr', interestId: 'arts' },
+
+  // Law & Justice
+  { title: 'Corporate & Commercial Law', category: 'Law & Justice', desc: 'Advise corporations on legal compliance, mergers, and contracts.', salary: 'R550k - R1.3m / yr', interestId: 'law' },
+
+  // Science & Research
+  { title: 'Biotechnology & Genetics', category: 'Science & Research', desc: 'Engineer biological systems for agriculture, medicine, and industry.', salary: 'R420k - R780k / yr', interestId: 'science' },
+
+  // Social Sciences
+  { title: 'Clinical & Counseling Psychology', category: 'Social Sciences', desc: 'Provide mental health therapy, counseling, and behavioral evaluation.', salary: 'R400k - R750k / yr', interestId: 'social' },
+
+  // Agriculture & Environment
+  { title: 'AgriTech & Environmental Management', category: 'Agriculture & Environment', desc: 'Manage sustainable farming technology, conservation, and ecology.', salary: 'R380k - R700k / yr', interestId: 'agri' }
+];
 
 const CAREER_INTERESTS = [
   { id: 'health', name: 'Health & Medicine', icon: Heart, description: 'Medicine, Nursing, Pharmacy, Surgery' },
@@ -153,7 +237,7 @@ const CAREER_INTERESTS = [
 
 export default function CareerGuidanceView() {
   const [activeTab, setActiveTab] = useState<'calculator' | 'universities' | 'careers' | 'analysis'>('careers');
-  const [selectedInterests, setSelectedInterests] = useState<string[]>(['tech', 'engineering']);
+  const [selectedInterests, setSelectedInterests] = useState<string[]>(['health']);
   const [reportText, setReportText] = useState('');
   const [selectedCareerDetail, setSelectedCareerDetail] = useState<CareerDetail | null>(null);
 
@@ -250,7 +334,7 @@ export default function CareerGuidanceView() {
       toast.info('Interest deselected.');
     } else {
       setSelectedInterests([...selectedInterests, id]);
-      toast.success('Interest selected! Generating recommendations...');
+      toast.success('Interest selected! Recommendations updated dynamically.');
     }
   };
 
@@ -280,6 +364,9 @@ export default function CareerGuidanceView() {
     };
     setSelectedCareerDetail(detail);
   };
+
+  const filteredCareers = ALL_CAREER_RECOMMENDATIONS.filter(c => selectedInterests.includes(c.interestId));
+  const displayedCareers = filteredCareers.length > 0 ? filteredCareers : ALL_CAREER_RECOMMENDATIONS.slice(0, 3);
 
   return (
     <div className="space-y-6 text-[#11152B] font-sans">
@@ -466,7 +553,7 @@ export default function CareerGuidanceView() {
                 <Compass className="h-5 w-5 text-[#44208C]" /> Your Interests & Career Recommendations
               </CardTitle>
               <CardDescription className="text-xs text-slate-600">
-                Select your areas of interest or <strong>click any career card below</strong> to view detailed career intelligence, subjects, universities, salary ranges, and roadmaps.
+                Select your areas of interest below to instantly generate matching career pathways. Click any career card to view deep career intelligence.
               </CardDescription>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
@@ -480,7 +567,7 @@ export default function CareerGuidanceView() {
                       onClick={() => toggleInterest(interest.id)}
                       className={`p-3 rounded-xl border cursor-pointer transition flex flex-col items-center text-center gap-2 ${
                         isSelected
-                          ? 'border-[#44208C] bg-purple-50 text-[#44208C] shadow-sm'
+                          ? 'border-[#44208C] bg-purple-50 text-[#44208C] shadow-sm font-bold ring-2 ring-[#44208C]/30'
                           : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
                       }`}
                     >
@@ -492,24 +579,23 @@ export default function CareerGuidanceView() {
               </div>
 
               <div className="pt-4 border-t space-y-3">
-                <h3 className="text-sm font-extrabold text-[#11152B]">Top Recommended Career Paths for You (Click to view full details)</h3>
+                <h3 className="text-sm font-extrabold text-[#11152B]">
+                  Recommended Career Paths for Selected Interests ({selectedInterests.length > 0 ? selectedInterests.join(', ') : 'All'})
+                </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {[
-                    { title: 'Software Engineering & AI', desc: 'Design next-generation AI models, cloud apps, and distributed systems.', salary: 'R450k - R750k / yr' },
-                    { title: 'Electrical & Mechatronics', desc: 'Build automated hardware systems, robotics, and renewable energy grids.', salary: 'R400k - R700k / yr' },
-                    { title: 'Data Science & Analytics', desc: 'Analyze complex datasets and drive strategic organizational decisions.', salary: 'R420k - R680k / yr' }
-                  ].map((car, idx) => (
+                  {displayedCareers.map((car, idx) => (
                     <div
                       key={idx}
                       onClick={() => handleOpenCareerCard(car.title)}
                       className="p-4 border rounded-xl bg-purple-50/40 hover:bg-purple-100/60 cursor-pointer transition shadow-sm space-y-2 group"
                     >
                       <div className="flex items-center justify-between">
-                        <Badge className="bg-[#44208C] text-white text-[10px]">{car.title}</Badge>
+                        <Badge className="bg-[#44208C] text-white text-[10px]">{car.category}</Badge>
                         <ChevronRight className="h-4 w-4 text-[#44208C] group-hover:translate-x-1 transition-transform" />
                       </div>
-                      <p className="text-xs text-slate-600">{car.desc}</p>
-                      <div className="text-[11px] font-bold text-purple-900 flex items-center gap-1">
+                      <h4 className="text-xs font-extrabold text-[#11152B]">{car.title}</h4>
+                      <p className="text-[11px] text-slate-600 line-clamp-2">{car.desc}</p>
+                      <div className="text-[11px] font-bold text-purple-900 flex items-center gap-1 pt-1">
                         <DollarSign className="h-3 w-3 text-[#C9A34E]" /> {car.salary}
                       </div>
                     </div>
