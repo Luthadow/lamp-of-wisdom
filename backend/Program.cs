@@ -72,6 +72,9 @@ builder.Services.AddAiServices(builder.Configuration);
 // Register Global Academic Intelligence Service
 builder.Services.AddSingleton<IAcademicIntelligenceService, AcademicIntelligenceService>();
 
+// Register Platform Nervous System Communication Broker
+builder.Services.AddSingleton<IPlatformNervousSystemBroker, PlatformNervousSystemBroker>();
+
 var app = builder.Build();
 
 // Execute Startup Configuration Validation (Resilient to missing env vars)

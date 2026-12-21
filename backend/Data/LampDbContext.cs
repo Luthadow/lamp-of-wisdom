@@ -16,6 +16,8 @@ public class LampDbContext : DbContext
     public DbSet<AiReconciliationExceptionEntity> AiReconciliationExceptions => Set<AiReconciliationExceptionEntity>();
     public DbSet<SavedCartEntity> SavedCarts => Set<SavedCartEntity>();
     public DbSet<TutorQualificationEntity> TutorQualifications => Set<TutorQualificationEntity>();
+    public DbSet<OutboxEventEntity> OutboxEvents => Set<OutboxEventEntity>();
+    public DbSet<PlatformNotificationEntity> PlatformNotifications => Set<PlatformNotificationEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -81,6 +83,22 @@ public class LampDbContext : DbContext
             entity.ToTable("tutor_qualifications");
             entity.HasKey(e => e.QualificationId);
             entity.Property(e => e.ScorePercentage).HasColumnType("decimal(12, 6)");
+        });
+
+        // 7. Outbox Events Entity Configuration
+        modelBuilder.Entity<OutboxEventEntity>(entity =>
+        {
+            entity.ToTable("platform_outbox_events");
+            entity.HasKey(e => e.EventId);
+            entity.HasIndex(e => new { e.Processed, e.CreatedAtUtc }).HasDatabaseName("idx_outbox_unprocessed");
+        });
+
+        // 8. Platform Notifications Entity Configuration
+        modelBuilder.Entity<PlatformNotificationEntity>(entity =>
+        {
+            entity.ToTable("platform_notifications");
+            entity.HasKey(e => e.NotificationId);
+            entity.HasIndex(e => new { e.RecipientId, e.IsRead }).HasDatabaseName("idx_notif_recipient");
         });
     }
 }
@@ -173,4 +191,28 @@ public class TutorQualificationEntity
     public string QualificationStatus { get; set; } = "QUALIFIED";
     public bool IsEligibleToTeach { get; set; }
     public DateTime QualifiedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class OutboxEventEntity
+{
+    public string EventId { get; set; } = Guid.NewGuid().ToString();
+    public string EventType { get; set; } = string.Empty;
+    public string CorrelationId { get; set; } = string.Empty;
+    public string PayloadJson { get; set; } = string.Empty;
+    public bool Processed { get; set; } = false;
+    public int RetryCount { get; set; } = 0;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? ProcessedAtUtc { get; set; }
+}
+
+public class PlatformNotificationEntity
+{
+    public string NotificationId { get; set; } = Guid.NewGuid().ToString();
+    public string RecipientId { get; set; } = string.Empty;
+    public string Category { get; set; } = "ACADEMIC";
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string? RelatedEntityId { get; set; }
+    public bool IsRead { get; set; } = false;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
