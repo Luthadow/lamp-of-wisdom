@@ -33,6 +33,7 @@ import DistrictGovernancePortal from '@/pages/DistrictGovernancePortal';
 import UserSettings from '@/pages/UserSettings';
 import SubscriptionCheckoutPage from '@/pages/SubscriptionCheckoutPage';
 import SuperAdminDashboard from '@/components/features/SuperAdminDashboard';
+import QaCommandCentre from '@/components/features/QaCommandCentre';
 import LearnerDashboardView from '@/components/features/LearnerDashboardView';
 import TeacherDashboardView from '@/components/features/TeacherDashboardView';
 import PrincipalDashboardView from '@/components/features/PrincipalDashboardView';
@@ -78,7 +79,8 @@ import {
   Building2,
   CheckCircle2,
   Users,
-  Calendar
+  Calendar,
+  Activity
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -447,7 +449,8 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
           group: 'ADMINISTRATION',
           icon: ShieldCheck,
           items: [
-            { name: 'Command Centre', href: '/admin', icon: ShieldCheck }
+            { name: 'Command Centre', href: '/admin', icon: ShieldCheck },
+            { name: 'QA Command Centre', href: '/admin/qa-command-centre', icon: Activity }
           ]
         },
         {
@@ -779,6 +782,7 @@ export default function App() {
 
             {/* Super Admin Command Centre Route */}
             <Route path="/admin" element={<AdminRoute><SuperAdminDashboard /></AdminRoute>} />
+            <Route path="/admin/qa-command-centre" element={<AdminRoute><QaCommandCentre /></AdminRoute>} />
 
             {/* Catch all route */}
             <Route path="*" element={<NotFound />} />

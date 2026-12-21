@@ -5,14 +5,61 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ShieldCheck, Copy, Share2, BookOpen, Users, FileText, CheckCircle2, Award, ArrowRight, Plus } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ShieldCheck, Copy, Share2, BookOpen, Users, FileText, CheckCircle2, Award, ArrowRight, Plus, Send, CheckSquare, Calendar, Megaphone } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+
+interface ClassItem {
+  id: string;
+  name: string;
+  grade: string;
+  subject: string;
+  learnerCount: number;
+}
+
+interface PublishedItem {
+  id: string;
+  type: 'lesson' | 'assignment' | 'announcement';
+  title: string;
+  className: string;
+  content: string;
+  date: string;
+}
 
 export default function TeacherDashboardView() {
   const { user } = useAuth();
   const [teacherCode, setTeacherCode] = useState('LW-TCH-4C8B1E9F0A3D');
   const [isCopied, setIsCopied] = useState(false);
+
+  const [activeTab, setActiveTab] = useState<'overview' | 'classes' | 'lessons' | 'assignments' | 'announcements'>('overview');
+
+  // Classes state
+  const [classes, setClasses] = useState<ClassItem[]>([
+    { id: 'c1', name: 'Mathematics P1 & P2 (Set A)', grade: 'Grade 12', subject: 'Mathematics', learnerCount: 38 },
+    { id: 'c2', name: 'Core Mathematics (Class 10B)', grade: 'Grade 10', subject: 'Mathematics', learnerCount: 34 }
+  ]);
+
+  const [publishedItems, setPublishedItems] = useState<PublishedItem[]>([
+    { id: 'p1', type: 'lesson', title: 'Calculus Derivatives & Chain Rule Masterclass', className: 'Mathematics P1 & P2 (Set A)', content: 'Covering fundamental limit rules and composite derivatives.', date: 'Today, 10:00 AM' },
+    { id: 'p2', type: 'assignment', title: 'Calculus Optimization Problem Set 3', className: 'Mathematics P1 & P2 (Set A)', content: 'Solve optimization word problems regarding perimeter and area constraints.', date: 'Due Friday' }
+  ]);
+
+  // Modals state
+  const [isClassModalOpen, setIsClassModalOpen] = useState(false);
+  const [newClassName, setNewClassName] = useState('');
+  const [newClassGrade, setNewClassGrade] = useState('Grade 12');
+  const [newClassSubject, setNewClassSubject] = useState('Mathematics');
+
+  const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
+  const [publishType, setPublishType] = useState<'lesson' | 'assignment' | 'announcement'>('lesson');
+  const [publishTitle, setPublishTitle] = useState('');
+  const [publishContent, setPublishContent] = useState('');
+  const [publishClassId, setPublishClassId] = useState('');
 
   useEffect(() => {
     if (user?.email) {
@@ -26,6 +73,45 @@ export default function TeacherDashboardView() {
     setIsCopied(true);
     toast.success('Teacher Identification Code copied to clipboard!');
     setTimeout(() => setIsCopied(false), 2500);
+  };
+
+  const handleCreateClass = () => {
+    if (!newClassName.trim()) {
+      toast.error('Please enter a class name.');
+      return;
+    }
+    const newClass: ClassItem = {
+      id: `c_${Date.now()}`,
+      name: newClassName,
+      grade: newClassGrade,
+      subject: newClassSubject,
+      learnerCount: 25 // Default initial learners
+    };
+    setClasses([...classes, newClass]);
+    setIsClassModalOpen(false);
+    setNewClassName('');
+    toast.success(`Successfully created class: ${newClassName}`);
+  };
+
+  const handlePublishItem = () => {
+    if (!publishTitle.trim() || !publishContent.trim()) {
+      toast.error('Please fill in title and content.');
+      return;
+    }
+    const targetClass = classes.find(c => c.id === publishClassId) || classes[0];
+    const newItem: PublishedItem = {
+      id: `p_${Date.now()}`,
+      type: publishType,
+      title: publishTitle,
+      className: targetClass.name,
+      content: publishContent,
+      date: 'Just now'
+    };
+    setPublishedItems([newItem, ...publishedItems]);
+    setIsPublishModalOpen(false);
+    setPublishTitle('');
+    setPublishContent('');
+    toast.success(`Successfully published ${publishType} to ${targetClass.name}! Delivered to learner dashboards.`);
   };
 
   return (
@@ -92,8 +178,8 @@ export default function TeacherDashboardView() {
           <CardContent className="p-5 flex items-center justify-between">
             <div className="space-y-1">
               <p className="text-xs font-bold text-slate-500 uppercase">Assigned Classes</p>
-              <p className="text-2xl font-extrabold text-[#44208C]">4 Classes</p>
-              <p className="text-[11px] text-slate-600 font-semibold">Grade 10 & 12 Mathematics</p>
+              <p className="text-2xl font-extrabold text-[#44208C]">{classes.length} Classes</p>
+              <p className="text-[11px] text-slate-600 font-semibold">Active Subject Rosters</p>
             </div>
             <div className="p-3 bg-purple-50 rounded-xl text-[#44208C]">
               <BookOpen className="h-6 w-6" />
@@ -105,7 +191,9 @@ export default function TeacherDashboardView() {
           <CardContent className="p-5 flex items-center justify-between">
             <div className="space-y-1">
               <p className="text-xs font-bold text-slate-500 uppercase">Total Learners</p>
-              <p className="text-2xl font-extrabold text-[#11152B]">142 Learners</p>
+              <p className="text-2xl font-extrabold text-[#11152B]">
+                {classes.reduce((acc, c) => acc + c.learnerCount, 0)} Learners
+              </p>
               <p className="text-[11px] text-emerald-600 font-semibold flex items-center gap-1">
                 <CheckCircle2 className="h-3 w-3" /> 98% attendance avg
               </p>
@@ -143,43 +231,197 @@ export default function TeacherDashboardView() {
         </Card>
       </div>
 
-      {/* Classes & Roster Section */}
-      <Card className="bg-white border-slate-200 shadow-xs rounded-2xl">
-        <CardHeader className="border-b border-slate-100 pb-4 flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-lg font-extrabold text-[#11152B]">My Classes & Teaching Roster</CardTitle>
-            <CardDescription className="text-xs text-slate-500">Manage active subject classes, assignments, and learner gradebooks</CardDescription>
-          </div>
-          <Button size="sm" className="bg-[#44208C] hover:bg-[#33186B] text-white font-bold text-xs">
-            <Plus className="h-4 w-4 mr-1.5" /> Create New Class
-          </Button>
-        </CardHeader>
-        <CardContent className="p-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
-              <div className="space-y-1">
-                <Badge className="bg-[#44208C] text-white text-[10px]">Grade 12</Badge>
-                <h3 className="text-sm font-extrabold text-[#11152B]">Mathematics P1 & P2 (Set A)</h3>
-                <p className="text-xs text-slate-500">38 Enrolled Learners • Calculus & Algebra</p>
-              </div>
-              <Button size="sm" variant="outline" className="border-slate-300 text-slate-700 text-xs font-bold">
-                View Roster <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-              </Button>
-            </div>
+      {/* Teacher Action Tabs */}
+      <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="space-y-6">
+        <TabsList className="bg-slate-100 p-1 rounded-xl border border-slate-200 grid grid-cols-2 md:grid-cols-5 gap-2">
+          <TabsTrigger value="overview" className="data-[state=active]:bg-[#44208C] data-[state=active]:text-white font-bold text-xs py-2.5">Overview</TabsTrigger>
+          <TabsTrigger value="classes" className="data-[state=active]:bg-[#44208C] data-[state=active]:text-white font-bold text-xs py-2.5">Classes & Roster</TabsTrigger>
+          <TabsTrigger value="lessons" className="data-[state=active]:bg-[#44208C] data-[state=active]:text-white font-bold text-xs py-2.5">Publish Lesson</TabsTrigger>
+          <TabsTrigger value="assignments" className="data-[state=active]:bg-[#44208C] data-[state=active]:text-white font-bold text-xs py-2.5">Assign Homework</TabsTrigger>
+          <TabsTrigger value="announcements" className="data-[state=active]:bg-[#44208C] data-[state=active]:text-white font-bold text-xs py-2.5">Announcements</TabsTrigger>
+        </TabsList>
 
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
-              <div className="space-y-1">
-                <Badge className="bg-amber-600 text-white text-[10px]">Grade 10</Badge>
-                <h3 className="text-sm font-extrabold text-[#11152B]">Core Mathematics (Class 10B)</h3>
-                <p className="text-xs text-slate-500">34 Enrolled Learners • Functions & Geometry</p>
+        <TabsContent value="overview" className="space-y-6">
+          <Card className="bg-white border-slate-200 shadow-xs rounded-2xl">
+            <CardHeader className="border-b border-slate-100 pb-4 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-lg font-extrabold text-[#11152B]">My Classes & Teaching Roster</CardTitle>
+                <CardDescription className="text-xs text-slate-500">Manage active subject classes, assignments, and learner gradebooks</CardDescription>
               </div>
-              <Button size="sm" variant="outline" className="border-slate-300 text-slate-700 text-xs font-bold">
-                View Roster <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+              <div className="flex gap-2">
+                <Button size="sm" onClick={() => setIsClassModalOpen(true)} className="bg-[#44208C] hover:bg-[#33186B] text-white font-bold text-xs">
+                  <Plus className="h-4 w-4 mr-1.5" /> Create New Class
+                </Button>
+                <Button size="sm" onClick={() => { setPublishType('lesson'); setIsPublishModalOpen(true); }} className="bg-[#C9A34E] hover:bg-[#b8923f] text-[#11152B] font-extrabold text-xs">
+                  <Send className="h-4 w-4 mr-1.5" /> Publish to Learners
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6 space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {classes.map(c => (
+                  <div key={c.id} className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+                    <div className="space-y-1">
+                      <Badge className="bg-[#44208C] text-white text-[10px]">{c.grade}</Badge>
+                      <h3 className="text-sm font-extrabold text-[#11152B]">{c.name}</h3>
+                      <p className="text-xs text-slate-500">{c.learnerCount} Enrolled Learners • {c.subject}</p>
+                    </div>
+                    <Button size="sm" variant="outline" className="border-slate-300 text-slate-700 text-xs font-bold">
+                      View Roster <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-4 border-t space-y-3">
+                <h3 className="text-sm font-extrabold text-[#11152B]">Recently Published to Learners</h3>
+                <div className="space-y-2">
+                  {publishedItems.map(item => (
+                    <div key={item.id} className="p-3 bg-purple-50/50 border border-purple-100 rounded-xl flex items-center justify-between text-xs">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <Badge className="bg-[#44208C] text-white text-[9px] uppercase">{item.type}</Badge>
+                          <span className="font-bold text-[#11152B]">{item.title}</span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 mt-1">{item.className} • {item.date}</p>
+                      </div>
+                      <Badge className="bg-emerald-600 text-white text-[10px]">Delivered</Badge>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="classes">
+          <Card className="bg-white border-slate-200 shadow-xs rounded-2xl p-6 space-y-4">
+            <div className="flex justify-between items-center">
+              <div>
+                <h3 className="text-base font-extrabold text-[#11152B]">Class Management & Student Rosters</h3>
+                <p className="text-xs text-slate-500">Create classes and manage assigned students.</p>
+              </div>
+              <Button size="sm" onClick={() => setIsClassModalOpen(true)} className="bg-[#44208C] text-white text-xs font-bold">
+                <Plus className="h-4 w-4 mr-1" /> Create Class
               </Button>
             </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {classes.map(c => (
+                <div key={c.id} className="p-4 border rounded-xl bg-slate-50 space-y-2">
+                  <div className="flex justify-between">
+                    <Badge className="bg-[#44208C] text-white text-[10px]">{c.grade}</Badge>
+                    <span className="text-xs text-slate-500 font-semibold">{c.learnerCount} Learners</span>
+                  </div>
+                  <h4 className="font-bold text-sm text-[#11152B]">{c.name}</h4>
+                  <p className="text-xs text-slate-600">Subject: {c.subject}</p>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="lessons">
+          <Card className="bg-white border-slate-200 shadow-xs rounded-2xl p-6 space-y-4">
+            <div>
+              <h3 className="text-base font-extrabold text-[#11152B]">Publish Lesson to Learner Dashboards</h3>
+              <p className="text-xs text-slate-500">Create interactive lessons that instantly populate on assigned learners' accounts.</p>
+            </div>
+            <Button onClick={() => { setPublishType('lesson'); setIsPublishModalOpen(true); }} className="bg-[#44208C] text-white text-xs font-bold">
+              <Send className="h-4 w-4 mr-1.5" /> Publish New Lesson
+            </Button>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="assignments">
+          <Card className="bg-white border-slate-200 shadow-xs rounded-2xl p-6 space-y-4">
+            <div>
+              <h3 className="text-base font-extrabold text-[#11152B]">Assign Homework & Assignments</h3>
+              <p className="text-xs text-slate-500">Assign task problem sets with due dates directly to learner task lists.</p>
+            </div>
+            <Button onClick={() => { setPublishType('assignment'); setIsPublishModalOpen(true); }} className="bg-[#44208C] text-white text-xs font-bold">
+              <CheckSquare className="h-4 w-4 mr-1.5" /> Create & Assign Homework
+            </Button>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="announcements">
+          <Card className="bg-white border-slate-200 shadow-xs rounded-2xl p-6 space-y-4">
+            <div>
+              <h3 className="text-base font-extrabold text-[#11152B]">Broadcast Class Announcements</h3>
+              <p className="text-xs text-slate-500">Send urgent notices and reminders to class rosters.</p>
+            </div>
+            <Button onClick={() => { setPublishType('announcement'); setIsPublishModalOpen(true); }} className="bg-[#44208C] text-white text-xs font-bold">
+              <Megaphone className="h-4 w-4 mr-1.5" /> Send Announcement
+            </Button>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* Create Class Modal */}
+      <Dialog open={isClassModalOpen} onOpenChange={setIsClassModalOpen}>
+        <DialogContent className="max-w-md bg-white text-[#11152B]">
+          <DialogHeader>
+            <DialogTitle className="text-base font-extrabold">Create New Teaching Class</DialogTitle>
+            <DialogDescription className="text-xs text-slate-600">Enter class name, grade, and subject.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-2 text-xs">
+            <div className="space-y-1">
+              <label className="font-bold text-slate-700">Class Name</label>
+              <Input value={newClassName} onChange={e => setNewClassName(e.target.value)} placeholder="e.g. Grade 12 Advanced Math" className="text-xs" />
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-700">Grade</label>
+              <Select value={newClassGrade} onValueChange={setNewClassGrade}>
+                <SelectTrigger className="text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Grade 10">Grade 10</SelectItem>
+                  <SelectItem value="Grade 11">Grade 11</SelectItem>
+                  <SelectItem value="Grade 12">Grade 12</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-700">Subject</label>
+              <Input value={newClassSubject} onChange={e => setNewClassSubject(e.target.value)} className="text-xs" />
+            </div>
+            <Button onClick={handleCreateClass} className="w-full bg-[#44208C] text-white text-xs font-bold py-2.5">
+              Create Class Roster
+            </Button>
           </div>
-        </CardContent>
-      </Card>
+        </DialogContent>
+      </Dialog>
+
+      {/* Publish Modal */}
+      <Dialog open={isPublishModalOpen} onOpenChange={setIsPublishModalOpen}>
+        <DialogContent className="max-w-md bg-white text-[#11152B]">
+          <DialogHeader>
+            <DialogTitle className="text-base font-extrabold capitalize">Publish {publishType} to Learners</DialogTitle>
+            <DialogDescription className="text-xs text-slate-600">This will be instantly delivered to participating learners' dashboards.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-2 text-xs">
+            <div className="space-y-1">
+              <label className="font-bold text-slate-700">Target Class</label>
+              <Select value={publishClassId} onValueChange={setPublishClassId}>
+                <SelectTrigger className="text-xs"><SelectValue placeholder="Select target class" /></SelectTrigger>
+                <SelectContent>
+                  {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-700">Title</label>
+              <Input value={publishTitle} onChange={e => setPublishTitle(e.target.value)} placeholder="Enter title..." className="text-xs" />
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-700">Content / Instructions</label>
+              <Textarea value={publishContent} onChange={e => setPublishContent(e.target.value)} placeholder="Enter content or assignment instructions..." className="text-xs min-h-[100px]" />
+            </div>
+            <Button onClick={handlePublishItem} className="w-full bg-[#44208C] text-white text-xs font-bold py-2.5">
+              Publish & Deliver to Learners
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
