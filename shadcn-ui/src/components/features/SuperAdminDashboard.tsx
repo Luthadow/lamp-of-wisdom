@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   ShieldCheck,
   Activity,
@@ -23,7 +23,9 @@ import {
   GraduationCap,
   TrendingUp,
   Globe,
-  Bell
+  Bell,
+  Check,
+  Terminal
 } from 'lucide-react';
 import { superAdminEngine, ExecutivePlatformMetrics } from '@/lib/superAdminEngine';
 import LampOfWisdomLogo from '@/components/common/LampOfWisdomLogo';
@@ -39,19 +41,19 @@ export default function SuperAdminDashboard() {
   };
 
   const sections = [
-    { id: 'overview', name: 'Executive Overview', icon: Activity },
-    { id: 'institutions', name: 'Institutional Governance', icon: School },
-    { id: 'departments', name: 'Departmental Governance (11 Depts)', icon: Building2 },
-    { id: 'academic', name: 'Academic Governance', icon: GraduationCap },
-    { id: 'ai_control', name: 'AI & API Control Centre', icon: Cpu },
-    { id: 'financials', name: 'Financial Governance', icon: DollarSign },
-    { id: 'security', name: 'Security & Compliance', icon: Lock },
-    { id: 'health', name: 'System Health & Status', icon: ShieldCheck },
-    { id: 'applications', name: 'Application Governance', icon: Globe },
-    { id: 'communications', name: 'Communication Governance', icon: Bell },
-    { id: 'launch_gate', name: 'Commercial Launch Gate', icon: AlertTriangle },
-    { id: 'reports', name: 'Executive Reports', icon: FileText },
-    { id: 'settings', name: 'Platform Owner Settings', icon: Settings }
+    { id: 'overview', name: '1. Executive Overview', icon: Activity },
+    { id: 'institutions', name: '2. Institutional Governance', icon: School },
+    { id: 'departments', name: '3. Departmental Governance', icon: Building2 },
+    { id: 'academic', name: '4. Academic Governance', icon: GraduationCap },
+    { id: 'ai_control', name: '5. AI & API Control Centre', icon: Cpu },
+    { id: 'financials', name: '6. Financial Governance', icon: DollarSign },
+    { id: 'security', name: '7. Security & Compliance', icon: Lock },
+    { id: 'health', name: '8. System Health', icon: ShieldCheck },
+    { id: 'applications', name: '9. Application Governance', icon: Globe },
+    { id: 'communications', name: '10. Communication Governance', icon: Bell },
+    { id: 'launch_gate', name: '11. Commercial Launch Gate', icon: AlertTriangle },
+    { id: 'reports', name: '12. Executive Reports', icon: FileText },
+    { id: 'settings', name: '13. Platform Owner Settings', icon: Settings }
   ];
 
   return (
@@ -187,26 +189,29 @@ export default function SuperAdminDashboard() {
           <Card className="lg:col-span-2 bg-white">
             <CardHeader>
               <CardTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
-                <CheckCircle className="h-5 w-5 text-emerald-600" />
-                System Health & Operational Status
+                <Activity className="h-5 w-5 text-[#44208C]" />
+                Global Platform Intelligence & Telemetry
               </CardTitle>
+              <CardDescription className="text-xs text-slate-500">Real-time platform usage across all active nodes and user roles.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between text-sm">
-                <span className="font-semibold text-emerald-900">ASP.NET Core Authoritative Backend</span>
-                <Badge className="bg-emerald-600 text-white">HEALTHY (18ms)</Badge>
-              </div>
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between text-sm">
-                <span className="font-semibold text-emerald-900">Python FastAPI AI Orchestration</span>
-                <Badge className="bg-emerald-600 text-white">HEALTHY (42ms)</Badge>
-              </div>
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between text-sm">
-                <span className="font-semibold text-emerald-900">PostgreSQL Canonical Database</span>
-                <Badge className="bg-emerald-600 text-white">CONNECTED (6ms)</Badge>
-              </div>
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between text-sm">
-                <span className="font-semibold text-emerald-900">LiveKit WebRTC SFU Media Server</span>
-                <Badge className="bg-emerald-600 text-white">OPERATIONAL (24ms)</Badge>
+            <CardContent className="space-y-4 text-xs">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="p-3 border rounded-xl bg-slate-50 space-y-1">
+                  <span className="text-slate-500 font-bold uppercase text-[10px]">Active Users Today</span>
+                  <p className="text-xl font-extrabold text-[#44208C]">4,210</p>
+                </div>
+                <div className="p-3 border rounded-xl bg-slate-50 space-y-1">
+                  <span className="text-slate-500 font-bold uppercase text-[10px]">Completed Lessons</span>
+                  <p className="text-xl font-extrabold text-[#11152B]">18,450</p>
+                </div>
+                <div className="p-3 border rounded-xl bg-slate-50 space-y-1">
+                  <span className="text-slate-500 font-bold uppercase text-[10px]">AI Requests (24h)</span>
+                  <p className="text-xl font-extrabold text-purple-700">92,100</p>
+                </div>
+                <div className="p-3 border rounded-xl bg-slate-50 space-y-1">
+                  <span className="text-slate-500 font-bold uppercase text-[10px]">Gross Collections</span>
+                  <p className="text-xl font-extrabold text-emerald-700">R854,200</p>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -214,24 +219,19 @@ export default function SuperAdminDashboard() {
           <Card className="bg-white">
             <CardHeader>
               <CardTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
-                <Lock className="h-5 w-5 text-amber-600" />
-                Commercial Launch Gate Status
+                <AlertTriangle className="h-5 w-5 text-amber-600" />
+                Executive Alerts & Decisions
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm">
+            <CardContent className="space-y-3 text-xs">
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg space-y-1">
-                <div className="font-bold text-amber-900">Status: BLOCKED</div>
-                <p className="text-xs text-amber-800">
-                  Live subscription payments, tutor payouts, and wallets are securely disabled until full 11-department consolidation is approved.
-                </p>
+                <div className="font-bold text-amber-900">AI Provider Latency Spike</div>
+                <p className="text-[11px] text-amber-800">OpenAI GPT-4o response time increased by 140ms in region iad.</p>
               </div>
-              <Button
-                variant="outline"
-                className="w-full text-xs"
-                onClick={() => handleTriggerAction('Launch Gate Audit Check')}
-              >
-                Inspect Launch Gate Requirements
-              </Button>
+              <div className="p-3 bg-purple-50 border border-purple-200 rounded-lg space-y-1">
+                <div className="font-bold text-purple-900">Commercial Launch Approval Pending</div>
+                <p className="text-[11px] text-purple-800">Review final 11-department integration report before activating launch gate.</p>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -244,12 +244,16 @@ export default function SuperAdminDashboard() {
               <School className="h-5 w-5 text-[#44208C]" />
               Institutional & District Governance
             </CardTitle>
+            <CardDescription className="text-xs text-slate-500">Manage registered schools, districts, principals, and teacher verifications.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4 text-sm">
-            <p className="text-slate-600">Manage registered schools, verify principal credentials, and oversee district educational standards.</p>
-            <div className="p-4 bg-purple-50 border border-purple-200 rounded-lg space-y-2">
+          <CardContent className="space-y-4 text-xs">
+            <div className="p-4 bg-purple-50 border border-purple-200 rounded-xl space-y-2">
               <div className="font-bold text-[#44208C]">Parktown Boys' High School (SCH-ZA-GP-PTB-001)</div>
-              <p className="text-xs text-slate-600">Status: Verified Institution • Principal: Lamp Demo Principal • Enrolled Learners: 846</p>
+              <p className="text-slate-600">District: Gauteng Central • Principal: Lamp Demo Principal • Status: Verified Institution</p>
+            </div>
+            <div className="p-4 border rounded-xl bg-slate-50 space-y-2">
+              <div className="font-bold text-[#11152B]">St John's College (SCH-ZA-GP-JHB-002)</div>
+              <p className="text-slate-600">District: Johannesburg East • Principal: Dr. M. Botha • Status: Verified Institution</p>
             </div>
           </CardContent>
         </Card>
@@ -262,8 +266,9 @@ export default function SuperAdminDashboard() {
               <Building2 className="h-5 w-5 text-[#44208C]" />
               All 11 Departmental Governance Units
             </CardTitle>
+            <CardDescription className="text-xs text-slate-500">Autonomous operational oversight across all platform departments.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm">
+          <CardContent className="space-y-3 text-xs">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {[
                 'Academic Intelligence & Curriculum',
@@ -278,7 +283,7 @@ export default function SuperAdminDashboard() {
                 'Infrastructure & Telemetry',
                 'Executive Governance & Legal'
               ].map((dept, idx) => (
-                <div key={idx} className="p-3 border rounded-lg bg-slate-50 flex items-center justify-between">
+                <div key={idx} className="p-3 border rounded-xl bg-slate-50 flex items-center justify-between">
                   <span className="font-bold text-[#11152B]">{dept}</span>
                   <Badge className="bg-[#44208C] text-white text-[10px]">Operational</Badge>
                 </div>
@@ -295,9 +300,13 @@ export default function SuperAdminDashboard() {
               <GraduationCap className="h-5 w-5 text-[#44208C]" />
               Academic Governance & Standards
             </CardTitle>
+            <CardDescription className="text-xs text-slate-500">Oversight of CAPS, IEB, and international curriculum frameworks and learner mastery ledgers.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <p className="text-slate-600">Oversight of CAPS, IEB, and international curriculum frameworks, question banks, and learner mastery ledgers.</p>
+          <CardContent className="space-y-3 text-xs">
+            <div className="p-4 border rounded-xl bg-slate-50 space-y-1">
+              <div className="font-bold text-[#11152B]">National Senior Certificate (CAPS / IEB) Standards</div>
+              <p className="text-slate-600">Active Curriculum Frameworks: 2 • Subject Pass Threshold: 30% / 40% / 50% • APS Levels: 1–7 verified.</p>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -309,20 +318,21 @@ export default function SuperAdminDashboard() {
               <Cpu className="h-5 w-5 text-[#44208C]" />
               AI & API Control Centre
             </CardTitle>
+            <CardDescription className="text-xs text-slate-500">Govern OpenAI GPT-4o, Anthropic Claude 3.5, Ralph & Melisa AI Tutors, and token budgets.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4 text-sm">
+          <CardContent className="space-y-4 text-xs">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-4 border rounded-lg bg-slate-50 space-y-1">
-                <div className="font-semibold">OpenAI GPT-4o</div>
-                <div className="text-xs text-slate-500">Status: Active | Budget 70% Limit: Pass</div>
+              <div className="p-4 border rounded-xl bg-slate-50 space-y-1">
+                <div className="font-bold text-[#11152B]">OpenAI GPT-4o</div>
+                <div className="text-slate-500">Status: Active | Budget 70% Limit: Pass</div>
               </div>
-              <div className="p-4 border rounded-lg bg-slate-50 space-y-1">
-                <div className="font-semibold">Anthropic Claude 3.5</div>
-                <div className="text-xs text-slate-500">Status: Active | Budget 70% Limit: Pass</div>
+              <div className="p-4 border rounded-xl bg-slate-50 space-y-1">
+                <div className="font-bold text-[#11152B]">Anthropic Claude 3.5</div>
+                <div className="text-slate-500">Status: Active | Budget 70% Limit: Pass</div>
               </div>
-              <div className="p-4 border rounded-lg bg-slate-50 space-y-1">
-                <div className="font-semibold">SymPy Math Verifier</div>
-                <div className="text-xs text-slate-500">Status: Deterministic | R0.00 Fee</div>
+              <div className="p-4 border rounded-xl bg-slate-50 space-y-1">
+                <div className="font-bold text-[#11152B]">SymPy Math Verifier</div>
+                <div className="text-slate-500">Status: Deterministic | R0.00 Provider Fee</div>
               </div>
             </div>
           </CardContent>
@@ -336,9 +346,10 @@ export default function SuperAdminDashboard() {
               <DollarSign className="h-5 w-5 text-emerald-600" />
               Financial Governance & Tutor Compensation
             </CardTitle>
+            <CardDescription className="text-xs text-slate-500">Authoritative tutor compensation (R6 / R7 / R8 tiers), publisher royalties, and revenue ledgers.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4 text-sm">
-            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
+          <CardContent className="space-y-4 text-xs">
+            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between">
               <div>
                 <div className="font-bold text-emerald-900">Authoritative Tutor Compensation (R6 / R7 / R8 Tiers)</div>
                 <div className="text-xs text-emerald-700">Managed via immutable PostgreSQL ledger and payout reconciliation.</div>
@@ -356,9 +367,13 @@ export default function SuperAdminDashboard() {
               <Lock className="h-5 w-5 text-[#44208C]" />
               Security & Compliance (POPIA)
             </CardTitle>
+            <CardDescription className="text-xs text-slate-500">Enterprise authentication, RBAC negative testing, audit trails, and POPIA data minimization.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <p className="text-slate-600">Enterprise authentication, RBAC negative testing, audit trails, and POPIA data minimization controls.</p>
+          <CardContent className="space-y-3 text-xs">
+            <div className="p-4 border rounded-xl bg-slate-50 space-y-1">
+              <div className="font-bold text-[#11152B]">POPIA Compliance Status</div>
+              <p className="text-slate-600">Data minimization, guardian consent verification, and secure audit logging operational.</p>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -370,21 +385,22 @@ export default function SuperAdminDashboard() {
               <ShieldCheck className="h-5 w-5 text-emerald-600" />
               System Health & Operational Telemetry
             </CardTitle>
+            <CardDescription className="text-xs text-slate-500">Live health checks of all backend services, database connections, and WebRTC SFU media servers.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
+          <CardContent className="space-y-3 text-xs">
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between">
               <span className="font-semibold text-emerald-900">ASP.NET Core Authoritative Backend</span>
               <Badge className="bg-emerald-600 text-white">HEALTHY (18ms)</Badge>
             </div>
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between">
               <span className="font-semibold text-emerald-900">Python FastAPI AI Orchestration</span>
               <Badge className="bg-emerald-600 text-white">HEALTHY (42ms)</Badge>
             </div>
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between">
               <span className="font-semibold text-emerald-900">PostgreSQL Canonical Database</span>
               <Badge className="bg-emerald-600 text-white">CONNECTED (6ms)</Badge>
             </div>
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between">
               <span className="font-semibold text-emerald-900">LiveKit WebRTC SFU Media Server</span>
               <Badge className="bg-emerald-600 text-white">OPERATIONAL (24ms)</Badge>
             </div>
@@ -399,9 +415,13 @@ export default function SuperAdminDashboard() {
               <Globe className="h-5 w-5 text-[#44208C]" />
               Application Governance & Workspaces
             </CardTitle>
+            <CardDescription className="text-xs text-slate-500">Management of all 6 web workspaces and 5 Android applications across the ecosystem.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <p className="text-slate-600">Management of all 6 web workspaces and 5 Android applications across the ecosystem.</p>
+          <CardContent className="space-y-3 text-xs">
+            <div className="p-4 border rounded-xl bg-slate-50 space-y-1">
+              <div className="font-bold text-[#11152B]">Ecosystem Inventory</div>
+              <p className="text-slate-600">Web Workspaces: 6 (Learner, Parent, Teacher, Principal, Tutor, Super Admin) • Android Apps: 5.</p>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -413,9 +433,13 @@ export default function SuperAdminDashboard() {
               <Bell className="h-5 w-5 text-[#44208C]" />
               Communication Governance & Notifications
             </CardTitle>
+            <CardDescription className="text-xs text-slate-500">Platform-wide notification delivery, email queue monitoring, and messaging delivery states.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <p className="text-slate-600">Platform-wide notification delivery, email queue monitoring, and messaging delivery states.</p>
+          <CardContent className="space-y-3 text-xs">
+            <div className="p-4 border rounded-xl bg-slate-50 space-y-1">
+              <div className="font-bold text-[#11152B]">Notification Service Status</div>
+              <p className="text-slate-600">Active Delivery Queue: 0 pending • WebSocket & SSE event bus operational.</p>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -427,11 +451,12 @@ export default function SuperAdminDashboard() {
               <AlertTriangle className="h-5 w-5 text-amber-600" />
               Commercial Launch Gate & Activation Switches
             </CardTitle>
+            <CardDescription className="text-xs text-slate-500">Permanent commercial safety switches and launch readiness checklist.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg space-y-1">
+          <CardContent className="space-y-3 text-xs">
+            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl space-y-1">
               <div className="font-bold text-amber-900">Launch Gate Status: BLOCKED</div>
-              <p className="text-xs text-amber-800">
+              <p className="text-amber-800">
                 All 5 commercial activation switches (subscription payments, tutor payouts, live billing, production email, unrestricted real money) remain securely FALSE.
               </p>
             </div>
@@ -446,6 +471,7 @@ export default function SuperAdminDashboard() {
               <FileText className="h-5 w-5 text-[#44208C]" />
               Executive Reports & Audit Trail
             </CardTitle>
+            <CardDescription className="text-xs text-slate-500">Immutable audit records and executive report generation center.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <ScrollArea className="h-48">
@@ -475,9 +501,13 @@ export default function SuperAdminDashboard() {
               <Settings className="h-5 w-5 text-[#44208C]" />
               Platform Owner Settings
             </CardTitle>
+            <CardDescription className="text-xs text-slate-500">Owner security preferences, multi-factor authentication, and emergency administrative controls.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <p className="text-slate-600">Owner security preferences, multi-factor authentication, and emergency administrative controls.</p>
+          <CardContent className="space-y-3 text-xs">
+            <div className="p-4 border rounded-xl bg-slate-50 space-y-1">
+              <div className="font-bold text-[#11152B]">Platform Owner Identity</div>
+              <p className="text-slate-600">Authorized Owner: Nkanyezi Tech Solutions • Security Level: Highest Privileged Scope.</p>
+            </div>
           </CardContent>
         </Card>
       )}
