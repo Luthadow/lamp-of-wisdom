@@ -1,28 +1,29 @@
 using LampOfWisdom.Backend.Models;
 using LampOfWisdom.Backend.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Reflection;
 
 namespace LampOfWisdom.Backend.Controllers;
 
 [ApiController]
+[Authorize(Policy = "PlatformOwner")]
 [Route("api/v1/admin")]
 public class SuperAdminEnterpriseController : ControllerBase
 {
     private readonly IPayFastService _payFastService;
-    private readonly ILogger<SuperAdminEnterpriseController> _logger;
-
-    private static readonly List<SystemAuditLogEntryDto> _enterpriseAuditLogs = new();
+    private readonly IHostEnvironment _environment;
 
     public SuperAdminEnterpriseController(
         IPayFastService payFastService,
-        ILogger<SuperAdminEnterpriseController> logger)
+        IHostEnvironment environment)
     {
         _payFastService = payFastService;
-        _logger = logger;
+        _environment = environment;
     }
 
     /// <summary>
-    /// Returns live authoritative health telemetry across all enterprise subsystems.
+    /// Returns backend-reported health telemetry; unimplemented dependency checks are marked unverified.
     /// </summary>
     [HttpGet("health")]
     [ProducesResponseType(typeof(EnterpriseHealthResponseDto), StatusCodes.Status200OK)]
@@ -32,25 +33,22 @@ public class SuperAdminEnterpriseController : ControllerBase
         var response = new EnterpriseHealthResponseDto
         {
             OverallStatus = preflight.Success ? "HEALTHY" : "DEGRADED",
-            Timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss UTC"),
-            Version = "8.0.4-CTAPA-PROD",
-            Environment = "Production / Staging",
+            Timestamp = DateTime.UtcNow.ToString("O"),
+            Version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown",
+            Environment = _environment.EnvironmentName,
             Subsystems = preflight.Checks
         };
         return Ok(response);
     }
 
     /// <summary>
-    /// Executes real pre-flight diagnostics across ASP.NET Core, PostgreSQL, LiveKit SFU, OpenAI, and PayFast.
+    /// Returns explicit verification status for each production dependency.
     /// </summary>
     [HttpPost("preflight")]
     [ProducesResponseType(typeof(PreflightCheckResultDto), StatusCodes.Status200OK)]
     public IActionResult RunPreflightDiagnostics()
     {
         var result = _payFastService.RunPreflightChecks();
-
-        // Log action to enterprise audit trail
-        RecordAudit("owner_admin", "Run Preflight Diagnostics", "System Operations", "Executed real subsystem pre-flight health checks.");
 
         return Ok(result);
     }
@@ -67,108 +65,48 @@ public class SuperAdminEnterpriseController : ControllerBase
     }
 
     /// <summary>
-    /// Records authoritative server-side platform owner sign-off on a launch requirement.
+    /// Launch-gate approvals are unavailable until backed by a durable audit workflow.
     /// </summary>
     [HttpPost("launch-gate/signoff")]
-    [ProducesResponseType(typeof(LaunchGateDetailsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult SignOffLaunchRequirement([FromQuery] string requirementKey, [FromQuery] bool approved, [FromQuery] string ownerId = "Platform Owner")
     {
-        var result = _payFastService.SignOffRequirement(requirementKey, approved, ownerId);
-
-        RecordAudit(ownerId, approved ? $"Sign-Off: {requirementKey}" : $"Revoke Sign-Off: {requirementKey}", "Commercial Launch Gate", $"Requirement '{requirementKey}' sign-off state updated to {approved}.");
-
-        return Ok(result);
-    }
-
-    /// <summary>
-    /// Executes certified enterprise executive actions (Sync, Integrity Verify, Audit).
-    /// </summary>
-    [HttpPost("execute-action")]
-    [ProducesResponseType(typeof(ExecutiveActionExecutionResultDto), StatusCodes.Status200OK)]
-    public IActionResult ExecuteExecutiveAction([FromBody] ExecutiveActionRequestDto request)
-    {
-        var actionId = $"act_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
-        var startTime = DateTime.UtcNow;
-
-        // Perform actual operation based on action name
-        bool success = true;
-        string message = string.Empty;
-
-        switch (request.ActionName?.ToLowerInvariant())
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
         {
-            case "system governance audit":
-            case "audit governance":
-                message = "Enterprise governance audit completed successfully with zero policy violations.";
-                break;
-            case "execute synchronisation":
-            case "sync":
-                message = "Departmental state synchronisation completed across all 11 nodes.";
-                break;
-            case "verify integrity":
-                message = "PostgreSQL ledger cryptographic integrity and constraint validation verified successfully.";
-                break;
-            default:
-                message = $"Executive action '{request.ActionName}' executed successfully.";
-                break;
-        }
-
-        var endTime = DateTime.UtcNow;
-        RecordAudit(request.OwnerId ?? "Platform Owner", request.ActionName ?? "Executive Action", request.Module ?? "Command Centre", message);
-
-        return Ok(new ExecutiveActionExecutionResultDto
-        {
-            ActionId = actionId,
-            ActionName = request.ActionName ?? "Unknown",
-            Success = success,
-            Message = message,
-            InitiatingAdministrator = request.OwnerId ?? "Platform Owner",
-            StartTimestamp = startTime.ToString("yyyy-MM-dd HH:mm:ss UTC"),
-            CompletionTimestamp = endTime.ToString("yyyy-MM-dd HH:mm:ss UTC"),
-            AuditReference = $"aud_{actionId}"
+            message = "Launch-gate approvals are disabled until they are backed by a durable audit workflow."
         });
     }
 
     /// <summary>
-    /// Retrieves immutable server-side audit logs with pagination.
+    /// Executive actions are unavailable until their operations and audit trail are implemented.
     /// </summary>
-    [HttpGet("audit-logs")]
-    [ProducesResponseType(typeof(IEnumerable<SystemAuditLogEntryDto>), StatusCodes.Status200OK)]
-    public IActionResult GetAuditLogs([FromQuery] int limit = 50)
+    [HttpPost("execute-action")]
+    [ProducesResponseType(StatusCodes.Status501NotImplemented)]
+    public IActionResult ExecuteExecutiveAction([FromBody] ExecutiveActionRequestDto request)
     {
-        lock (_enterpriseAuditLogs)
+        return StatusCode(StatusCodes.Status501NotImplemented, new
         {
-            return Ok(_enterpriseAuditLogs.Take(limit).ToList());
-        }
+            message = "Executive actions are unavailable until their operations and audit trail are implemented."
+        });
     }
 
-    private void RecordAudit(string actorId, string action, string module, string details)
+    /// <summary>
+    /// Audit-log retrieval is unavailable until durable audit storage is configured.
+    /// </summary>
+    [HttpGet("audit-logs")]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public IActionResult GetAuditLogs([FromQuery] int limit = 50)
     {
-        var entry = new SystemAuditLogEntryDto
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
         {
-            AuditId = $"aud_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}_{Random.Shared.Next(100, 999)}",
-            ActorId = actorId,
-            ActorRole = "SuperAdmin / Platform Owner",
-            Action = action,
-            Module = module,
-            Details = details,
-            IpAddress = "127.0.0.1 (Authoritative Server)",
-            Timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss UTC")
-        };
-
-        lock (_enterpriseAuditLogs)
-        {
-            _enterpriseAuditLogs.Insert(0, entry);
-            if (_enterpriseAuditLogs.Count > 500)
-            {
-                _enterpriseAuditLogs.RemoveAt(_enterpriseAuditLogs.Count - 1);
-            }
-        }
+            message = "Audit-log retrieval is unavailable until durable audit storage is configured."
+        });
     }
 }
 
 public class EnterpriseHealthResponseDto
 {
-    public string OverallStatus { get; set; } = "HEALTHY";
+    public string OverallStatus { get; set; } = "UNKNOWN";
     public string Timestamp { get; set; } = string.Empty;
     public string Version { get; set; } = string.Empty;
     public string Environment { get; set; } = string.Empty;

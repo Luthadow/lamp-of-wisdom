@@ -1,4 +1,5 @@
 using LampOfWisdom.Backend.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LampOfWisdom.Backend.Controllers;
@@ -7,81 +8,39 @@ namespace LampOfWisdom.Backend.Controllers;
 [Route("api/v1/publisher")]
 public class PublisherController : ControllerBase
 {
-    private static readonly List<BookItemDto> _uploadedBooks = new();
-
-    /// <summary>
-    /// Publisher upload endpoint for submitting book assets, metadata, and individual pricing.
-    /// </summary>
+    /// <summary>Publisher uploads are unavailable until asset storage and publisher authorization are configured.</summary>
     [HttpPost("upload")]
+    [Authorize(Roles = "publisher")]
     [ProducesResponseType(typeof(BookItemDto), StatusCodes.Status200OK)]
     public IActionResult UploadBook([FromBody] BookUploadRequestDto request)
     {
-        if (string.IsNullOrEmpty(request.Title) || string.IsNullOrEmpty(request.PublisherId))
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
         {
-            return BadRequest(new { message = "Title and Publisher ID are required." });
-        }
-
-        var newBook = new BookItemDto
-        {
-            BookId = $"bk_pub_{Guid.NewGuid().ToString("N")[..8]}",
-            Title = request.Title,
-            Author = request.Author,
-            Publisher = request.PublisherId,
-            Isbn = request.Isbn,
-            Subject = request.Subject,
-            Grade = request.Grade,
-            Curriculum = request.Curriculum,
-            Pricing = new BookPricingDto
-            {
-                IndividualPriceZAR = request.ProposedPriceZAR,
-                OriginalPriceZAR = request.ProposedPriceZAR,
-                AccessDurationMonths = request.AccessDurationMonths
-            },
-            Description = request.Description,
-            UploadState = BookUploadState.READY_FOR_REVIEW.ToString(),
-            PublishedAtUtc = DateTime.UtcNow
-        };
-
-        _uploadedBooks.Add(newBook);
-        return Ok(newBook);
+            message = "Publisher uploads are unavailable until asset storage and publisher authorization are configured."
+        });
     }
 
-    /// <summary>
-    /// Admin review endpoint to approve or publish uploaded books.
-    /// </summary>
+    /// <summary>Publisher review is unavailable until durable moderation storage is configured.</summary>
     [HttpPost("review/approve")]
+    [Authorize(Policy = "PlatformOwner")]
     [ProducesResponseType(typeof(BookItemDto), StatusCodes.Status200OK)]
     public IActionResult ApproveBook([FromQuery] string bookId, [FromQuery] decimal? finalPriceZAR = null)
     {
-        var book = _uploadedBooks.FirstOrDefault(b => b.BookId == bookId);
-        if (book == null) return NotFound(new { message = "Book not found in review queue." });
-
-        book.UploadState = BookUploadState.APPROVED.ToString();
-        if (finalPriceZAR.HasValue)
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
         {
-            book.Pricing.IndividualPriceZAR = finalPriceZAR.Value;
-        }
-
-        return Ok(book);
+            message = "Publisher review is unavailable until durable moderation storage is configured."
+        });
     }
 
-    /// <summary>
-    /// Admin publication endpoint to publish an approved book to the live Model B catalogue.
-    /// </summary>
+    /// <summary>Book publication is unavailable until durable moderation and catalogue storage are configured.</summary>
     [HttpPost("publish")]
+    [Authorize(Policy = "PlatformOwner")]
     [ProducesResponseType(typeof(BookItemDto), StatusCodes.Status200OK)]
     public IActionResult PublishBook([FromQuery] string bookId)
     {
-        var book = _uploadedBooks.FirstOrDefault(b => b.BookId == bookId);
-        if (book == null) return NotFound(new { message = "Book not found." });
-
-        if (book.UploadState != BookUploadState.APPROVED.ToString())
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
         {
-            return BadRequest(new { message = "Book must be APPROVED prior to publication." });
-        }
-
-        book.UploadState = BookUploadState.PUBLISHED.ToString();
-        book.PublishedAtUtc = DateTime.UtcNow;
-        return Ok(book);
+            message = "Book publication is unavailable until durable moderation and catalogue storage are configured."
+        });
     }
 }

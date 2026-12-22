@@ -1,6 +1,8 @@
 using LampOfWisdom.Backend.Models;
 using LampOfWisdom.Backend.Options;
 using LampOfWisdom.Backend.Services;
+using LampOfWisdom.Backend.Extensions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LampOfWisdom.Backend.Controllers;
@@ -43,6 +45,11 @@ public class AiController : ControllerBase
     [ProducesResponseType(typeof(AiCompletionResponseDto), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GenerateCompletion([FromBody] AiCompletionRequestDto request)
     {
+        if (!User.HasUserId(request.LearnerId))
+        {
+            return Forbid();
+        }
+
         if (string.IsNullOrWhiteSpace(request.Prompt))
         {
             return BadRequest(new AiCompletionResponseDto { Success = false, Error = "Prompt cannot be empty." });
@@ -104,6 +111,11 @@ public class AiController : ControllerBase
     [ProducesResponseType(typeof(PhotoSolverResponseDto), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ProcessPhotoSolver([FromBody] PhotoSolverRequestDto request)
     {
+        if (!User.HasUserId(request.LearnerId))
+        {
+            return Forbid();
+        }
+
         var reservation = _costGovernance.ReserveBudget(request.LearnerId, "gpt-4o", 250, 150, "plus");
         if (!reservation.Allowed)
         {
@@ -126,6 +138,11 @@ public class AiController : ControllerBase
     [ProducesResponseType(typeof(AudioTranscriptionResponseDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> TranscribeAudio([FromBody] AudioTranscriptionRequestDto request)
     {
+        if (!User.HasUserId(request.LearnerId))
+        {
+            return Forbid();
+        }
+
         var result = await _openAiService.TranscribeAudioAsync(request);
         return Ok(result);
     }
@@ -137,6 +154,11 @@ public class AiController : ControllerBase
     [ProducesResponseType(typeof(AudioSynthesisResponseDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> SynthesizeAudio([FromBody] AudioSynthesisRequestDto request)
     {
+        if (!User.HasUserId(request.LearnerId))
+        {
+            return Forbid();
+        }
+
         var result = await _openAiService.SynthesizeAudioAsync(request);
         return Ok(result);
     }
@@ -145,6 +167,7 @@ public class AiController : ControllerBase
     /// Admin cleanup trigger for orphaned pending reservations older than 15 minutes.
     /// </summary>
     [HttpPost("cleanup-reservations")]
+    [Authorize(Policy = "PlatformOwner")]
     public IActionResult CleanupOrphanedReservations([FromQuery] int maxAgeMinutes = 15)
     {
         var expiredCount = _costGovernance.CleanupOrphanedReservations(TimeSpan.FromMinutes(maxAgeMinutes));
@@ -159,6 +182,14 @@ public class AiController : ControllerBase
     public IActionResult GetUsageRecords()
     {
         var records = _costGovernance.GetUsageRecords();
-        return Ok(records);
+        if (User.IsInRole("owner"))
+        {
+            return Ok(records);
+        }
+
+        var callerId = User.GetAuthenticatedUserId();
+        return callerId is null
+            ? Unauthorized()
+            : Ok(records.Where(record => record.LearnerId == callerId));
     }
 }

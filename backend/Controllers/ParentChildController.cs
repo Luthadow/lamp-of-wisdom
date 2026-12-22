@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LampOfWisdom.Backend.Controllers;
@@ -28,99 +29,48 @@ public class ParentLinkRelationshipDto
 }
 
 [ApiController]
+[Authorize(Roles = "parent")]
 [Route("api/v1/parent")]
 public class ParentChildController : ControllerBase
 {
-    private static readonly Dictionary<string, string> _otpStore = new();
-    private static readonly List<ParentLinkRelationshipDto> _relationships = new()
-    {
-        new ParentLinkRelationshipDto
-        {
-            RelationshipId = "rel_01",
-            ParentId = "parent_001",
-            LearnerAccountNumber = "LRN-2026-9981",
-            LearnerName = "Sipho Ndlovu",
-            Grade = "Grade 11",
-            School = "Parktown Boys' High School",
-            Status = "ACTIVE",
-            LinkedAtUtc = DateTime.UtcNow.AddDays(-30)
-        }
-    };
-
-    /// <summary>
-    /// Look up learner account number and generate a 6-digit verification OTP sent to learner/guardian email.
-    /// </summary>
+    /// <summary>Parent linking is unavailable until identity verification and durable relationship storage are configured.</summary>
     [HttpPost("link/request")]
     public IActionResult RequestLink([FromBody] ParentLinkRequestDto request)
     {
-        if (string.IsNullOrEmpty(request.LearnerAccountNumber))
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
         {
-            return BadRequest(new { message = "Learner Account Number is required." });
-        }
-
-        string otp = "123456"; // Deterministic test OTP code
-        _otpStore[$"{request.ParentId}:{request.LearnerAccountNumber}"] = otp;
-
-        return Ok(new
-        {
-            message = $"Verification code generated and sent to guardian/learner email for {request.LearnerAccountNumber}.",
-            learnerAccountNumber = request.LearnerAccountNumber,
-            requiresOtpVerification = true
+            message = "Parent linking is unavailable until identity verification and durable relationship storage are configured."
         });
     }
 
-    /// <summary>
-    /// Verify 6-digit OTP and establish authorized parent-child guardian relationship.
-    /// </summary>
+    /// <summary>Parent linking is unavailable until identity verification and durable relationship storage are configured.</summary>
     [HttpPost("link/verify")]
     public IActionResult VerifyLink([FromBody] ParentLinkVerifyDto request)
     {
-        string key = $"{request.ParentId}:{request.LearnerAccountNumber}";
-        if (!_otpStore.TryGetValue(key, out var validOtp) || validOtp != request.OtpCode)
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
         {
-            return BadRequest(new { message = "Invalid or expired OTP verification code." });
-        }
-
-        var rel = new ParentLinkRelationshipDto
-        {
-            RelationshipId = $"rel_{Guid.NewGuid().ToString("N")[..8]}",
-            ParentId = request.ParentId,
-            LearnerAccountNumber = request.LearnerAccountNumber,
-            LearnerName = $"Learner ({request.LearnerAccountNumber})",
-            Grade = "Grade 11",
-            School = "St John's College",
-            Status = "ACTIVE",
-            LinkedAtUtc = DateTime.UtcNow
-        };
-
-        _relationships.Add(rel);
-        _otpStore.Remove(key);
-
-        return Ok(rel);
+            message = "Parent linking is unavailable until identity verification and durable relationship storage are configured."
+        });
     }
 
-    /// <summary>
-    /// Revokes an existing parent-child relationship.
-    /// </summary>
+    /// <summary>Relationship management is unavailable until durable relationship storage is configured.</summary>
     [HttpPost("link/revoke")]
     public IActionResult RevokeLink([FromBody] ParentLinkRequestDto request)
     {
-        var rel = _relationships.FirstOrDefault(r => r.ParentId == request.ParentId && r.LearnerAccountNumber == request.LearnerAccountNumber);
-        if (rel != null)
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
         {
-            rel.Status = "REVOKED";
-        }
-        return Ok(new { message = "Parent-child relationship revoked successfully." });
+            message = "Parent relationship management is unavailable until durable relationship storage is configured."
+        });
     }
 
-    /// <summary>
-    /// Returns linked children for an authorized parent with server-side access checks.
-    /// </summary>
+    /// <summary>Linked children are unavailable until identity verification and durable relationship storage are configured.</summary>
     [HttpGet("children/{parentId}")]
-    [ProducesResponseType(typeof(List<ParentLinkRelationshipDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GetLinkedChildren(string parentId)
     {
-        var active = _relationships.Where(r => r.ParentId == parentId && r.Status == "ACTIVE").ToList();
-        return Ok(active);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Linked children are unavailable until identity verification and durable relationship storage are configured."
+        });
     }
 }

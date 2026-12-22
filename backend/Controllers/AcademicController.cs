@@ -1,5 +1,7 @@
 using LampOfWisdom.Backend.Models;
+using LampOfWisdom.Backend.Extensions;
 using LampOfWisdom.Backend.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LampOfWisdom.Backend.Controllers;
@@ -48,6 +50,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(AcademicDiagnosticReportDto), StatusCodes.Status200OK)]
     public IActionResult SubmitResults([FromBody] AcademicResultsSubmissionDto submission)
     {
+        if (!CanAccessUser(submission.LearnerId))
+        {
+            return Forbid();
+        }
+
         var report = _academicService.AnalyzePerformance(submission);
         return Ok(report);
     }
@@ -59,6 +66,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(List<StudyTimetableSessionDto>), StatusCodes.Status200OK)]
     public IActionResult GenerateTimetable([FromBody] CartCalculationRequestDto request)
     {
+        if (!CanAccessUser(request.LearnerId))
+        {
+            return Forbid();
+        }
+
         var subjects = new List<string> { "Mathematics", "Physical Sciences", "Life Sciences", "English" };
         var sessions = _academicService.GenerateStudyTimetable(request.LearnerId, subjects);
         return Ok(sessions);
@@ -71,6 +83,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(GradeProgressionResultDto), StatusCodes.Status200OK)]
     public IActionResult EvaluateProgression([FromBody] AcademicResultsSubmissionDto submission)
     {
+        if (!CanAccessUser(submission.LearnerId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.EvaluateGradeProgression(submission);
         return Ok(result);
     }
@@ -82,6 +99,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(ApsCareerPathwayDto), StatusCodes.Status200OK)]
     public IActionResult CalculateAps([FromBody] AcademicResultsSubmissionDto submission)
     {
+        if (!CanAccessUser(submission.LearnerId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.CalculateApsAndPathways(submission);
         return Ok(result);
     }
@@ -93,6 +115,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(GlobalCareerGuidanceResponseDto), StatusCodes.Status200OK)]
     public IActionResult CalculateGlobalCareers([FromBody] GlobalCareerGuidanceRequestDto request)
     {
+        if (!CanAccessUser(request.LearnerId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.CalculateGlobalCareerPathways(request);
         return Ok(result);
     }
@@ -126,8 +153,10 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(TutorOnboardingInitiationDto), StatusCodes.Status200OK)]
     public IActionResult InitiateOnboarding([FromBody] TutorOnboardingInitiationDto request)
     {
-        var result = _academicService.InitiateTutorOnboarding(request.TutorId, request.FullName, request.Email);
-        return Ok(result);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Tutor onboarding is unavailable until identity verification, durable onboarding records, and payment verification are configured."
+        });
     }
 
     /// <summary>
@@ -137,6 +166,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(TutorQualificationDto), StatusCodes.Status200OK)]
     public IActionResult SubmitQualification([FromBody] TutorAssessmentSubmissionDto submission)
     {
+        if (!CanAccessUser(submission.TutorId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.EvaluateTutorQualification(submission);
         return Ok(result);
     }
@@ -145,11 +179,18 @@ public class AcademicController : ControllerBase
     /// Retrieves verified academic qualifications for a specific tutor identity.
     /// </summary>
     [HttpGet("tutor/qualifications/{tutorId}")]
-    [ProducesResponseType(typeof(List<TutorQualificationDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GetTutorQualifications(string tutorId)
     {
-        var result = _academicService.GetTutorQualifications(tutorId);
-        return Ok(result);
+        if (!User.IsInRole("owner") && !User.HasUserId(tutorId))
+        {
+            return Forbid();
+        }
+
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Tutor qualifications are unavailable until verified records are stored durably."
+        });
     }
 
     /// <summary>
@@ -159,6 +200,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(LearnerAcademicBaselineDto), StatusCodes.Status200OK)]
     public IActionResult CreateBaseline([FromBody] LearnerAcademicBaselineDto request)
     {
+        if (!User.IsInRole("owner") && !User.HasUserId(request.LearnerId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.CreateLearnerBaseline(request.LearnerId, request.Subject, request.Grade, request.Curriculum);
         return Ok(result);
     }
@@ -170,6 +216,12 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(ParentQualityComplaintDto), StatusCodes.Status200OK)]
     public IActionResult SubmitComplaint([FromBody] ParentQualityComplaintDto complaint)
     {
+        if (!User.IsInRole("owner") &&
+            (!User.IsInRole("parent") || !User.HasUserId(complaint.ParentId)))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.SubmitParentComplaint(complaint);
         return Ok(result);
     }
@@ -178,11 +230,18 @@ public class AcademicController : ControllerBase
     /// Retrieves multidimensional performance snapshot, punctuality rate, and quality status for a tutor.
     /// </summary>
     [HttpGet("tutor/performance/{tutorId}")]
-    [ProducesResponseType(typeof(TutorPerformanceSnapshotDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GetTutorPerformance(string tutorId)
     {
-        var result = _academicService.GetTutorPerformanceSnapshot(tutorId);
-        return Ok(result);
+        if (!User.IsInRole("owner") && !User.HasUserId(tutorId))
+        {
+            return Forbid();
+        }
+
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Tutor performance metrics are unavailable until verified performance records are stored durably."
+        });
     }
 
     /// <summary>
@@ -192,6 +251,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(LearnerAiCreditAccountDto), StatusCodes.Status200OK)]
     public IActionResult GetLearnerCredits(string learnerId)
     {
+        if (!User.IsInRole("owner") && !User.HasUserId(learnerId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.GetLearnerAiCreditAccount(learnerId);
         return Ok(result);
     }
@@ -203,6 +267,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(AiUsageForecastDto), StatusCodes.Status200OK)]
     public IActionResult GetLearnerForecast(string learnerId)
     {
+        if (!User.IsInRole("owner") && !User.HasUserId(learnerId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.GetLearnerAiUsageForecast(learnerId);
         return Ok(result);
     }
@@ -214,6 +283,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(AiCreditThresholdAlertDto), StatusCodes.Status200OK)]
     public IActionResult EvaluateCreditThresholds([FromQuery] string learnerId = "learner_001", [FromQuery] int consumedCredits = 750)
     {
+        if (!CanAccessUser(learnerId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.EvaluateAiCreditThresholds(learnerId, consumedCredits);
         return Ok(result);
     }
@@ -225,6 +299,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(AcademicCompetitionResponseDto), StatusCodes.Status200OK)]
     public IActionResult GenerateCompetition([FromBody] AcademicCompetitionGenerationRequestDto request)
     {
+        if (!CanAccessUser(request.LearnerId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.GenerateAiCompetition(request);
         return Ok(result);
     }
@@ -236,6 +315,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(CompetitionResultDto), StatusCodes.Status200OK)]
     public IActionResult SubmitCompetition([FromBody] CompetitionSubmissionDto submission)
     {
+        if (!CanAccessUser(submission.LearnerId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.SubmitCompetitionAnswers(submission);
         return Ok(result);
     }
@@ -244,99 +328,142 @@ public class AcademicController : ControllerBase
     /// Records tutor tax responsibility and statutory compliance policy acknowledgement and reference hash.
     /// </summary>
     [HttpPost("tutor/tax-policy/acknowledge")]
-    [ProducesResponseType(typeof(TutorTaxAcknowledgementDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    [Authorize(Roles = "tutor")]
     public IActionResult AcknowledgeTaxPolicy([FromBody] TutorTaxAcknowledgementDto request)
     {
-        var result = _academicService.AcknowledgeTaxPolicy(request);
-        return Ok(result);
+        if (!User.HasUserId(request.TutorId))
+        {
+            return Forbid();
+        }
+
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Tutor tax acknowledgements are unavailable until an auditable, durable acceptance workflow is configured."
+        });
     }
 
     /// <summary>
     /// Retrieves tutor tax policy acknowledgement status and server acceptance timestamp.
     /// </summary>
     [HttpGet("tutor/tax-policy/status/{tutorId}")]
-    [ProducesResponseType(typeof(TutorTaxAcknowledgementDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GetTaxStatus(string tutorId)
     {
-        var result = _academicService.GetTaxAcknowledgementStatus(tutorId);
-        return Ok(result);
+        if (!User.IsInRole("owner") && !User.HasUserId(tutorId))
+        {
+            return Forbid();
+        }
+
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Tutor tax status is unavailable until acknowledgements are stored durably."
+        });
     }
 
     /// <summary>
     /// Retrieves authoritative server-managed tutor wallet balances and Wednesday payout dates.
     /// </summary>
     [HttpGet("tutor/wallet/{tutorId}")]
-    [ProducesResponseType(typeof(TutorWalletDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GetTutorWallet(string tutorId)
     {
-        var result = _academicService.GetTutorWallet(tutorId);
-        return Ok(result);
+        if (!User.IsInRole("owner") && !User.HasUserId(tutorId))
+        {
+            return Forbid();
+        }
+
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Tutor wallet balances are unavailable until backed by a verified, durable ledger."
+        });
     }
 
     /// <summary>
     /// Accrues session earnings for verified eligible attendees under the tutor's active compensation tier.
     /// </summary>
     [HttpPost("tutor/earning/record")]
-    [ProducesResponseType(typeof(TutorSessionEarningDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    [Authorize(Policy = "PlatformOwner")]
     public IActionResult RecordEarning([FromQuery] string tutorId = "tutor_001", [FromQuery] string subject = "Mathematics", [FromQuery] string grade = "Grade 12", [FromQuery] int verifiedAttendees = 18)
     {
-        var result = _academicService.RecordSessionEarning(tutorId, subject, grade, verifiedAttendees);
-        return Ok(result);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Tutor earnings are unavailable until attendance is verified and recorded in a durable ledger."
+        });
     }
 
     /// <summary>
     /// Submits a tutor withdrawal request and reserves the requested amount atomically in the tutor wallet.
     /// </summary>
     [HttpPost("tutor/withdrawal/request")]
-    [ProducesResponseType(typeof(TutorWithdrawalRequestDto), StatusCodes.Status200OK)]
-    public IActionResult RequestWithdrawal([FromQuery] string tutorId = "tutor_001", [FromQuery] decimal amountZAR = 1500.00m)
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    [Authorize(Roles = "tutor")]
+    public IActionResult RequestWithdrawal([FromQuery] string tutorId, [FromQuery] decimal amountZAR = 1500.00m)
     {
-        var result = _academicService.RequestTutorWithdrawal(tutorId, amountZAR);
-        return Ok(result);
+        if (!User.HasUserId(tutorId))
+        {
+            return Forbid();
+        }
+
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Tutor withdrawals are disabled until a verified durable balance and approved payout provider are configured."
+        });
     }
 
     /// <summary>
     /// Generates the Every-Wednesday tutor payout batch and issues downloadable earnings statements.
     /// </summary>
     [HttpPost("payout/wednesday/batch")]
-    [ProducesResponseType(typeof(TutorPayoutBatchDto), StatusCodes.Status200OK)]
+    [Authorize(Policy = "PlatformOwner")]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GenerateWednesdayPayoutBatch()
     {
-        var result = _academicService.GenerateWednesdayPayoutBatch();
-        return Ok(result);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Payout batches are disabled until a verified durable ledger and approved payout provider are configured."
+        });
     }
 
     /// <summary>
     /// Retrieves executive Owner Financial Intelligence, ring-fenced treasury reserves, and contribution margin.
     /// </summary>
     [HttpGet("owner/financial-intelligence")]
-    [ProducesResponseType(typeof(OwnerFinancialIntelligenceDto), StatusCodes.Status200OK)]
+    [Authorize(Policy = "PlatformOwner")]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GetOwnerFinancialIntelligence()
     {
-        var result = _academicService.GetOwnerFinancialIntelligence();
-        return Ok(result);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Financial intelligence is unavailable until it can be computed from verified, durable transaction records."
+        });
     }
 
     /// <summary>
-    /// Generates a professional branded Lamp of Wisdom™ Question Paper or Memorandum PDF export payload.
+    /// PDF export is unavailable until a real document renderer and durable archive are configured.
     /// </summary>
     [HttpPost("content/pdf/generate")]
-    [ProducesResponseType(typeof(PdfDocumentExportResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GeneratePdf([FromBody] PdfDocumentExportRequestDto request)
     {
-        var result = _academicService.GenerateBrandedPdfExport(request);
-        return Ok(result);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "PDF export is unavailable until a real document renderer and durable content storage are configured."
+        });
     }
 
     /// <summary>
-    /// Exports a dual ZIP package containing both the Question Paper PDF and Memorandum PDF.
+    /// ZIP export is unavailable until real PDFs and durable archive storage are configured.
     /// </summary>
     [HttpPost("content/pdf/download-zip")]
-    [ProducesResponseType(typeof(DualPdfZipExportResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult DownloadZip([FromBody] PdfDocumentExportRequestDto request)
     {
-        var result = _academicService.GenerateDualPdfZipExport(request);
-        return Ok(result);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "ZIP export is unavailable until real PDF generation and durable archive storage are configured."
+        });
     }
 
     /// <summary>
@@ -357,8 +484,10 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(LibraryBookSubscriptionDto), StatusCodes.Status200OK)]
     public IActionResult CheckoutBook([FromQuery] string learnerId = "learner_001", [FromQuery] string bookId = "book_math_g12")
     {
-        var result = _academicService.PurchaseAnnualBookAccess(learnerId, bookId);
-        return Ok(result);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Book purchases are unavailable until a verified payment provider and durable entitlement records are configured."
+        });
     }
 
     /// <summary>
@@ -368,6 +497,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(List<LibraryBookDto>), StatusCodes.Status200OK)]
     public IActionResult GetMyBooks(string learnerId)
     {
+        if (!CanAccessUser(learnerId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.GetLearnerBooks(learnerId);
         return Ok(result);
     }
@@ -379,6 +513,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(LibraryReadingContentDto), StatusCodes.Status200OK)]
     public IActionResult GetReadingContent([FromRoute] string bookId, [FromQuery] string learnerId = "learner_001")
     {
+        if (!CanAccessUser(learnerId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.GetSecureReadingContent(learnerId, bookId);
         return Ok(result);
     }
@@ -401,6 +540,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(LearnerDashboardOverviewDto), StatusCodes.Status200OK)]
     public IActionResult GetDashboardOverview([FromQuery] string learnerId = "learner_001")
     {
+        if (!CanAccessUser(learnerId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.GetLearnerDashboardOverview(learnerId);
         return Ok(result);
     }
@@ -412,6 +556,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(LearnerAcademicProfileDto), StatusCodes.Status200OK)]
     public IActionResult SaveProfile([FromBody] LearnerAcademicProfileDto profile)
     {
+        if (!CanAccessUser(profile.LearnerId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.SaveLearnerAcademicProfile(profile);
         return Ok(result);
     }
@@ -423,6 +572,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(LearnerAcademicProfileDto), StatusCodes.Status200OK)]
     public IActionResult GetProfile(string learnerId)
     {
+        if (!CanAccessUser(learnerId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.GetLearnerAcademicProfile(learnerId);
         return Ok(result);
     }
@@ -434,6 +588,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(List<GroupStudyGroupDto>), StatusCodes.Status200OK)]
     public IActionResult GetGroupStudyGroups([FromQuery] string learnerId = "learner_001")
     {
+        if (!CanAccessUser(learnerId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.GetLearnerStudyGroups(learnerId);
         return Ok(result);
     }
@@ -445,6 +604,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(GroupStudyGroupDto), StatusCodes.Status200OK)]
     public IActionResult CreateGroupStudyGroup([FromBody] GroupStudyGroupDto request)
     {
+        if (!CanAccessUser(request.OwnerUserId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.CreateGroupStudyGroup(request);
         return Ok(result);
     }
@@ -456,6 +620,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(GroupStudyMembershipDto), StatusCodes.Status200OK)]
     public IActionResult JoinGroupStudyGroup([FromQuery] string learnerId = "learner_001", [FromQuery] string groupCode = "MATH2024")
     {
+        if (!CanAccessUser(learnerId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.JoinGroupStudyGroup(learnerId, groupCode);
         return Ok(result);
     }
@@ -467,6 +636,11 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(GroupStudyMessageDto), StatusCodes.Status200OK)]
     public IActionResult SendGroupMessage([FromQuery] string groupId = "grp_math_001", [FromQuery] string senderUserId = "learner_001", [FromQuery] string content = "Let's review derivatives!")
     {
+        if (!CanAccessUser(senderUserId))
+        {
+            return Forbid();
+        }
+
         var result = _academicService.SendGroupMessage(groupId, senderUserId, content);
         return Ok(result);
     }
@@ -478,7 +652,12 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(GroupStudyQuizDto), StatusCodes.Status200OK)]
     public IActionResult GenerateGroupQuiz([FromQuery] string groupId = "grp_math_001", [FromQuery] string topic = "Calculus - Derivatives", [FromQuery] int totalMarks = 30)
     {
-        var result = _academicService.GenerateGroupQuiz(groupId, topic, totalMarks);
-        return Ok(result);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Group study quizzes are unavailable until durable group membership and access checks are configured."
+        });
     }
+
+    private bool CanAccessUser(string userId) =>
+        User.IsInRole("owner") || User.HasUserId(userId);
 }

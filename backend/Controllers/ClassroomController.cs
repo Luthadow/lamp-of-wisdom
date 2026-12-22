@@ -1,6 +1,8 @@
 using LampOfWisdom.Backend.Models;
 using LampOfWisdom.Backend.Options;
 using LampOfWisdom.Backend.Services;
+using LampOfWisdom.Backend.Extensions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LampOfWisdom.Backend.Controllers;
@@ -9,40 +11,30 @@ namespace LampOfWisdom.Backend.Controllers;
 [Route("api/v1/classroom")]
 public class ClassroomController : ControllerBase
 {
-    private readonly IClassroomOrchestratorService _orchestratorService;
     private readonly ILiveKitService _liveKitService;
-    private readonly ILogger<ClassroomController> _logger;
 
-    public ClassroomController(
-        IClassroomOrchestratorService orchestratorService,
-        ILiveKitService liveKitService,
-        ILogger<ClassroomController> logger)
+    public ClassroomController(ILiveKitService liveKitService)
     {
-        _orchestratorService = orchestratorService;
         _liveKitService = liveKitService;
-        _logger = logger;
     }
 
     /// <summary>
-    /// Admits a participant into a live classroom session and issues a cryptographically signed LiveKit WebRTC JWT token.
+    /// Classroom admission is unavailable until sessions and tutor assignments are durably authorized.
     /// </summary>
     [HttpPost("admit")]
-    [ProducesResponseType(typeof(LiveKitAdmissionResult), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(LiveKitAdmissionResult), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(LiveKitAdmissionResult), StatusCodes.Status409Conflict)]
+    [Authorize(Roles = "tutor")]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult AdmitParticipant([FromBody] ClassroomAdmitRequestDto request)
     {
-        var result = _orchestratorService.AdmitParticipant(request);
-        if (!result.Success)
+        if (!User.HasUserId(request.UserId))
         {
-            if (result.Error != null && result.Error.Contains("capacity limit"))
-            {
-                return StatusCode(StatusCodes.Status409Conflict, result);
-            }
-            return BadRequest(result);
+            return Forbid();
         }
 
-        return Ok(result);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Classroom admission is unavailable until durable session and tutor authorization is configured."
+        });
     }
 
     /// <summary>
@@ -57,13 +49,16 @@ public class ClassroomController : ControllerBase
     }
 
     /// <summary>
-    /// Queries active classroom sessions.
+    /// Queries active classroom sessions for the platform owner.
     /// </summary>
     [HttpGet("sessions")]
-    [ProducesResponseType(typeof(IEnumerable<ClassroomSessionRecord>), StatusCodes.Status200OK)]
+    [Authorize(Policy = "PlatformOwner")]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GetActiveSessions()
     {
-        var sessions = _orchestratorService.GetActiveSessions();
-        return Ok(sessions);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Classroom session listings are unavailable until session records are stored durably."
+        });
     }
 }

@@ -1,7 +1,9 @@
 using LampOfWisdom.Backend.Models;
 using LampOfWisdom.Backend.Options;
 using LampOfWisdom.Backend.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace LampOfWisdom.Backend.Controllers;
 
@@ -10,12 +12,10 @@ namespace LampOfWisdom.Backend.Controllers;
 public class PayFastController : ControllerBase
 {
     private readonly IPayFastService _payFastService;
-    private readonly ILogger<PayFastController> _logger;
 
-    public PayFastController(IPayFastService payFastService, ILogger<PayFastController> logger)
+    public PayFastController(IPayFastService payFastService)
     {
         _payFastService = payFastService;
-        _logger = logger;
     }
 
     /// <summary>
@@ -30,13 +30,17 @@ public class PayFastController : ControllerBase
     }
 
     /// <summary>
-    /// Initiates Sandbox payment request (Enforces commercial launch gate - BLOCKED by policy).
+    /// Blocks payment initiation until commercial approval and durable transaction persistence are configured.
     /// </summary>
     [HttpPost("initiate")]
-    [ProducesResponseType(typeof(PaymentInitiationResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(PaymentInitiationResult), StatusCodes.Status403Forbidden)]
     public IActionResult InitiatePayment([FromBody] PaymentInitiationRequest request)
     {
+        if (!IsCurrentUser(request.LearnerId))
+        {
+            return Forbid();
+        }
+
         var result = _payFastService.InitiatePayment(request);
         if (!result.IsPermitted)
         {
@@ -46,66 +50,32 @@ public class PayFastController : ControllerBase
     }
 
     /// <summary>
-    /// Processes Instant Transaction Notification (ITN) webhook from PayFast.
+    /// Payment callbacks remain unavailable until durable transaction processing is configured.
     /// </summary>
     [HttpPost("itn")]
+    [AllowAnonymous]
     [Consumes("application/x-www-form-urlencoded", "application/json")]
-    [ProducesResponseType(typeof(ItnVerificationResult), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ItnVerificationResult), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult ProcessItn()
     {
-        var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-        if (Request.HasFormContentType)
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
         {
-            foreach (var kvp in Request.Form)
-            {
-                dict[kvp.Key] = kvp.Value.ToString();
-            }
-        }
-        else
-        {
-            // Fallback for JSON body testing
-            using var reader = new StreamReader(Request.Body);
-            var body = reader.ReadToEndAsync().Result;
-            if (!string.IsNullOrWhiteSpace(body) && body.TrimStart().StartsWith("{"))
-            {
-                try
-                {
-                    var jsonDict = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(body);
-                    if (jsonDict != null)
-                    {
-                        foreach (var kvp in jsonDict)
-                        {
-                            dict[kvp.Key] = kvp.Value;
-                        }
-                    }
-                }
-                catch
-                {
-                    // Ignore JSON parse errors
-                }
-            }
-        }
-
-        var verificationResult = _payFastService.ProcessItnNotification(dict);
-        if (!verificationResult.IsValid)
-        {
-            return BadRequest(verificationResult);
-        }
-
-        return Ok(verificationResult);
+            message = "Payment callbacks are unavailable until provider validation and transaction persistence are configured."
+        });
     }
 
     /// <summary>
-    /// Queries transaction ledger store.
+    /// Transaction history remains unavailable until a durable payment ledger is configured.
     /// </summary>
     [HttpGet("transactions")]
-    [ProducesResponseType(typeof(IEnumerable<PaymentTransactionRecord>), StatusCodes.Status200OK)]
+    [Authorize(Policy = "PlatformOwner")]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GetTransactions()
     {
-        var records = _payFastService.GetTransactionRecords();
-        return Ok(records);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Transaction history is unavailable until a durable payment ledger is configured."
+        });
     }
 
     /// <summary>
@@ -147,16 +117,21 @@ public class PayFastController : ControllerBase
     }
 
     /// <summary>
-    /// Saves customer cart to server-side store mapped to authenticated learner identity.
+    /// Cart persistence remains unavailable until a durable customer-cart store is configured.
     /// </summary>
     [HttpPost("cart/save")]
-    [ProducesResponseType(typeof(CartCalculationResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public IActionResult SaveCart([FromBody] CartCalculationRequestDto request)
     {
         if (string.IsNullOrWhiteSpace(request.LearnerId))
         {
             return BadRequest(new { Error = "LearnerId is required for authenticated cart persistence." });
+        }
+
+        if (!IsCurrentUser(request.LearnerId))
+        {
+            return Forbid();
         }
 
         // Validate payload quantities: Reject negative or excessive quantities
@@ -168,16 +143,17 @@ public class PayFastController : ControllerBase
             }
         }
 
-        var result = _payFastService.SaveCustomerCart(request.LearnerId, request);
-        return Ok(result);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Cart persistence is unavailable until a durable customer-cart store is configured."
+        });
     }
 
     /// <summary>
-    /// Retrieves authenticated customer cart from server-side store with customer isolation.
+    /// Cart retrieval remains unavailable until a durable customer-cart store is configured.
     /// </summary>
     [HttpGet("cart/user/{learnerId}")]
-    [ProducesResponseType(typeof(CartCalculationResultDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public IActionResult GetUserCart(string learnerId, [FromQuery] string? callerLearnerId = null)
     {
@@ -186,18 +162,16 @@ public class PayFastController : ControllerBase
             return BadRequest(new { Error = "LearnerId parameter is required." });
         }
 
-        // Customer Isolation Enforcement: If callerLearnerId is provided and does not match, reject cross-customer query
-        if (!string.IsNullOrWhiteSpace(callerLearnerId) && !string.Equals(callerLearnerId.Trim(), learnerId.Trim(), StringComparison.OrdinalIgnoreCase))
+        if (!IsCurrentUser(learnerId) ||
+            (!string.IsNullOrWhiteSpace(callerLearnerId) && !string.Equals(callerLearnerId.Trim(), learnerId.Trim(), StringComparison.OrdinalIgnoreCase)))
         {
             return StatusCode(StatusCodes.Status403Forbidden, new { Error = "Forbidden: Unauthorised cross-customer cart retrieval rejected." });
         }
 
-        var cart = _payFastService.GetCustomerCart(learnerId);
-        if (cart == null)
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
         {
-            return NotFound(new { Error = $"No saved cart found for learner identity '{learnerId}'." });
-        }
-        return Ok(cart);
+            message = "Cart retrieval is unavailable until a durable customer-cart store is configured."
+        });
     }
 
     /// <summary>
@@ -215,6 +189,7 @@ public class PayFastController : ControllerBase
     /// Returns commercial launch gate status, switches, and requirement sign-offs.
     /// </summary>
     [HttpGet("launch-gate/details")]
+    [Authorize(Policy = "PlatformOwner")]
     [ProducesResponseType(typeof(LaunchGateDetailsDto), StatusCodes.Status200OK)]
     public IActionResult GetLaunchGateDetails()
     {
@@ -223,9 +198,10 @@ public class PayFastController : ControllerBase
     }
 
     /// <summary>
-    /// Executes pre-flight diagnostics across all backend services, DB, LiveKit, OpenAI, and PayFast.
+    /// Reports which pre-flight dependencies have not yet been verified.
     /// </summary>
     [HttpPost("launch-gate/preflight")]
+    [Authorize(Policy = "PlatformOwner")]
     [ProducesResponseType(typeof(PreflightCheckResultDto), StatusCodes.Status200OK)]
     public IActionResult RunPreflightChecks()
     {
@@ -234,13 +210,23 @@ public class PayFastController : ControllerBase
     }
 
     /// <summary>
-    /// Records platform owner sign-off on a commercial launch requirement.
+    /// Launch-gate approvals remain unavailable until backed by a durable audit workflow.
     /// </summary>
     [HttpPost("launch-gate/signoff")]
+    [Authorize(Policy = "PlatformOwner")]
     [ProducesResponseType(typeof(LaunchGateDetailsDto), StatusCodes.Status200OK)]
     public IActionResult SignOffRequirement([FromQuery] string requirementKey, [FromQuery] bool approved, [FromQuery] string ownerId = "Platform Owner")
     {
-        var result = _payFastService.SignOffRequirement(requirementKey, approved, ownerId);
-        return Ok(result);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "Launch-gate approvals are disabled until they are backed by a durable audit workflow."
+        });
+    }
+
+    private bool IsCurrentUser(string userId)
+    {
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return !string.IsNullOrWhiteSpace(currentUserId) &&
+            string.Equals(currentUserId, userId?.Trim(), StringComparison.Ordinal);
     }
 }

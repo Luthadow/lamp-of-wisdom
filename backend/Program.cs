@@ -1,8 +1,17 @@
 using LampOfWisdom.Backend.Extensions;
+using LampOfWisdom.Backend.Data;
+using LampOfWisdom.Backend.Models;
 using LampOfWisdom.Backend.Options;
 using LampOfWisdom.Backend.Services;
 using LampOfWisdom.Backend.Tests;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Options;
+using System.Security.Claims;
+using System.Text;
 
 if (args.Contains("--test"))
 {
@@ -23,6 +32,34 @@ if (args.Contains("--test"))
 }
 
 var builder = WebApplication.CreateBuilder(args);
+var isDevelopment = builder.Environment.IsDevelopment();
+var databaseUrl = builder.Configuration["DATABASE_URL"] ?? builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(databaseUrl) && !isDevelopment)
+{
+    throw new InvalidOperationException("DATABASE_URL or ConnectionStrings__DefaultConnection must be configured before the backend can serve production traffic.");
+}
+
+var jwtOptions = new JwtAuthOptions
+{
+    SigningKey = builder.Configuration[JwtAuthOptions.SigningKeyVariable] ?? string.Empty,
+    Issuer = builder.Configuration["JWT_ISSUER"] ?? "lamp-of-wisdom",
+    Audience = builder.Configuration["JWT_AUDIENCE"] ?? "lamp-of-wisdom-web",
+    AccessTokenMinutes = int.TryParse(builder.Configuration["JWT_ACCESS_TOKEN_MINUTES"], out var accessMinutes) ? accessMinutes : 10,
+    RefreshTokenDays = int.TryParse(builder.Configuration["JWT_REFRESH_TOKEN_DAYS"], out var refreshDays) ? refreshDays : 30
+};
+if (Encoding.UTF8.GetByteCount(jwtOptions.SigningKey) < JwtAuthOptions.MinimumSigningKeyBytes)
+{
+    if (!isDevelopment)
+    {
+        throw new InvalidOperationException($"{JwtAuthOptions.SigningKeyVariable} must contain at least 32 bytes before the backend can serve production traffic.");
+    }
+
+    jwtOptions.SigningKey = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48));
+}
+if (jwtOptions.AccessTokenMinutes is < 1 or > 60 || jwtOptions.RefreshTokenDays is < 1 or > 90)
+{
+    throw new InvalidOperationException("JWT_ACCESS_TOKEN_MINUTES must be 1-60 and JWT_REFRESH_TOKEN_DAYS must be 1-90.");
+}
 
 // Configure Kestrel port for Railway (Railway injects PORT env var)
 var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
@@ -31,6 +68,60 @@ builder.WebHost.UseUrls($"http://*:{port}");
 // Add services to the container.
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSingleton(jwtOptions);
+builder.Services.AddDbContext<LampDbContext>(options =>
+{
+    if (!string.IsNullOrWhiteSpace(databaseUrl))
+    {
+        options.UseNpgsql(DatabaseConnectionString.FromEnvironment(databaseUrl));
+    }
+    else
+    {
+        options.UseInMemoryDatabase("LampOfWisdomDevelopment");
+    }
+});
+builder.Services
+    .AddIdentityCore<LampUser>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+        options.Password.RequiredLength = 12;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        options.SignIn.RequireConfirmedEmail = false;
+    })
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<LampDbContext>()
+    .AddSignInManager();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtOptions.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwtOptions.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            NameClaimType = ClaimTypes.Name,
+            RoleClaimType = "role"
+        };
+    });
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+    options.AddPolicy("PlatformOwner", policy => policy.RequireRole("owner"));
+});
+builder.Services.AddScoped<IAccessTokenService, AccessTokenService>();
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
@@ -44,15 +135,20 @@ builder.Services.AddSwaggerGen(c =>
 // Configure CORS Policy for official custom domains and web workspaces
 builder.Services.AddCors(options =>
 {
+    var allowedOrigins = new List<string>
+    {
+        "https://www.lampofwisdom.com",
+        "https://lampofwisdom.com",
+        "https://lamp-wisdom-frontend-staging.up.railway.app"
+    };
+    if (isDevelopment)
+    {
+        allowedOrigins.AddRange(new[] { "http://localhost:5173", "http://localhost:8080", "http://127.0.0.1:5173" });
+    }
+
     options.AddPolicy("AllowStagingFrontend", policy =>
     {
-        policy.WithOrigins(
-            "https://www.lampofwisdom.com",
-            "https://lampofwisdom.com",
-            "https://lamp-wisdom-frontend-staging.up.railway.app",
-            "http://localhost:5173",
-            "http://localhost:8080"
-        )
+        policy.WithOrigins(allowedOrigins.ToArray())
         .SetIsOriginAllowedToAllowWildcardSubdomains()
         .AllowAnyHeader()
         .AllowAnyMethod()
@@ -61,7 +157,7 @@ builder.Services.AddCors(options =>
 });
 
 // Register PayFast Services with Strongly Typed Configuration & Startup Validation
-builder.Services.AddPayFastServices(builder.Configuration, builder.Environment.IsDevelopment());
+builder.Services.AddPayFastServices(builder.Configuration);
 
 // Register LiveKit Services with Strongly Typed Configuration & Options Validation
 builder.Services.AddLiveKitServices(builder.Configuration);
@@ -76,6 +172,57 @@ builder.Services.AddSingleton<IAcademicIntelligenceService, AcademicIntelligence
 builder.Services.AddSingleton<IPlatformNervousSystemBroker, PlatformNervousSystemBroker>();
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<LampDbContext>();
+    if (db.Database.IsRelational())
+    {
+        await db.Database.MigrateAsync();
+    }
+    else
+    {
+        await db.Database.EnsureCreatedAsync();
+    }
+
+    var bootstrapEmail = builder.Configuration["BOOTSTRAP_OWNER_EMAIL"];
+    var bootstrapPassword = builder.Configuration["BOOTSTRAP_OWNER_PASSWORD"];
+    if (!string.IsNullOrWhiteSpace(bootstrapEmail) || !string.IsNullOrWhiteSpace(bootstrapPassword))
+    {
+        if (string.IsNullOrWhiteSpace(bootstrapEmail) || string.IsNullOrWhiteSpace(bootstrapPassword))
+        {
+            throw new InvalidOperationException("Set both BOOTSTRAP_OWNER_EMAIL and BOOTSTRAP_OWNER_PASSWORD to provision the initial owner.");
+        }
+
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<LampUser>>();
+        var owner = await users.FindByEmailAsync(bootstrapEmail);
+        if (owner is null)
+        {
+            owner = new LampUser
+            {
+                UserName = bootstrapEmail.Trim(),
+                Email = bootstrapEmail.Trim(),
+                EmailConfirmed = true,
+                DisplayName = "Platform Owner",
+                PlatformRole = "owner"
+            };
+            var result = await users.CreateAsync(owner, bootstrapPassword);
+            if (!result.Succeeded)
+            {
+                throw new InvalidOperationException($"Initial owner provisioning failed: {string.Join("; ", result.Errors.Select(error => error.Description))}");
+            }
+        }
+        else if (owner.PlatformRole != "owner")
+        {
+            owner.PlatformRole = "owner";
+            var result = await users.UpdateAsync(owner);
+            if (!result.Succeeded)
+            {
+                throw new InvalidOperationException($"Initial owner role update failed: {string.Join("; ", result.Errors.Select(error => error.Description))}");
+            }
+        }
+    }
+}
 
 // Execute Startup Configuration Validation (Resilient to missing env vars)
 using (var scope = app.Services.CreateScope())
@@ -97,7 +244,7 @@ using (var scope = app.Services.CreateScope())
         logger.LogInformation("PayFast Merchant ID: {MerchantId} | Passphrase: {Passphrase}", pfSummary.MerchantIdRedacted, pfSummary.PassphraseRedacted);
         logger.LogInformation("LiveKit SFU Mode: {Mode} | URL: {Url} | Key: {ApiKey}", lkSummary.IsCloud ? "Cloud" : "Local Docker", lkSummary.Url, lkSummary.ApiKeyRedacted);
         logger.LogInformation("OpenAI API Configured: {IsConfigured} | Default Model: {Model} | Key: {ApiKey}", aiSummary.IsConfigured, aiSummary.DefaultModel, aiSummary.ApiKeyRedacted);
-        logger.LogInformation("Commercial Launch Gate Safeguard: ALL 5 SWITCHES STRICTLY BLOCKED.");
+        logger.LogInformation("Commercial Launch Gate Safeguard: payment and payout execution blocked until durable processing and approvals are implemented.");
         logger.LogInformation("===============================================================================");
     }
     catch (Exception ex)
@@ -113,6 +260,7 @@ app.UseSwaggerUI(c =>
 });
 
 app.UseCors("AllowStagingFrontend");
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
@@ -122,6 +270,6 @@ app.MapGet("/", () => Results.Ok(new
     service = "Lamp of Wisdom™ ASP.NET Core 8 Backend API",
     timestamp = DateTime.UtcNow,
     swagger = "/swagger/index.html"
-}));
+})).AllowAnonymous();
 
 app.Run();

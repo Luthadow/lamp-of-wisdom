@@ -1,9 +1,10 @@
 using LampOfWisdom.Backend.Models;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace LampOfWisdom.Backend.Data;
 
-public class LampDbContext : DbContext
+public class LampDbContext : IdentityDbContext<LampUser>
 {
     public LampDbContext(DbContextOptions<LampDbContext> options) : base(options)
     {
@@ -19,10 +20,20 @@ public class LampDbContext : DbContext
     public DbSet<OutboxEventEntity> OutboxEvents => Set<OutboxEventEntity>();
     public DbSet<PlatformNotificationEntity> PlatformNotifications => Set<PlatformNotificationEntity>();
     public DbSet<InboxReceiptEntity> InboxReceipts => Set<InboxReceiptEntity>();
+    public DbSet<RefreshTokenEntity> RefreshTokens => Set<RefreshTokenEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<RefreshTokenEntity>(entity =>
+        {
+            entity.ToTable("refresh_tokens");
+            entity.HasKey(e => e.TokenHash);
+            entity.Property(e => e.TokenHash).HasMaxLength(64);
+            entity.Property(e => e.UserId).IsRequired();
+            entity.HasIndex(e => new { e.UserId, e.ExpiresAtUtc });
+        });
 
         // 0. AI Budget Accounts Entity Configuration (NUMERIC 12,6 Precision)
         modelBuilder.Entity<AiBudgetAccountEntity>(entity =>
