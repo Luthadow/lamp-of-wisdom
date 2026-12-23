@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,42 +10,103 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import Logo from '@/components/ui/logo';
+import { apiFetch, apiUrl } from '@/lib/api';
 
 const GRADES = [
   'Grade 4', 'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8', 'Grade 9',
-  'Grade 10', 'Grade 11', 'Grade 12', 'University', 'Other'
+  'Grade 10', 'Grade 11', 'Grade 12'
 ];
 
-const SUBJECTS = [
-  'Mathematics', 'Physical Sciences', 'Life Sciences', 'English',
-  'Afrikaans', 'History', 'Geography', 'Accounting', 'Business Studies',
-  'Economics', 'Information Technology', 'Life Orientation'
-];
+interface CurriculumSubjectRecord {
+  subjectId: string;
+  subjectName: string;
+  category: string;
+  phase: string;
+  grade: number;
+  isSelectable: boolean;
+  verificationStatus: string;
+  effectiveFrom: string | null;
+  effectiveTo: string | null;
+  approvedForSelection: boolean;
+}
 
 export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingSubjects, setIsLoadingSubjects] = useState(false);
+  const [subjectCatalogue, setSubjectCatalogue] = useState<CurriculumSubjectRecord[]>([]);
+  const [subjectCatalogueError, setSubjectCatalogueError] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: '',
     confirmPassword: '',
-    grade: 'Grade 11',
+    grade: '',
     school: '',
-    subjects: [] as string[],
+    subjectIds: [] as string[],
     agreeToTerms: false
   });
 
   const { register } = useAuth();
   const navigate = useNavigate();
+  const gradeNumber = Number(formData.grade.replace('Grade ', ''));
+  const today = new Date().toISOString().slice(0, 10);
+  const approvedSubjects = subjectCatalogue.filter(subject =>
+    subject.isSelectable &&
+    subject.approvedForSelection &&
+    subject.verificationStatus === 'APPROVED_FOR_USE' &&
+    (!subject.effectiveFrom || subject.effectiveFrom <= today) &&
+    (!subject.effectiveTo || subject.effectiveTo >= today)
+  );
+
+  useEffect(() => {
+    let active = true;
+
+    if (!gradeNumber) {
+      setSubjectCatalogue([]);
+      setSubjectCatalogueError('');
+      setIsLoadingSubjects(false);
+      return () => { active = false; };
+    }
+
+    setIsLoadingSubjects(true);
+    setSubjectCatalogueError('');
+    const catalogueQuery = new URLSearchParams({
+      country: 'South Africa',
+      educationSystem: 'South African National Curriculum Statement (NCS)',
+      curriculum: 'CAPS',
+      grade: String(gradeNumber)
+    });
+    apiFetch(apiUrl(`/api/v1/academic/subjects?${catalogueQuery.toString()}`))
+      .then(async response => {
+        if (!response.ok) {
+          throw new Error('The CAPS subject catalogue could not be loaded.');
+        }
+        return await response.json() as CurriculumSubjectRecord[];
+      })
+      .then(records => {
+        if (active) setSubjectCatalogue(records);
+      })
+      .catch(error => {
+        if (active) {
+          setSubjectCatalogue([]);
+          setSubjectCatalogueError(error instanceof Error ? error.message : 'The CAPS subject catalogue could not be loaded.');
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoadingSubjects(false);
+      });
+
+    return () => { active = false; };
+  }, [gradeNumber]);
 
   const handleSubjectToggle = (subject: string, checked: boolean) => {
     setFormData(prev => ({
       ...prev,
-      subjects: checked
-        ? [...prev.subjects, subject]
-        : prev.subjects.filter(s => s !== subject)
+      subjectIds: checked
+        ? [...prev.subjectIds, subject]
+        : prev.subjectIds.filter(id => id !== subject)
     }));
   };
 
@@ -72,20 +133,39 @@ export default function Register() {
       return;
     }
 
+    if (!formData.grade || formData.subjectIds.length === 0) {
+      toast.error('Select your grade and all required official subjects before registering.');
+      return;
+    }
+
+    if (approvedSubjects.length === 0) {
+      toast.error("Official subject enrolment is unavailable until this grade's CAPS catalogue is verified.");
+      return;
+    }
+
     setIsLoading(true);
 
     try {
-      await register({
+      const registration = await register({
         name: formData.name,
         email: formData.email,
         password: formData.password,
         grade: formData.grade,
         school: formData.school,
-        subjects: formData.subjects
+        country: 'South Africa',
+        educationSystem: 'South African National Curriculum Statement (NCS)',
+        curriculum: 'CAPS',
+        academicYear: new Date().getFullYear(),
+        subjectIds: formData.subjectIds
       });
 
-      toast.success(`Welcome to Lamp of Wisdom™, ${formData.name}!`);
-      navigate('/learner/dashboard', { replace: true });
+      if (registration.emailVerificationRequired) {
+        toast.success('Account created. Check your email to verify it before signing in.');
+        navigate('/login', { replace: true });
+      } else {
+        toast.success(`Welcome to Lamp of Wisdom™, ${formData.name}!`);
+        navigate('/login', { replace: true });
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Registration failed. Please try again.');
     } finally {
@@ -219,7 +299,7 @@ export default function Register() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="grade">Grade Level *</Label>
-                      <Select value={formData.grade} onValueChange={(value) => setFormData(prev => ({ ...prev, grade: value }))}>
+                      <Select value={formData.grade} onValueChange={(value) => setFormData(prev => ({ ...prev, grade: value, subjectIds: [] }))}>
                         <SelectTrigger>
                           <SelectValue placeholder="Select grade level" />
                         </SelectTrigger>
@@ -243,17 +323,27 @@ export default function Register() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Subjects of Interest</Label>
+                    <Label>Official enrolled subjects *</Label>
+                    <p className="text-xs text-slate-600">
+                      Subject choices are loaded from the CAPS catalogue for your selected grade. Only verified and approved subjects can be enrolled.
+                    </p>
+                    {isLoadingSubjects && <p className="text-sm text-slate-500">Loading grade-specific CAPS subjects...</p>}
+                    {subjectCatalogueError && <p role="alert" className="text-sm text-red-700">{subjectCatalogueError}</p>}
+                    {!isLoadingSubjects && !subjectCatalogueError && gradeNumber > 0 && approvedSubjects.length === 0 && (
+                      <p role="status" className="text-sm text-amber-800">
+                        The Grade {gradeNumber} catalogue contains provisional records awaiting DBE verification. They cannot be selected for official enrolment yet.
+                      </p>
+                    )}
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-36 overflow-y-auto p-3 bg-white border rounded-lg">
-                      {SUBJECTS.map(subject => (
-                        <div key={subject} className="flex items-center space-x-2">
+                      {approvedSubjects.map(subject => (
+                        <div key={subject.subjectId} className="flex items-center space-x-2">
                           <Checkbox
-                            id={subject}
-                            checked={formData.subjects.includes(subject)}
-                            onCheckedChange={(checked) => handleSubjectToggle(subject, !!checked)}
+                            id={subject.subjectId}
+                            checked={formData.subjectIds.includes(subject.subjectId)}
+                            onCheckedChange={(checked) => handleSubjectToggle(subject.subjectId, !!checked)}
                           />
-                          <Label htmlFor={subject} className="text-xs cursor-pointer">
-                            {subject}
+                          <Label htmlFor={subject.subjectId} className="text-xs cursor-pointer">
+                            {subject.subjectName}
                           </Label>
                         </div>
                       ))}

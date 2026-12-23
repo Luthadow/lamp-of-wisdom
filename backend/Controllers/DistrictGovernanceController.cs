@@ -1,10 +1,11 @@
+using LampOfWisdom.Backend.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LampOfWisdom.Backend.Controllers;
 
 [ApiController]
-[Authorize(Roles = "district_admin")]
+[Authorize(Roles = PlatformRoleCodes.DistrictAdministrator)]
 [Route("api/v1/district")]
 public class DistrictGovernanceController : ControllerBase
 {

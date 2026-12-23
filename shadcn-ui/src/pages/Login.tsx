@@ -14,12 +14,16 @@ import Logo from '@/components/ui/logo';
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isMfaLoading, setIsMfaLoading] = useState(false);
+  const [mfaCode, setMfaCode] = useState('');
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+  const [recoveryDestination, setRecoveryDestination] = useState('');
   const [formData, setFormData] = useState({
     email: '',
     password: ''
   });
 
-  const { login } = useAuth();
+  const { login, mfaChallenge, mfaEnrollment, verifyMfa } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -34,12 +38,32 @@ export default function Login() {
 
     try {
       const destination = await login(formData.email, formData.password);
-      toast.success('Successfully authenticated! Redirecting to dashboard...');
-      navigate(destination, { replace: true });
+      if (destination) {
+        toast.success('Successfully authenticated! Redirecting to dashboard...');
+        navigate(destination, { replace: true });
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Login failed. Please try again.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleMfaSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsMfaLoading(true);
+    try {
+      const result = await verifyMfa(mfaCode);
+      if (result.recoveryCodes.length > 0) {
+        setRecoveryCodes(result.recoveryCodes);
+        setRecoveryDestination(result.destination);
+      } else {
+        navigate(result.destination, { replace: true });
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'MFA verification failed.');
+    } finally {
+      setIsMfaLoading(false);
     }
   };
 
@@ -69,7 +93,7 @@ export default function Login() {
           </CardHeader>
 
           <CardContent className="p-6 sm:p-8 space-y-6">
-            <form onSubmit={handleSubmit} className="space-y-4 pt-2 border-t border-slate-100">
+            {!mfaChallenge && <form onSubmit={handleSubmit} className="space-y-4 pt-2 border-t border-slate-100">
               <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Account credentials
               </Label>
@@ -125,7 +149,67 @@ export default function Login() {
               >
                 {isLoading ? 'Authenticating...' : 'Sign In'}
               </Button>
-            </form>
+            </form>}
+
+            {mfaChallenge && recoveryCodes.length === 0 && (
+              <form onSubmit={handleMfaSubmit} className="space-y-4 pt-4 border-t border-slate-100">
+                <div className="space-y-1">
+                  <h2 className="font-bold text-[#11152B]">
+                    {mfaChallenge.enrollmentRequired ? 'Set up an authenticator' : 'Verify your identity'}
+                  </h2>
+                  <p className="text-sm text-slate-600">
+                    {mfaChallenge.enrollmentRequired
+                      ? 'Add Lamp of Wisdom to an authenticator app with the setup key, then enter the six-digit code.'
+                      : 'Enter the current six-digit code from your authenticator app or a recovery code.'}
+                  </p>
+                </div>
+                {mfaEnrollment && (
+                  <div className="space-y-2 rounded-lg border bg-slate-50 p-3 text-sm">
+                    <Label htmlFor="authenticator-key">Authenticator setup key</Label>
+                    <code id="authenticator-key" className="block break-all select-all font-mono">
+                      {mfaEnrollment.sharedKey}
+                    </code>
+                    <a className="text-[#44208C] underline" href={mfaEnrollment.authenticatorUri}>
+                      Open authenticator app
+                    </a>
+                  </div>
+                )}
+                <div className="space-y-2">
+                  <Label htmlFor="mfa-code">Authenticator or recovery code</Label>
+                  <Input
+                    id="mfa-code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={mfaCode}
+                    onChange={(event) => setMfaCode(event.target.value)}
+                    required
+                    disabled={isMfaLoading}
+                  />
+                </div>
+                <Button type="submit" className="w-full bg-[#44208C] hover:bg-[#33186B] text-white" disabled={isMfaLoading}>
+                  {isMfaLoading ? 'Verifying...' : 'Verify and continue'}
+                </Button>
+              </form>
+            )}
+
+            {recoveryCodes.length > 0 && (
+              <div className="space-y-4 rounded-lg border border-amber-300 bg-amber-50 p-4">
+                <div>
+                  <h2 className="font-bold text-[#11152B]">Save your recovery codes</h2>
+                  <p className="text-sm text-slate-700">Each code can be used once if you lose access to your authenticator.</p>
+                </div>
+                <div className="grid grid-cols-2 gap-2 font-mono text-sm">
+                  {recoveryCodes.map((code) => <code key={code}>{code}</code>)}
+                </div>
+                <Button
+                  type="button"
+                  className="w-full bg-[#44208C] text-white"
+                  onClick={() => navigate(recoveryDestination, { replace: true })}
+                >
+                  Continue
+                </Button>
+              </div>
+            )}
 
             <div className="text-center pt-2">
               <span className="text-xs text-slate-500">

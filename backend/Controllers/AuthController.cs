@@ -9,12 +9,15 @@ using LampOfWisdom.Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 
 namespace LampOfWisdom.Backend.Controllers;
 
 [ApiController]
 [Route("api/v1/auth")]
+[EnableRateLimiting("authentication")]
 public sealed class AuthController : ControllerBase
 {
     private const string RefreshCookieName = "lamp_refresh";
@@ -24,6 +27,10 @@ public sealed class AuthController : ControllerBase
     private readonly IAccessTokenService _accessTokens;
     private readonly JwtAuthOptions _options;
     private readonly IHostEnvironment _environment;
+    private readonly IRoleAssignmentService _roleAssignments;
+    private readonly ISecurityAuditService _securityAudit;
+    private readonly ICurriculumCatalogueService _curriculumCatalogue;
+    private readonly TimeProvider _timeProvider;
     private static readonly HashSet<string> AllowedOrigins = new(StringComparer.OrdinalIgnoreCase)
     {
         "https://www.lampofwisdom.com",
@@ -37,7 +44,11 @@ public sealed class AuthController : ControllerBase
         LampDbContext db,
         IAccessTokenService accessTokens,
         JwtAuthOptions options,
-        IHostEnvironment environment)
+        IHostEnvironment environment,
+        IRoleAssignmentService roleAssignments,
+        ISecurityAuditService securityAudit,
+        ICurriculumCatalogueService curriculumCatalogue,
+        TimeProvider timeProvider)
     {
         _userManager = userManager;
         _signInManager = signInManager;
@@ -45,6 +56,10 @@ public sealed class AuthController : ControllerBase
         _accessTokens = accessTokens;
         _options = options;
         _environment = environment;
+        _roleAssignments = roleAssignments;
+        _securityAudit = securityAudit;
+        _curriculumCatalogue = curriculumCatalogue;
+        _timeProvider = timeProvider;
     }
 
     [AllowAnonymous]
@@ -62,12 +77,39 @@ public sealed class AuthController : ControllerBase
             return ValidationProblem(ModelState);
         }
 
-        if (request.Subjects is null ||
-            request.Subjects.Count > 20 ||
-            request.Subjects.Any(subject => string.IsNullOrWhiteSpace(subject) || subject.Length > 80))
+        if (request.Subjects is { Count: > 0 })
         {
-            ModelState.AddModelError(nameof(request.Subjects), "Each subject must contain 1 to 80 non-whitespace characters.");
+            ModelState.AddModelError(nameof(request.Subjects), "Submit authoritative curriculum subject IDs; free-text subject names are not accepted.");
             return ValidationProblem(ModelState);
+        }
+
+        if (!TryParseGradeNumber(request.Grade, out var gradeNumber))
+        {
+            ModelState.AddModelError(nameof(request.Grade), "Select a CAPS grade from Grade 4 through Grade 12.");
+            return ValidationProblem(ModelState);
+        }
+
+        if (request.SubjectIds is null ||
+            request.SubjectIds.Count == 0 ||
+            request.SubjectIds.Count > 20 ||
+            request.SubjectIds.Any(subjectId => string.IsNullOrWhiteSpace(subjectId) || subjectId.Length > 180))
+        {
+            ModelState.AddModelError(nameof(request.SubjectIds), "Each subject ID must contain 1 to 180 non-whitespace characters.");
+            return ValidationProblem(ModelState);
+        }
+
+        var selection = await _curriculumCatalogue.ValidateOfficialSelectionAsync(
+            request.Country,
+            request.EducationSystem,
+            request.Curriculum,
+            gradeNumber,
+            request.AcademicYear,
+            request.SubjectIds,
+            request.InstitutionId,
+            HttpContext.RequestAborted);
+        if (!selection.IsValid)
+        {
+            return Conflict(new { code = selection.ErrorCode, message = selection.Message });
         }
 
         var user = new LampUser
@@ -76,10 +118,12 @@ public sealed class AuthController : ControllerBase
             Email = request.Email.Trim(),
             DisplayName = request.Name.Trim(),
             PlatformRole = "learner",
+            AccountStatus = IdentityStatusCodes.PendingVerification,
             EmailConfirmed = false,
             Grade = request.Grade?.Trim(),
             School = request.School?.Trim(),
-            SubjectsJson = JsonSerializer.Serialize(request.Subjects),
+            Curriculum = request.Curriculum.Trim(),
+            SubjectsJson = "[]",
             CreatedAtUtc = DateTime.UtcNow
         };
 
@@ -94,9 +138,52 @@ public sealed class AuthController : ControllerBase
             return ValidationProblem(ModelState);
         }
 
+        _db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+        {
+            UserId = user.Id,
+            RoleId = IdentityCatalog.RoleIdFor(PlatformRoleCodes.Learner),
+            Status = IdentityStatusCodes.Active,
+            LegacyRoleCode = "learner",
+            EffectiveAtUtc = _timeProvider.GetUtcNow().UtcDateTime
+        });
+        var enrollmentDate = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        _db.LearnerSubjectEnrollments.AddRange(selection.Subjects.Select(subject => new LearnerSubjectEnrollmentEntity
+        {
+            LearnerId = user.Id,
+            SubjectId = subject.SubjectId,
+            InstitutionId = request.InstitutionId,
+            AcademicYear = request.AcademicYear,
+            Status = "ACTIVE",
+            EffectiveFrom = enrollmentDate,
+            CreatedAtUtc = _timeProvider.GetUtcNow().UtcDateTime
+        }));
+        await _db.SaveChangesAsync();
+        await _securityAudit.RecordAsync(
+            "account.registration",
+            "SUCCEEDED",
+            Request.Path.Value ?? "api/v1/auth/register",
+            targetUserId: user.Id);
         await IssueSecurityTokenAsync(user, "email-verification", TimeSpan.FromHours(24));
         return StatusCode(StatusCodes.Status201Created,
-            new RegistrationResponse(user.Id, "Registration received. Verify your email before signing in.", true));
+            new RegistrationResponse(user.Id, user.AccountNumber, "Registration received. Verify your email before signing in.", true));
+    }
+
+    private static bool TryParseGradeNumber(string? grade, out int gradeNumber)
+    {
+        gradeNumber = 0;
+        if (string.IsNullOrWhiteSpace(grade))
+        {
+            return false;
+        }
+
+        var value = grade.Trim();
+        if (value.StartsWith("Grade ", StringComparison.OrdinalIgnoreCase))
+        {
+            value = value["Grade ".Length..].Trim();
+        }
+
+        return int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out gradeNumber) &&
+               gradeNumber is >= 4 and <= 12;
     }
 
     [AllowAnonymous]
@@ -109,33 +196,87 @@ public sealed class AuthController : ControllerBase
             return Forbid();
         }
 
-        var email = request.Email.Trim();
-        var user = await _userManager.FindByEmailAsync(email);
-        if (user is null)
+        var identifier = (request.Identifier ?? request.Email ?? string.Empty).Trim();
+        if (identifier.Length == 0)
         {
-            return Unauthorized(new { message = "Invalid email or password." });
+            return Unauthorized(new { message = "Invalid account or password." });
         }
 
-        if (!user.EmailConfirmed)
+        var normalizedEmail = _userManager.NormalizeEmail(identifier);
+        var normalizedAccountNumber = identifier.ToUpperInvariant();
+        var matchingUsers = await _userManager.Users
+            .Where(item =>
+                item.NormalizedEmail == normalizedEmail ||
+                item.AccountNumber == normalizedAccountNumber ||
+                item.PhoneNumber == identifier)
+            .Take(2)
+            .ToListAsync();
+        if (matchingUsers.Count != 1)
         {
-            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Email verification is required before signing in." });
+            await _securityAudit.RecordAsync(
+                "authentication.login",
+                "DENIED",
+                Request.Path.Value ?? "api/v1/auth/login",
+                reason: "Invalid credentials or ambiguous account identifier.");
+            return Unauthorized(new { message = "Invalid account or password." });
         }
 
-        if (await _userManager.IsLockedOutAsync(user))
+        var user = matchingUsers[0];
+        var passwordResult = await _signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
+        if (!passwordResult.Succeeded)
         {
-            return StatusCode(StatusCodes.Status403Forbidden, new { message = "This account is suspended." });
+            await _securityAudit.RecordAsync(
+                "authentication.login",
+                "DENIED",
+                Request.Path.Value ?? "api/v1/auth/login",
+                targetUserId: user.Id,
+                reason: "Credentials were rejected.");
+            return Unauthorized(new { message = "Invalid account or password." });
         }
 
-        var result = await _signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
-        if (!result.Succeeded)
+        if (!user.EmailConfirmed ||
+            user.AccountStatus != IdentityStatusCodes.Active ||
+            await _userManager.IsLockedOutAsync(user))
         {
-            return Unauthorized(new { message = "Invalid email or password." });
+            await _securityAudit.RecordAsync(
+                "authentication.login",
+                "DENIED",
+                Request.Path.Value ?? "api/v1/auth/login",
+                targetUserId: user.Id,
+                reason: "Account is not active or verified.");
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "This account is pending verification or unavailable." });
         }
 
-        var accessToken = _accessTokens.Issue(user);
-        var refreshToken = await CreateRefreshTokenAsync(user);
-        SetRefreshCookie(refreshToken);
-        return Ok(new LoginResponse(accessToken.Token, accessToken.ExpiresAtUtc, ToUserResponse(user)));
+        var workspaces = await _roleAssignments.GetAvailableWorkspacesAsync(user.Id, HttpContext.RequestAborted);
+        if (workspaces.Count == 0)
+        {
+            await _securityAudit.RecordAsync(
+                "authentication.login",
+                "DENIED",
+                Request.Path.Value ?? "api/v1/auth/login",
+                targetUserId: user.Id,
+                reason: "No active authorised workspace is available.");
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "No active authorised workspace is available for this account." });
+        }
+
+        var requiresEnrollment = workspaces.Any(workspace => workspace.RequiresMfa) && !user.TwoFactorEnabled;
+        if (requiresEnrollment || user.TwoFactorEnabled)
+        {
+            var purpose = requiresEnrollment ? "mfa-enrollment" : "mfa-login";
+            var challengeToken = await CreateMfaChallengeAsync(
+                user,
+                purpose,
+                workspaces.FirstOrDefault(workspace => workspace.RequiresMfa)?.AssignmentId,
+                request.RememberDevice);
+            await _securityAudit.RecordAsync(
+                requiresEnrollment ? "mfa.enrollment.required" : "mfa.challenge.issued",
+                "SUCCEEDED",
+                Request.Path.Value ?? "api/v1/auth/login",
+                targetUserId: user.Id);
+            return Accepted(new MfaChallengeResponse(challengeToken, requiresEnrollment));
+        }
+
+        return Ok(await CreateLoginSessionAsync(user, workspaces[0], workspaces, request.RememberDevice, null));
     }
 
     [AllowAnonymous]
@@ -156,36 +297,82 @@ public sealed class AuthController : ControllerBase
 
         var tokenHash = HashToken(presentedToken);
         var storedToken = await _db.RefreshTokens
-            .AsNoTracking()
             .SingleOrDefaultAsync(token => token.TokenHash == tokenHash);
-        var now = DateTime.UtcNow;
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
 
-        if (storedToken is null || storedToken.RevokedAtUtc is not null || storedToken.ExpiresAtUtc <= now)
+        if (storedToken is null || storedToken.ExpiresAtUtc <= now)
         {
             ClearRefreshCookie();
             return Unauthorized(new { message = "The refresh session is invalid or expired." });
         }
 
-        if (storedToken.RevokedAtUtc is not null || storedToken.ExpiresAtUtc <= now)
+        if (storedToken.RevokedAtUtc is not null)
         {
+            await RevokeSessionAsync(storedToken.SessionId, now, "refresh-token-reuse");
+            await _securityAudit.RecordAsync(
+                "authentication.refresh",
+                "DENIED",
+                Request.Path.Value ?? "api/v1/auth/refresh",
+                targetUserId: storedToken.UserId,
+                reason: "A previously rotated refresh token was reused; the session was revoked.");
             ClearRefreshCookie();
             return Unauthorized(new { message = "The refresh session has already been used." });
         }
 
         storedToken.RevokedAtUtc = now;
-        await _db.SaveChangesAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            _db.Entry(storedToken).State = EntityState.Detached;
+            await RevokeSessionAsync(storedToken.SessionId, now, "refresh-token-reuse");
+            await _securityAudit.RecordAsync(
+                "authentication.refresh",
+                "DENIED",
+                Request.Path.Value ?? "api/v1/auth/refresh",
+                targetUserId: storedToken.UserId,
+                reason: "Concurrent refresh detected; the session was revoked.");
+            ClearRefreshCookie();
+            return Unauthorized(new { message = "The refresh session has already been used." });
+        }
 
         var user = await _userManager.FindByIdAsync(storedToken.UserId);
-        if (user is null || await _userManager.IsLockedOutAsync(user))
+        if (user is null ||
+            !user.EmailConfirmed ||
+            user.AccountStatus != IdentityStatusCodes.Active ||
+            await _userManager.IsLockedOutAsync(user))
         {
             ClearRefreshCookie();
             return Unauthorized(new { message = "The account is unavailable." });
         }
 
-        var accessToken = _accessTokens.Issue(user);
-        var rotatedToken = await CreateRefreshTokenAsync(user);
-        SetRefreshCookie(rotatedToken);
-        return Ok(new LoginResponse(accessToken.Token, accessToken.ExpiresAtUtc, ToUserResponse(user)));
+        var workspaces = await _roleAssignments.GetAvailableWorkspacesAsync(user.Id, HttpContext.RequestAborted);
+        var workspace = storedToken.RoleAssignmentId is null
+            ? workspaces.FirstOrDefault()
+            : workspaces.SingleOrDefault(item => item.AssignmentId == storedToken.RoleAssignmentId);
+        if (workspace is null ||
+            (workspace.RequiresMfa &&
+             (storedToken.MfaVerifiedAtUtc is null || storedToken.MfaVerifiedAtUtc < now.AddHours(-8))))
+        {
+            ClearRefreshCookie();
+            await _securityAudit.RecordAsync(
+                "authentication.refresh",
+                "DENIED",
+                Request.Path.Value ?? "api/v1/auth/refresh",
+                targetUserId: user.Id,
+                reason: "The active role assignment or MFA verification is no longer valid.");
+            return Unauthorized(new { message = "Sign in again to continue." });
+        }
+
+        return Ok(await CreateLoginSessionAsync(
+            user,
+            workspace,
+            workspaces,
+            storedToken.RememberDevice,
+            storedToken.MfaVerifiedAtUtc,
+            storedToken.SessionId));
     }
 
     [AllowAnonymous]
@@ -239,8 +426,23 @@ public sealed class AuthController : ControllerBase
 
         securityToken.UsedAtUtc = now;
         user.EmailConfirmed = true;
+        user.AccountStatus = IdentityStatusCodes.Active;
+        var updateResult = await _userManager.UpdateAsync(user);
+        if (!updateResult.Succeeded)
+        {
+            foreach (var error in updateResult.Errors)
+            {
+                ModelState.AddModelError(error.Code, error.Description);
+            }
+
+            return ValidationProblem(ModelState);
+        }
         await _db.SaveChangesAsync();
-        await _userManager.UpdateAsync(user);
+        await _securityAudit.RecordAsync(
+            "account.email_verification",
+            "SUCCEEDED",
+            Request.Path.Value ?? "api/v1/auth/email-verification/confirm",
+            targetUserId: user.Id);
         return Ok(new { message = "Email verified successfully." });
     }
 
@@ -312,7 +514,23 @@ public sealed class AuthController : ControllerBase
         {
             refreshToken.RevokedAtUtc = now;
         }
+        var activeSessions = await _db.UserSessions
+            .Where(session => session.UserId == user.Id &&
+                session.RevokedAtUtc == null &&
+                session.Status == IdentityStatusCodes.Active)
+            .ToListAsync();
+        foreach (var session in activeSessions)
+        {
+            session.RevokedAtUtc = now;
+            session.Status = IdentityStatusCodes.Revoked;
+            session.RevocationReason = "password-reset";
+        }
         await _db.SaveChangesAsync();
+        await _securityAudit.RecordAsync(
+            "account.password_reset",
+            "SUCCEEDED",
+            Request.Path.Value ?? "api/v1/auth/password-recovery/confirm",
+            targetUserId: user.Id);
         return Ok(new { message = "Password reset successfully." });
     }
 
@@ -320,11 +538,16 @@ public sealed class AuthController : ControllerBase
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        if (Guid.TryParse(User.FindFirstValue("session_id"), out var sessionId))
+        {
+            await RevokeSessionAsync(sessionId, now, "logout");
+        }
+
         if (Request.Cookies.TryGetValue(RefreshCookieName, out var presentedToken) &&
             !string.IsNullOrWhiteSpace(presentedToken))
         {
             var tokenHash = HashToken(presentedToken);
-            var now = DateTime.UtcNow;
             var refreshToken = await _db.RefreshTokens
                 .SingleOrDefaultAsync(token => token.TokenHash == tokenHash && token.RevokedAtUtc == null);
             if (refreshToken is not null)
@@ -335,6 +558,12 @@ public sealed class AuthController : ControllerBase
         }
 
         ClearRefreshCookie();
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        await _securityAudit.RecordAsync(
+            "authentication.logout",
+            "SUCCEEDED",
+            Request.Path.Value ?? "api/v1/auth/logout",
+            actorUserId: userId);
         return NoContent();
     }
 
@@ -345,22 +574,410 @@ public sealed class AuthController : ControllerBase
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var user = userId is null ? null : await _userManager.FindByIdAsync(userId);
-        return user is null ? Unauthorized() : Ok(ToUserResponse(user));
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+        var assignmentId = Guid.TryParse(User.FindFirstValue("role_assignment_id"), out var parsedAssignmentId)
+            ? parsedAssignmentId
+            : Guid.Empty;
+        var workspaces = await _roleAssignments.GetAvailableWorkspacesAsync(user.Id, HttpContext.RequestAborted);
+        var activeWorkspace = workspaces.SingleOrDefault(workspace => workspace.AssignmentId == assignmentId);
+        return activeWorkspace is null
+            ? Unauthorized()
+            : Ok(ToUserResponse(user, activeWorkspace, workspaces));
     }
 
-    private async Task<string> CreateRefreshTokenAsync(LampUser user)
+    [Authorize]
+    [HttpPost("workspace/activate")]
+    public async Task<IActionResult> ActivateWorkspace([FromBody] WorkspaceActivationRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var user = userId is null ? null : await _userManager.FindByIdAsync(userId);
+        if (user is null || user.AccountStatus != IdentityStatusCodes.Active)
+        {
+            return Unauthorized();
+        }
+
+        var workspaces = await _roleAssignments.GetAvailableWorkspacesAsync(user.Id, HttpContext.RequestAborted);
+        var workspace = workspaces.SingleOrDefault(item => item.AssignmentId == request.AssignmentId);
+        if (workspace is null)
+        {
+            return Forbid();
+        }
+
+        var mfaVerifiedAtUtc = ParseMfaVerifiedAt();
+        if (workspace.RequiresMfa &&
+            (mfaVerifiedAtUtc is null || mfaVerifiedAtUtc < _timeProvider.GetUtcNow().UtcDateTime.AddHours(-8)))
+        {
+            var challengeToken = await CreateMfaChallengeAsync(user, "mfa-login", workspace.AssignmentId);
+            return StatusCode(StatusCodes.Status428PreconditionRequired, new MfaChallengeResponse(challengeToken, false));
+        }
+
+        if (Request.Cookies.TryGetValue(RefreshCookieName, out var currentRefresh) &&
+            !string.IsNullOrWhiteSpace(currentRefresh))
+        {
+            var currentHash = HashToken(currentRefresh);
+            var currentToken = await _db.RefreshTokens.SingleOrDefaultAsync(token =>
+                token.TokenHash == currentHash && token.RevokedAtUtc == null);
+            if (currentToken is not null)
+            {
+                currentToken.RevokedAtUtc = _timeProvider.GetUtcNow().UtcDateTime;
+                var loginSession = await CreateLoginSessionAsync(
+                    user,
+                    workspace,
+                    workspaces,
+                    currentToken.RememberDevice,
+                    mfaVerifiedAtUtc,
+                    currentToken.SessionId);
+                await _securityAudit.RecordAsync(
+                    "workspace.switch",
+                    "SUCCEEDED",
+                    Request.Path.Value ?? "api/v1/auth/workspace/activate",
+                    actorUserId: user.Id,
+                    targetUserId: user.Id,
+                    organisationId: workspace.OrganisationId,
+                    resourceType: "role_assignment",
+                    resourceId: workspace.AssignmentId.ToString("D"));
+                return Ok(loginSession);
+            }
+        }
+
+        var session = await CreateLoginSessionAsync(user, workspace, workspaces, false, mfaVerifiedAtUtc);
+        await _securityAudit.RecordAsync(
+            "workspace.switch",
+            "SUCCEEDED",
+            Request.Path.Value ?? "api/v1/auth/workspace/activate",
+            actorUserId: user.Id,
+            targetUserId: user.Id,
+            organisationId: workspace.OrganisationId,
+            resourceType: "role_assignment",
+            resourceId: workspace.AssignmentId.ToString("D"));
+        return Ok(session);
+    }
+
+    [AllowAnonymous]
+    [HttpPost("mfa/enrollment/start")]
+    public async Task<IActionResult> StartMfaEnrollment([FromBody] MfaChallengeRequest request)
+    {
+        if (!HasTrustedOrigin())
+        {
+            return Forbid();
+        }
+
+        var challenge = await FindMfaChallengeAsync(request.ChallengeToken, "mfa-enrollment");
+        var user = challenge is null ? null : await _userManager.FindByIdAsync(challenge.UserId);
+        if (user is null || user.AccountStatus != IdentityStatusCodes.Active)
+        {
+            return Unauthorized(new { message = "The MFA enrollment challenge is invalid or expired." });
+        }
+
+        var key = await _userManager.GetAuthenticatorKeyAsync(user);
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            var resetResult = await _userManager.ResetAuthenticatorKeyAsync(user);
+            if (!resetResult.Succeeded)
+            {
+                return Problem(statusCode: StatusCodes.Status500InternalServerError, detail: "Unable to initialize authenticator enrollment.");
+            }
+            key = await _userManager.GetAuthenticatorKeyAsync(user);
+        }
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return Problem(statusCode: StatusCodes.Status500InternalServerError, detail: "Unable to initialize authenticator enrollment.");
+        }
+
+        var label = Uri.EscapeDataString(user.Email ?? user.Id);
+        var issuer = Uri.EscapeDataString("Lamp of Wisdom");
+        var uri = $"otpauth://totp/{issuer}:{label}?secret={key}&issuer={issuer}&digits=6";
+        return Ok(new MfaEnrollmentStartResponse(key, uri));
+    }
+
+    [AllowAnonymous]
+    [HttpPost("mfa/enrollment/confirm")]
+    public async Task<IActionResult> ConfirmMfaEnrollment([FromBody] MfaConfirmationRequest request)
+    {
+        if (!HasTrustedOrigin())
+        {
+            return Forbid();
+        }
+
+        var challenge = await FindMfaChallengeAsync(request.ChallengeToken, "mfa-enrollment");
+        var user = challenge is null ? null : await _userManager.FindByIdAsync(challenge.UserId);
+        if (user is null ||
+            !await _userManager.VerifyTwoFactorTokenAsync(
+                user,
+                TokenOptions.DefaultAuthenticatorProvider,
+                NormalizeAuthenticatorCode(request.Code)))
+        {
+            await _securityAudit.RecordAsync(
+                "mfa.enrollment",
+                "DENIED",
+                Request.Path.Value ?? "api/v1/auth/mfa/enrollment/confirm",
+                targetUserId: user?.Id,
+                reason: "Authenticator verification failed.");
+            return Unauthorized(new { message = "The authenticator code is invalid." });
+        }
+
+        var enableResult = await _userManager.SetTwoFactorEnabledAsync(user, true);
+        if (!enableResult.Succeeded)
+        {
+            return Problem(statusCode: StatusCodes.Status500InternalServerError, detail: "Unable to enable multi-factor authentication.");
+        }
+
+        challenge!.UsedAtUtc = _timeProvider.GetUtcNow().UtcDateTime;
+        var workspaces = await _roleAssignments.GetAvailableWorkspacesAsync(user.Id, HttpContext.RequestAborted);
+        var selectedWorkspace = workspaces.FirstOrDefault();
+        if (selectedWorkspace is null)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "No active authorised workspace is available." });
+        }
+
+        var recoveryCodes = await _userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
+        if (recoveryCodes is null)
+        {
+            return Problem(statusCode: StatusCodes.Status500InternalServerError, detail: "Recovery codes could not be generated.");
+        }
+        await _db.SaveChangesAsync();
+        await _securityAudit.RecordAsync(
+            "mfa.enrollment",
+            "SUCCEEDED",
+            Request.Path.Value ?? "api/v1/auth/mfa/enrollment/confirm",
+            targetUserId: user.Id);
+        var session = await CreateLoginSessionAsync(
+            user,
+            selectedWorkspace,
+            workspaces,
+            challenge.RememberDevice,
+            _timeProvider.GetUtcNow().UtcDateTime);
+        return Ok(new MfaEnrollmentCompletionResponse(session, recoveryCodes));
+    }
+
+    [AllowAnonymous]
+    [HttpPost("mfa/verify")]
+    public async Task<IActionResult> VerifyMfa([FromBody] MfaConfirmationRequest request)
+    {
+        if (!HasTrustedOrigin())
+        {
+            return Forbid();
+        }
+
+        var challenge = await FindMfaChallengeAsync(request.ChallengeToken, "mfa-login", "mfa-workspace");
+        var user = challenge is null ? null : await _userManager.FindByIdAsync(challenge.UserId);
+        if (user is null ||
+            !user.TwoFactorEnabled ||
+            user.AccountStatus != IdentityStatusCodes.Active)
+        {
+            return Unauthorized(new { message = "The MFA challenge is invalid or expired." });
+        }
+
+        var normalizedCode = NormalizeAuthenticatorCode(request.Code);
+        var verified = await _userManager.VerifyTwoFactorTokenAsync(
+            user,
+            TokenOptions.DefaultAuthenticatorProvider,
+            normalizedCode);
+        if (!verified)
+        {
+            verified = (await _userManager.RedeemTwoFactorRecoveryCodeAsync(user, normalizedCode)).Succeeded;
+        }
+        if (!verified)
+        {
+            await _securityAudit.RecordAsync(
+                "mfa.challenge",
+                "DENIED",
+                Request.Path.Value ?? "api/v1/auth/mfa/verify",
+                targetUserId: user.Id,
+                reason: "Authenticator or recovery code was rejected.");
+            return Unauthorized(new { message = "The MFA code is invalid." });
+        }
+
+        challenge!.UsedAtUtc = _timeProvider.GetUtcNow().UtcDateTime;
+        await _db.SaveChangesAsync();
+        var workspaces = await _roleAssignments.GetAvailableWorkspacesAsync(user.Id, HttpContext.RequestAborted);
+        var selectedWorkspace = workspaces.FirstOrDefault(item => item.AssignmentId == challenge.RoleAssignmentId)
+            ?? workspaces.FirstOrDefault();
+        if (selectedWorkspace is null)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "No active authorised workspace is available." });
+        }
+
+        await _securityAudit.RecordAsync(
+            "mfa.challenge",
+            "SUCCEEDED",
+            Request.Path.Value ?? "api/v1/auth/mfa/verify",
+            targetUserId: user.Id);
+        return Ok(await CreateLoginSessionAsync(
+            user,
+            selectedWorkspace,
+            workspaces,
+            challenge.RememberDevice,
+            _timeProvider.GetUtcNow().UtcDateTime));
+    }
+
+    private async Task<string> CreateRefreshTokenAsync(
+        LampUser user,
+        RoleWorkspace workspace,
+        UserSessionEntity session,
+        DateTime? mfaVerifiedAtUtc)
     {
         var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
         _db.RefreshTokens.Add(new RefreshTokenEntity
         {
             TokenHash = HashToken(token),
             UserId = user.Id,
-            CreatedAtUtc = DateTime.UtcNow,
-            ExpiresAtUtc = DateTime.UtcNow.AddDays(_options.RefreshTokenDays)
+            SessionId = session.SessionId,
+            RoleAssignmentId = workspace.AssignmentId,
+            RememberDevice = session.RememberDevice,
+            MfaVerifiedAtUtc = mfaVerifiedAtUtc,
+            CreatedAtUtc = now,
+            ExpiresAtUtc = session.ExpiresAtUtc
         });
         await _db.SaveChangesAsync();
         return token;
     }
+
+    private async Task RevokeSessionAsync(Guid sessionId, DateTime revokedAtUtc, string reason)
+    {
+        var session = await _db.UserSessions.SingleOrDefaultAsync(item => item.SessionId == sessionId);
+        if (session is not null && session.RevokedAtUtc is null)
+        {
+            session.RevokedAtUtc = revokedAtUtc;
+            session.Status = IdentityStatusCodes.Revoked;
+            session.RevocationReason = reason;
+        }
+
+        var activeRefreshTokens = await _db.RefreshTokens
+            .Where(token => token.SessionId == sessionId && token.RevokedAtUtc == null)
+            .ToListAsync();
+        foreach (var token in activeRefreshTokens)
+        {
+            token.RevokedAtUtc = revokedAtUtc;
+        }
+
+        await _db.SaveChangesAsync();
+    }
+
+    private async Task<LoginResponse> CreateLoginSessionAsync(
+        LampUser user,
+        RoleWorkspace workspace,
+        IReadOnlyList<RoleWorkspace> workspaces,
+        bool rememberDevice,
+        DateTime? mfaVerifiedAtUtc,
+        Guid? existingSessionId = null)
+    {
+        var assignment = await _roleAssignments.GetActiveAssignmentAsync(
+            user.Id,
+            workspace.AssignmentId,
+            HttpContext.RequestAborted);
+        if (assignment is null ||
+            !await _roleAssignments.IsAssignmentCurrentAsync(
+                user.Id,
+                workspace.AssignmentId,
+                workspace.RoleCode,
+                mfaVerifiedAtUtc,
+                HttpContext.RequestAborted))
+        {
+            throw new InvalidOperationException("The selected role assignment is no longer active.");
+        }
+
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        UserSessionEntity session;
+        if (existingSessionId is null)
+        {
+            session = new UserSessionEntity
+            {
+                UserId = user.Id,
+                RememberDevice = rememberDevice,
+                CreatedAtUtc = now,
+                ExpiresAtUtc = now.Add(rememberDevice
+                    ? TimeSpan.FromDays(_options.RefreshTokenDays)
+                    : TimeSpan.FromHours(12)),
+                MfaVerifiedAtUtc = mfaVerifiedAtUtc
+            };
+            _db.UserSessions.Add(session);
+        }
+        else
+        {
+            session = await _db.UserSessions.SingleOrDefaultAsync(item =>
+                item.SessionId == existingSessionId &&
+                item.UserId == user.Id &&
+                item.Status == IdentityStatusCodes.Active &&
+                item.RevokedAtUtc == null &&
+                item.ExpiresAtUtc > now)
+                ?? throw new InvalidOperationException("The selected authentication session is no longer active.");
+            rememberDevice = session.RememberDevice;
+        }
+
+        var accessToken = _accessTokens.Issue(user, assignment, workspace.RoleCode, session.SessionId, mfaVerifiedAtUtc);
+        var refreshToken = await CreateRefreshTokenAsync(user, workspace, session, mfaVerifiedAtUtc);
+        SetRefreshCookie(refreshToken, session.ExpiresAtUtc, rememberDevice);
+        await _securityAudit.RecordAsync(
+            "authentication.login",
+            "SUCCEEDED",
+            Request.Path.Value ?? "api/v1/auth/login",
+            actorUserId: user.Id,
+            targetUserId: user.Id,
+            organisationId: workspace.OrganisationId,
+            resourceType: "role_assignment",
+            resourceId: workspace.AssignmentId.ToString("D"));
+        return new LoginResponse(
+            accessToken.Token,
+            accessToken.ExpiresAtUtc,
+            ToUserResponse(user, workspace, workspaces));
+    }
+
+    private async Task<string> CreateMfaChallengeAsync(
+        LampUser user,
+        string purpose,
+        Guid? roleAssignmentId = null,
+        bool rememberDevice = false)
+    {
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        var activeTokens = await _db.AccountSecurityTokens
+            .Where(item => item.UserId == user.Id && item.Purpose == purpose && item.UsedAtUtc == null)
+            .ToListAsync();
+        foreach (var item in activeTokens)
+        {
+            item.UsedAtUtc = now;
+        }
+
+        _db.AccountSecurityTokens.Add(new AccountSecurityTokenEntity
+        {
+            TokenHash = HashToken(token),
+            UserId = user.Id,
+            RoleAssignmentId = roleAssignmentId,
+            RememberDevice = rememberDevice,
+            Purpose = purpose,
+            CreatedAtUtc = now,
+            ExpiresAtUtc = now.AddMinutes(10)
+        });
+        await _db.SaveChangesAsync();
+        return token;
+    }
+
+    private Task<AccountSecurityTokenEntity?> FindMfaChallengeAsync(string token, params string[] purposes)
+    {
+        var hash = HashToken(token);
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        return _db.AccountSecurityTokens.SingleOrDefaultAsync(item =>
+            item.TokenHash == hash &&
+            purposes.Contains(item.Purpose) &&
+            item.UsedAtUtc == null &&
+            item.ExpiresAtUtc > now);
+    }
+
+    private DateTime? ParseMfaVerifiedAt()
+    {
+        var value = User.FindFirstValue("mfa_verified_at");
+        return long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var timestamp)
+            ? DateTimeOffset.FromUnixTimeSeconds(timestamp).UtcDateTime
+            : null;
+    }
+
+    private static string NormalizeAuthenticatorCode(string code) =>
+        string.Concat(code.Where(char.IsDigit));
 
     private async Task IssueSecurityTokenAsync(LampUser user, string purpose, TimeSpan lifetime)
     {
@@ -402,16 +1019,19 @@ public sealed class AuthController : ControllerBase
         await _db.SaveChangesAsync();
     }
 
-    private void SetRefreshCookie(string token) =>
-        Response.Cookies.Append(RefreshCookieName, token, RefreshCookieOptions());
+    private void SetRefreshCookie(string token, DateTime expiresAtUtc, bool rememberDevice) =>
+        Response.Cookies.Append(
+            RefreshCookieName,
+            token,
+            RefreshCookieOptions(expiresAtUtc, rememberDevice));
 
-    private CookieOptions RefreshCookieOptions() => new()
+    private CookieOptions RefreshCookieOptions(DateTime expiresAtUtc, bool rememberDevice) => new()
     {
         HttpOnly = true,
         Secure = _environment.IsProduction() || HttpContext.Request.IsHttps,
         SameSite = _environment.IsProduction() ? SameSiteMode.None : SameSiteMode.Lax,
         Path = "/api/v1/auth",
-        Expires = DateTimeOffset.UtcNow.AddDays(_options.RefreshTokenDays),
+        Expires = rememberDevice ? new DateTimeOffset(expiresAtUtc) : null,
         IsEssential = true
     };
 
@@ -437,8 +1057,20 @@ public sealed class AuthController : ControllerBase
                 origin is "http://localhost:5173" or "http://localhost:8080" or "http://127.0.0.1:5173");
     }
 
-    private static AuthUserResponse ToUserResponse(LampUser user) =>
-        new(user.Id, user.DisplayName, user.Email ?? string.Empty, user.PlatformRole, user.Grade, user.School);
+    private static AuthUserResponse ToUserResponse(
+        LampUser user,
+        RoleWorkspace activeWorkspace,
+        IReadOnlyList<RoleWorkspace> workspaces) =>
+        new(
+            user.Id,
+            user.DisplayName,
+            user.Email ?? string.Empty,
+            activeWorkspace.RoleCode,
+            user.Grade,
+            user.School,
+            user.AccountNumber,
+            activeWorkspace.AssignmentId,
+            workspaces);
 }
 
 public sealed class RegisterRequest
@@ -456,11 +1088,33 @@ public sealed class RegisterRequest
     [System.ComponentModel.DataAnnotations.StringLength(128, MinimumLength = 12)]
     public string Password { get; set; } = string.Empty;
 
+    [System.ComponentModel.DataAnnotations.Required]
     [System.ComponentModel.DataAnnotations.StringLength(40)]
-    public string? Grade { get; set; }
+    public string Grade { get; set; } = string.Empty;
 
     [System.ComponentModel.DataAnnotations.StringLength(160)]
     public string? School { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.StringLength(100)]
+    public string Country { get; set; } = "South Africa";
+
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.StringLength(160)]
+    public string EducationSystem { get; set; } = "South African National Curriculum Statement (NCS)";
+
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.StringLength(100)]
+    public string Curriculum { get; set; } = "CAPS";
+
+    [System.ComponentModel.DataAnnotations.Range(2000, 2100)]
+    public int AcademicYear { get; set; } = DateTime.UtcNow.Year;
+
+    public Guid? InstitutionId { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.MaxLength(20)]
+    public List<string> SubjectIds { get; set; } = new();
 
     [System.ComponentModel.DataAnnotations.MaxLength(20)]
     public List<string> Subjects { get; set; } = new();
@@ -468,12 +1122,17 @@ public sealed class RegisterRequest
 
 public sealed class LoginRequest
 {
-    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.StringLength(256)]
+    public string? Identifier { get; set; }
+
     [System.ComponentModel.DataAnnotations.EmailAddress]
-    public string Email { get; set; } = string.Empty;
+    [System.ComponentModel.DataAnnotations.StringLength(256)]
+    public string? Email { get; set; }
 
     [System.ComponentModel.DataAnnotations.Required]
     public string Password { get; set; } = string.Empty;
+
+    public bool RememberDevice { get; set; }
 }
 
 public sealed record AuthUserResponse(
@@ -482,7 +1141,10 @@ public sealed record AuthUserResponse(
     string Email,
     string Role,
     string? Grade,
-    string? School);
+    string? School,
+    string AccountNumber,
+    Guid ActiveRoleAssignmentId,
+    IReadOnlyList<RoleWorkspace> Workspaces);
 
 public sealed record LoginResponse(
     string AccessToken,
@@ -491,8 +1153,34 @@ public sealed record LoginResponse(
 
 public sealed record RegistrationResponse(
     string UserId,
+    string AccountNumber,
     string Message,
     bool EmailVerificationRequired);
+
+public sealed record MfaChallengeResponse(string ChallengeToken, bool EnrollmentRequired);
+
+public sealed record MfaEnrollmentStartResponse(string SharedKey, string AuthenticatorUri);
+
+public sealed record MfaEnrollmentCompletionResponse(LoginResponse Session, IEnumerable<string> RecoveryCodes);
+
+public class MfaChallengeRequest
+{
+    [System.ComponentModel.DataAnnotations.Required]
+    public string ChallengeToken { get; set; } = string.Empty;
+}
+
+public sealed class MfaConfirmationRequest : MfaChallengeRequest
+{
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.StringLength(64, MinimumLength = 6)]
+    public string Code { get; set; } = string.Empty;
+}
+
+public sealed class WorkspaceActivationRequest
+{
+    [System.ComponentModel.DataAnnotations.Required]
+    public Guid AssignmentId { get; set; }
+}
 
 public sealed class EmailVerificationRequest
 {

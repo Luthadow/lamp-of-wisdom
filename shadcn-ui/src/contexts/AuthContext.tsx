@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { apiFetch, apiUrl, refreshApiSession, setApiAccessToken } from '@/lib/api';
+import { apiFetch, apiUrl, refreshApiSession, setApiAccessToken, type ApiWorkspace } from '@/lib/api';
 
 export interface User {
   id: string;
@@ -11,6 +11,19 @@ export interface User {
   subjects?: string[];
   avatar?: string;
   createdAt?: string;
+  accountNumber?: string;
+  activeRoleAssignmentId?: string;
+  workspaces?: ApiWorkspace[];
+}
+
+export interface MfaChallenge {
+  challengeToken: string;
+  enrollmentRequired: boolean;
+}
+
+export interface MfaEnrollment {
+  sharedKey: string;
+  authenticatorUri: string;
 }
 
 export interface RegisterInput {
@@ -19,7 +32,11 @@ export interface RegisterInput {
   password: string;
   grade: string;
   school?: string;
-  subjects?: string[];
+  country?: string;
+  educationSystem?: string;
+  curriculum?: string;
+  academicYear?: number;
+  subjectIds: string[];
   role?: string;
 }
 
@@ -29,10 +46,14 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string, selectedRole?: string) => Promise<string>;
   register: {
-    (userData: RegisterInput): Promise<void>;
-    (email: string, password: string, name?: string, grade?: string, subjects?: string[]): Promise<void>;
+    (userData: RegisterInput): Promise<{ emailVerificationRequired: boolean }>;
+    (email: string, password: string, name?: string, grade?: string, subjects?: string[]): Promise<{ emailVerificationRequired: boolean }>;
   };
   logout: () => Promise<void>;
+  mfaChallenge: MfaChallenge | null;
+  mfaEnrollment: MfaEnrollment | null;
+  verifyMfa: (code: string) => Promise<{ destination: string; recoveryCodes: string[] }>;
+  activateWorkspace: (assignmentId: string) => Promise<string | null>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -40,6 +61,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 function dashboardDestination(role?: string): string {
   switch ((role || 'learner').toLowerCase()) {
     case 'parent':
+    case 'parent_guardian':
       return '/parent-connect';
     case 'teacher':
       return '/teacher/dashboard';
@@ -47,13 +69,21 @@ function dashboardDestination(role?: string): string {
       return '/principal/dashboard';
     case 'tutor':
       return '/tutor/dashboard';
+    case 'school_administrator':
+      return '/school-admin';
     case 'district_admin':
     case 'district_user':
+    case 'district_administrator':
+    case 'education_governance_official':
       return '/governance';
     case 'owner':
     case 'super_admin':
     case 'admin':
+    case 'platform_owner':
       return '/admin';
+    case 'platform_operations':
+    case 'platform_support':
+      return '/settings';
     default:
       return '/learner/dashboard';
   }
@@ -81,6 +111,8 @@ async function responseError(response: Response, fallback: string): Promise<Erro
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [mfaChallenge, setMfaChallenge] = useState<MfaChallenge | null>(null);
+  const [mfaEnrollment, setMfaEnrollment] = useState<MfaEnrollment | null>(null);
 
   useEffect(() => {
     try {
@@ -131,6 +163,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw await responseError(response, 'Sign in failed.');
       }
 
+      if (response.status === 202) {
+        const challenge = await response.json() as MfaChallenge;
+        if (!challenge.challengeToken) {
+          throw new Error('The authentication service returned an invalid MFA challenge.');
+        }
+        setMfaChallenge(challenge);
+        setMfaEnrollment(null);
+        if (challenge.enrollmentRequired) {
+          const startResponse = await apiFetch(apiUrl('/api/v1/auth/mfa/enrollment/start'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ challengeToken: challenge.challengeToken })
+          });
+          if (!startResponse.ok) {
+            throw await responseError(startResponse, 'Unable to start authenticator setup.');
+          }
+          setMfaEnrollment(await startResponse.json() as MfaEnrollment);
+        }
+        return '';
+      }
+
       const session = await response.json();
       if (!session.accessToken || !session.user?.id || !session.user?.role) {
         throw new Error('The authentication service returned an invalid session.');
@@ -143,20 +196,85 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       setApiAccessToken(session.accessToken);
       setUser(session.user);
+      setMfaChallenge(null);
+      setMfaEnrollment(null);
       return dashboardDestination(session.user.role);
     } finally {
       setLoading(false);
     }
   };
 
-  const register = async (...args: [RegisterInput] | [string, string, string?, string?, string[]?]): Promise<void> => {
+  const verifyMfa = async (code: string): Promise<{ destination: string; recoveryCodes: string[] }> => {
+    if (!mfaChallenge) {
+      throw new Error('There is no active MFA challenge.');
+    }
+
+    const enrollment = mfaChallenge.enrollmentRequired;
+    const response = await apiFetch(apiUrl(enrollment
+      ? '/api/v1/auth/mfa/enrollment/confirm'
+      : '/api/v1/auth/mfa/verify'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ challengeToken: mfaChallenge.challengeToken, code })
+    });
+    if (!response.ok) {
+      throw await responseError(response, 'MFA verification failed.');
+    }
+
+    const result = await response.json() as {
+      accessToken?: string;
+      user?: User;
+      session?: { accessToken: string; user: User };
+      recoveryCodes?: string[];
+    };
+    const session = result.session ?? result;
+    if (!session.accessToken || !session.user?.id || !session.user?.role) {
+      throw new Error('The authentication service returned an invalid session.');
+    }
+
+    setApiAccessToken(session.accessToken);
+    setUser(session.user);
+    setMfaChallenge(null);
+    setMfaEnrollment(null);
+    return {
+      destination: dashboardDestination(session.user.role),
+      recoveryCodes: result.recoveryCodes ?? []
+    };
+  };
+
+  const activateWorkspace = async (assignmentId: string): Promise<string | null> => {
+    const response = await apiFetch(apiUrl('/api/v1/auth/workspace/activate'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ assignmentId })
+    });
+    if (response.status === 428) {
+      const challenge = await response.json() as MfaChallenge;
+      setMfaChallenge(challenge);
+      setMfaEnrollment(null);
+      return null;
+    }
+    if (!response.ok) {
+      throw await responseError(response, 'Unable to activate this workspace.');
+    }
+
+    const session = await response.json();
+    if (!session.accessToken || !session.user?.id || !session.user?.role) {
+      throw new Error('The authentication service returned an invalid session.');
+    }
+    setApiAccessToken(session.accessToken);
+    setUser(session.user);
+    return dashboardDestination(session.user.role);
+  };
+
+  const register = async (...args: [RegisterInput] | [string, string, string?, string?, string[]?]): Promise<{ emailVerificationRequired: boolean }> => {
     const input: RegisterInput = typeof args[0] === 'string'
       ? {
           email: args[0],
           password: args[1],
           name: args[2] ?? '',
           grade: args[3] ?? '',
-          subjects: args[4]
+          subjectIds: args[4] ?? []
         }
       : args[0];
 
@@ -169,7 +287,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         password: input.password,
         grade: input.grade,
         school: input.school,
-        subjects: input.subjects ?? []
+        country: input.country ?? 'South Africa',
+        educationSystem: input.educationSystem ?? 'South African National Curriculum Statement (NCS)',
+        curriculum: input.curriculum ?? 'CAPS',
+        academicYear: input.academicYear ?? new Date().getFullYear(),
+        subjectIds: input.subjectIds
       })
     });
     if (!response.ok) {
@@ -181,9 +303,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       message?: string;
       emailVerificationRequired?: boolean;
     };
-    if (registration.emailVerificationRequired) {
-      return;
-    }
+    return { emailVerificationRequired: Boolean(registration.emailVerificationRequired) };
   };
 
   const logout = async (): Promise<void> => {
@@ -195,11 +315,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setApiAccessToken(null);
       setUser(null);
+      setMfaChallenge(null);
+      setMfaEnrollment(null);
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, isLoading: loading, login, register, logout }}>
+    <AuthContext.Provider value={{
+      user,
+      loading,
+      isLoading: loading,
+      login,
+      register,
+      logout,
+      mfaChallenge,
+      mfaEnrollment,
+      verifyMfa,
+      activateWorkspace
+    }}>
       {children}
     </AuthContext.Provider>
   );

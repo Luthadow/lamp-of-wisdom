@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace LampOfWisdom.Backend.Controllers;
 
 [ApiController]
-[Authorize(Roles = "tutor")]
+[Authorize(Roles = PlatformRoleCodes.Tutor)]
 [Route("api/v1/tutor")]
 public class TutorPortalController : ControllerBase
 {

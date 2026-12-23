@@ -182,7 +182,7 @@ public class AiController : ControllerBase
     public IActionResult GetUsageRecords()
     {
         var records = _costGovernance.GetUsageRecords();
-        if (User.IsInRole("owner"))
+        if (User.IsInRole(PlatformRoleCodes.PlatformOwner))
         {
             return Ok(records);
         }

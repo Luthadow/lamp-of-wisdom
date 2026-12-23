@@ -1,3 +1,4 @@
+using LampOfWisdom.Backend.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,7 +14,7 @@ public class StaffEnrollmentDto
 }
 
 [ApiController]
-[Authorize(Roles = "principal")]
+[Authorize(Roles = PlatformRoleCodes.Principal + "," + PlatformRoleCodes.SchoolAdministrator)]
 [Route("api/v1/school")]
 public class SchoolAdminController : ControllerBase
 {

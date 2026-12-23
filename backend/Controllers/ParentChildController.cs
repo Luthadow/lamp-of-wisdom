@@ -37,7 +37,7 @@ public class ParentLinkRelationshipDto
 }
 
 [ApiController]
-[Authorize(Roles = "parent")]
+[Authorize]
 [Route("api/v1/parent")]
 public class ParentChildController : ControllerBase
 {
@@ -61,7 +61,7 @@ public class ParentChildController : ControllerBase
             return Forbid();
         }
 
-        var learner = await _users.FindByIdAsync(request.LearnerAccountNumber);
+        var learner = await FindLearnerByAccountNumberAsync(request.LearnerAccountNumber);
         if (learner is null || learner.PlatformRole != "learner")
         {
             return NotFound();
@@ -118,7 +118,7 @@ public class ParentChildController : ControllerBase
             return Forbid();
         }
 
-        var learner = await _users.FindByIdAsync(request.LearnerAccountNumber);
+        var learner = await FindLearnerByAccountNumberAsync(request.LearnerAccountNumber);
         if (learner is null)
         {
             return NotFound();
@@ -139,6 +139,43 @@ public class ParentChildController : ControllerBase
 
         link.Status = "ACTIVE";
         link.VerifiedAtUtc = DateTime.UtcNow;
+        var parentRoleId = IdentityCatalog.RoleIdFor(PlatformRoleCodes.ParentGuardian);
+        if (!await _db.UserRoleAssignments.AnyAsync(assignment =>
+                assignment.UserId == parentId &&
+                assignment.RoleId == parentRoleId &&
+                assignment.Status == IdentityStatusCodes.Active &&
+                assignment.OrganisationId == null &&
+                assignment.OrganisationUnitId == null))
+        {
+            var roleAssignment = new UserRoleAssignmentEntity
+            {
+                UserId = parentId,
+                RoleId = parentRoleId,
+                Status = IdentityStatusCodes.Active,
+                AssignedByUserId = parentId,
+                EffectiveAtUtc = DateTime.UtcNow
+            };
+            _db.UserRoleAssignments.Add(roleAssignment);
+            _db.RoleAssignmentHistory.Add(new RoleAssignmentHistoryEntity
+            {
+                AssignmentId = roleAssignment.AssignmentId,
+                ActorUserId = parentId,
+                Action = "VERIFIED",
+                Reason = "Guardian role activated after learner relationship verification.",
+                CorrelationId = HttpContext.TraceIdentifier
+            });
+        }
+        _db.SecurityAuditEvents.Add(new SecurityAuditEventEntity
+        {
+            ActorUserId = parentId,
+            TargetUserId = learner.Id,
+            Action = "guardian.relationship.verified",
+            Result = "SUCCEEDED",
+            CorrelationId = HttpContext.TraceIdentifier,
+            SourceContext = Request.Path.Value ?? "api/v1/parent/link/verify",
+            ResourceType = "parent_learner_link",
+            ResourceId = link.LinkId
+        });
         await _db.SaveChangesAsync();
         return Ok(new
         {
@@ -162,7 +199,7 @@ public class ParentChildController : ControllerBase
         var links = await _db.ParentLearnerLinks
             .Where(item => item.ParentId == parentId && item.Status != "REVOKED")
             .ToListAsync();
-        var learner = await _users.FindByIdAsync(request.LearnerAccountNumber);
+        var learner = await FindLearnerByAccountNumberAsync(request.LearnerAccountNumber);
         var link = learner is null
             ? null
             : links.SingleOrDefault(item => item.LearnerId == learner.Id);
@@ -179,12 +216,13 @@ public class ParentChildController : ControllerBase
 
     /// <summary>Linked children are unavailable until identity verification and durable relationship storage are configured.</summary>
     [HttpGet("children/{parentId}")]
+    [Authorize(Roles = PlatformRoleCodes.ParentGuardian)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> GetLinkedChildren(string parentId)
     {
         var callerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(callerId) ||
-            (!User.IsInRole("owner") && !string.Equals(callerId, parentId, StringComparison.Ordinal)))
+            (!User.IsInRole(PlatformRoleCodes.PlatformOwner) && !string.Equals(callerId, parentId, StringComparison.Ordinal)))
         {
             return Forbid();
         }
@@ -202,7 +240,7 @@ public class ParentChildController : ControllerBase
                 {
                     RelationshipId = link.LinkId,
                     ParentId = link.ParentId,
-                    LearnerAccountNumber = learner.Id,
+                    LearnerAccountNumber = learner.AccountNumber,
                     LearnerName = learner.DisplayName,
                     Grade = learner.Grade ?? string.Empty,
                     School = learner.School ?? string.Empty,
@@ -216,4 +254,11 @@ public class ParentChildController : ControllerBase
 
     private static string HashOtp(string otp) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(otp)));
+
+    private async Task<LampUser?> FindLearnerByAccountNumberAsync(string accountNumber)
+    {
+        var normalizedNumber = accountNumber.Trim().ToUpperInvariant();
+        return await _users.Users.SingleOrDefaultAsync(user =>
+            user.AccountNumber == normalizedNumber || user.Id == accountNumber.Trim());
+    }
 }

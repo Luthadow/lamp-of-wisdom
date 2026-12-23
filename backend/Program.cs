@@ -7,11 +7,13 @@ using LampOfWisdom.Backend.Tests;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
 
 if (args.Contains("--test-tutor-applications"))
 {
@@ -19,9 +21,17 @@ if (args.Contains("--test-tutor-applications"))
     return;
 }
 
+if (args.Contains("--test-curriculum-catalogue"))
+{
+    CurriculumCatalogueTests.RunAllTests();
+    return;
+}
+
 if (args.Contains("--test"))
 {
     TutorApplicationWorkflowTests.RunAllTests();
+    Console.WriteLine();
+    CurriculumCatalogueTests.RunAllTests();
     Console.WriteLine();
     PayFastIntegrationTests.RunAllTests();
     Console.WriteLine();
@@ -77,7 +87,26 @@ builder.WebHost.UseUrls($"http://*:{port}");
 // Add services to the container.
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("authentication", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
 builder.Services.AddSingleton(jwtOptions);
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IRoleAssignmentService, RoleAssignmentService>();
+builder.Services.AddScoped<ISecurityAuditService, SecurityAuditService>();
+builder.Services.AddScoped<ICurriculumCatalogueService, CurriculumCatalogueService>();
 builder.Services.AddDbContext<LampDbContext>(options =>
 {
     options.UseNpgsql(connectionString);
@@ -97,7 +126,8 @@ builder.Services
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<LampDbContext>()
-    .AddSignInManager();
+    .AddSignInManager()
+    .AddDefaultTokenProviders();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -121,7 +151,7 @@ builder.Services.AddAuthorization(options =>
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
         .Build();
-    options.AddPolicy("PlatformOwner", policy => policy.RequireRole("owner"));
+    options.AddPolicy("PlatformOwner", policy => policy.RequireRole(PlatformRoleCodes.PlatformOwner));
 });
 builder.Services.AddScoped<IAccessTokenService, AccessTokenService>();
 builder.Services.AddSwaggerGen(c =>
@@ -177,14 +207,21 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<LampDbContext>();
-    if (db.Database.IsRelational())
+    var migrationDb = scope.ServiceProvider.GetRequiredService<LampDbContext>();
+    var applyMigrations = builder.Configuration.GetValue<bool>("APPLY_DATABASE_MIGRATIONS");
+    if (!applyMigrations)
     {
-        await db.Database.MigrateAsync();
+        app.Logger.LogInformation(
+            "Automatic database migration is disabled. Apply reviewed migrations through the approved deployment process.");
     }
-    else
+
+    if (applyMigrations && migrationDb.Database.IsRelational())
     {
-        await db.Database.EnsureCreatedAsync();
+        await migrationDb.Database.MigrateAsync();
+    }
+    else if (applyMigrations)
+    {
+        await migrationDb.Database.EnsureCreatedAsync();
     }
 
     var bootstrapEmail = builder.Configuration["BOOTSTRAP_OWNER_EMAIL"];
@@ -206,7 +243,8 @@ using (var scope = app.Services.CreateScope())
                 Email = bootstrapEmail.Trim(),
                 EmailConfirmed = true,
                 DisplayName = "Platform Owner",
-                PlatformRole = "owner"
+                PlatformRole = "owner",
+                AccountStatus = IdentityStatusCodes.Active
             };
             var result = await users.CreateAsync(owner, bootstrapPassword);
             if (!result.Succeeded)
@@ -214,7 +252,7 @@ using (var scope = app.Services.CreateScope())
                 throw new InvalidOperationException($"Initial owner provisioning failed: {string.Join("; ", result.Errors.Select(error => error.Description))}");
             }
         }
-        else if (owner.PlatformRole != "owner")
+        if (owner.PlatformRole != "owner")
         {
             owner.PlatformRole = "owner";
             var result = await users.UpdateAsync(owner);
@@ -222,6 +260,24 @@ using (var scope = app.Services.CreateScope())
             {
                 throw new InvalidOperationException($"Initial owner role update failed: {string.Join("; ", result.Errors.Select(error => error.Description))}");
             }
+        }
+
+        var db = scope.ServiceProvider.GetRequiredService<LampDbContext>();
+        var platformOwnerRoleId = IdentityCatalog.RoleIdFor(PlatformRoleCodes.PlatformOwner);
+        if (!await db.UserRoleAssignments.AnyAsync(assignment =>
+                assignment.UserId == owner.Id &&
+                assignment.RoleId == platformOwnerRoleId &&
+                assignment.Status == IdentityStatusCodes.Active))
+        {
+            db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+            {
+                UserId = owner.Id,
+                RoleId = platformOwnerRoleId,
+                Status = IdentityStatusCodes.Active,
+                LegacyRoleCode = "owner",
+                EffectiveAtUtc = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
         }
     }
 }
@@ -260,9 +316,11 @@ app.UseSwaggerUI(c =>
 {
     c.SwaggerEndpoint("/swagger/v1/swagger.json", "Lamp of Wisdom API v1");
 });
-
+app.UseRouting();
 app.UseCors("AllowStagingFrontend");
 app.UseAuthentication();
+app.UseRateLimiter();
+app.UseMiddleware<ActiveRoleAssignmentMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
 

@@ -327,12 +327,14 @@ public class DualPdfZipExportResponseDto
 public class LibraryBookDto
 {
     public string BookId { get; set; } = string.Empty;
+    public string CanonicalSubjectId { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string Author { get; set; } = string.Empty;
     public string Publisher { get; set; } = "Lamp of Wisdom Publishing";
     public string Isbn { get; set; } = string.Empty;
     public string Subject { get; set; } = "Mathematics";
     public string Grade { get; set; } = "Grade 12";
+    public int GradeNumber { get; set; } = 12;
     public string Curriculum { get; set; } = "CAPS";
     public decimal AnnualPriceZAR { get; set; } = 150.00m;
     public string CoverImageUrl { get; set; } = "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=300";

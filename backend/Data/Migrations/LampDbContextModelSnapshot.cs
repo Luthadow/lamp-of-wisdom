@@ -39,7 +39,14 @@ namespace LampOfWisdom.Backend.Data.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<bool>("RememberDevice")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("RoleAssignmentId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("UsedAtUtc")
+                        .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("UserId")
@@ -47,6 +54,8 @@ namespace LampOfWisdom.Backend.Data.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("TokenHash");
+
+                    b.HasIndex("RoleAssignmentId");
 
                     b.HasIndex("UserId", "Purpose", "ExpiresAtUtc");
 
@@ -252,6 +261,10632 @@ namespace LampOfWisdom.Backend.Data.Migrations
                     b.ToTable("ai_usage_records", (string)null);
                 });
 
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumAssessmentRequirementEntity", b =>
+                {
+                    b.Property<Guid>("RequirementId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("ApprovedForUse")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AssessmentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("CurriculumVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateOnly?>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("LastVerifiedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("NodeId")
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("SourceAuthority")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("SourceDocument")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("SubjectId")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("VerificationNotes")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<decimal?>("WeightPercentage")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.HasKey("RequirementId");
+
+                    b.HasIndex("NodeId");
+
+                    b.HasIndex("SubjectId", "NodeId", "AssessmentType");
+
+                    b.ToTable("curriculum_assessment_requirements", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumLearningNodeEntity", b =>
+                {
+                    b.Property<string>("NodeId")
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<bool>("ApprovedForUse")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("CurriculumVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateOnly?>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("LastVerifiedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("NodeType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("OfficialCode")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("ParentNodeId")
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("SourceAuthority")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("SourceDocument")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("SubjectId")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<string>("VerificationNotes")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("NodeId");
+
+                    b.HasIndex("ParentNodeId");
+
+                    b.HasIndex("SubjectId", "ParentNodeId", "NodeType");
+
+                    b.ToTable("curriculum_learning_nodes", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumPolicyRuleEntity", b =>
+                {
+                    b.Property<string>("RuleId")
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<bool>("ApprovedForUse")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Curriculum")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("CurriculumVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("EducationSystem")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<DateOnly?>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LastVerifiedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("MaximumGrade")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MinimumGrade")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("RuleDefinitionJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("RuleType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("SourceAuthority")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("SourceDocument")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("VerificationNotes")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("RuleId");
+
+                    b.HasIndex("Country", "Curriculum", "MinimumGrade", "MaximumGrade", "IsActive");
+
+                    b.ToTable("curriculum_policy_rules", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            RuleId = "caps.za.intermediate.selection-structure",
+                            ApprovedForUse = false,
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            IsActive = false,
+                            MaximumGrade = 6,
+                            MinimumGrade = 4,
+                            PolicyVersion = "UNVERIFIED",
+                            RuleDefinitionJson = "{}",
+                            RuleType = "UNVERIFIED_POLICY_PLACEHOLDER",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            VerificationNotes = "Verify required subject structure, language pathways, and any approved additional options. No selection rule is active.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            RuleId = "caps.za.senior.selection-structure",
+                            ApprovedForUse = false,
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            IsActive = false,
+                            MaximumGrade = 9,
+                            MinimumGrade = 7,
+                            PolicyVersion = "UNVERIFIED",
+                            RuleDefinitionJson = "{}",
+                            RuleType = "UNVERIFIED_POLICY_PLACEHOLDER",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            VerificationNotes = "Verify the nine prescribed subject areas, language pathways, and approved additional or vocational options. No selection rule is active.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            RuleId = "caps.za.fet.nsc-subject-combinations",
+                            ApprovedForUse = false,
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            IsActive = false,
+                            MaximumGrade = 12,
+                            MinimumGrade = 10,
+                            PolicyVersion = "UNVERIFIED",
+                            RuleDefinitionJson = "{}",
+                            RuleType = "UNVERIFIED_POLICY_PLACEHOLDER",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            VerificationNotes = "Verify NSC compulsory-subject rules, Group A/Group B combinations, prerequisites, technical pathways, and subject-change policy. None are encoded or active.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        });
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumSubjectRecordEntity", b =>
+                {
+                    b.Property<string>("SubjectId")
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<bool>("ApprovedForSelection")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("CanonicalSubjectId")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Classification")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Curriculum")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("CurriculumVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("EducationSystem")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<DateOnly?>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Grade")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsSelectable")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LanguageLevel")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTime?>("LastVerifiedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("OfficialSubjectCode")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("ParentSubjectId")
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("Phase")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("SelectionGroup")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("SourceAuthority")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("SourceDocument")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("SubjectName")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("VerificationNotes")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("SubjectId");
+
+                    b.HasIndex("ParentSubjectId");
+
+                    b.HasIndex("CanonicalSubjectId", "Grade");
+
+                    b.HasIndex("Country", "Curriculum", "Grade");
+
+                    b.ToTable("curriculum_subject_records", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.mathematics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.mathematics",
+                            Category = "Mathematics",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "intermediate_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Mathematics",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.natural_sciences_and_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.natural_sciences_and_technology",
+                            Category = "Natural Sciences and Technology",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "intermediate_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Natural Sciences and Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.social_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.social_sciences",
+                            Category = "Social Sciences",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "intermediate_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Social Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.life_skills",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.life_skills",
+                            Category = "Life Skills",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "intermediate_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Life Skills",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.afrikaans.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Afrikaans Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.afrikaans.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Afrikaans First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.english.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "English Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.english.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "English First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.isindebele.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiNdebele Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.isindebele.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiNdebele First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.isixhosa.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiXhosa Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.isixhosa.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiXhosa First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.isizulu.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiZulu Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.isizulu.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiZulu First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.sepedi.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Sepedi Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.sepedi.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Sepedi First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.sesotho.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Sesotho Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.sesotho.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Sesotho First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.setswana.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Setswana Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.setswana.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Setswana First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.siswati.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "siSwati Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.siswati.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "siSwati First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.tshivenda.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Tshivenda Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.tshivenda.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Tshivenda First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.itsonga.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "itsonga Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.itsonga.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "itsonga First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.language.sasl.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sasl.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "South African Sign Language Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.life_skills.personal_and_social_wellbeing",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.personal_and_social_wellbeing",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade4.life_skills",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Personal and Social Well-being",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.life_skills.physical_education",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.physical_education",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade4.life_skills",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Physical Education",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade4.life_skills.creative_arts",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.creative_arts",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 4,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade4.life_skills",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Creative Arts",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.mathematics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.mathematics",
+                            Category = "Mathematics",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "intermediate_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Mathematics",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.natural_sciences_and_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.natural_sciences_and_technology",
+                            Category = "Natural Sciences and Technology",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "intermediate_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Natural Sciences and Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.social_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.social_sciences",
+                            Category = "Social Sciences",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "intermediate_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Social Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.life_skills",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.life_skills",
+                            Category = "Life Skills",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "intermediate_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Life Skills",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.afrikaans.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Afrikaans Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.afrikaans.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Afrikaans First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.english.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "English Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.english.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "English First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.isindebele.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiNdebele Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.isindebele.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiNdebele First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.isixhosa.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiXhosa Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.isixhosa.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiXhosa First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.isizulu.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiZulu Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.isizulu.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiZulu First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.sepedi.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Sepedi Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.sepedi.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Sepedi First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.sesotho.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Sesotho Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.sesotho.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Sesotho First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.setswana.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Setswana Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.setswana.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Setswana First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.siswati.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "siSwati Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.siswati.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "siSwati First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.tshivenda.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Tshivenda Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.tshivenda.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Tshivenda First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.itsonga.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "itsonga Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.itsonga.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "itsonga First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.language.sasl.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sasl.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "South African Sign Language Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.life_skills.personal_and_social_wellbeing",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.personal_and_social_wellbeing",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade5.life_skills",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Personal and Social Well-being",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.life_skills.physical_education",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.physical_education",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade5.life_skills",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Physical Education",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade5.life_skills.creative_arts",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.creative_arts",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 5,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade5.life_skills",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Creative Arts",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.mathematics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.mathematics",
+                            Category = "Mathematics",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "intermediate_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Mathematics",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.natural_sciences_and_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.natural_sciences_and_technology",
+                            Category = "Natural Sciences and Technology",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "intermediate_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Natural Sciences and Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.social_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.social_sciences",
+                            Category = "Social Sciences",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "intermediate_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Social Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.life_skills",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.life_skills",
+                            Category = "Life Skills",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "intermediate_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Life Skills",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.afrikaans.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Afrikaans Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.afrikaans.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Afrikaans First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.english.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "English Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.english.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "English First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.isindebele.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiNdebele Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.isindebele.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiNdebele First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.isixhosa.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiXhosa Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.isixhosa.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiXhosa First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.isizulu.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiZulu Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.isizulu.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "isiZulu First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.sepedi.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Sepedi Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.sepedi.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Sepedi First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.sesotho.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Sesotho Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.sesotho.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Sesotho First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.setswana.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Setswana Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.setswana.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Setswana First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.siswati.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "siSwati Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.siswati.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "siSwati First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.tshivenda.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Tshivenda Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.tshivenda.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Tshivenda First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.itsonga.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "itsonga Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.itsonga.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "itsonga First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.language.sasl.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sasl.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "South African Sign Language Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.life_skills.personal_and_social_wellbeing",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.personal_and_social_wellbeing",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade6.life_skills",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Personal and Social Well-being",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.life_skills.physical_education",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.physical_education",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade6.life_skills",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Physical Education",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade6.life_skills.creative_arts",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.creative_arts",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 6,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade6.life_skills",
+                            Phase = "Intermediate",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Intermediate Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx",
+                            SubjectName = "Creative Arts",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.mathematics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.mathematics",
+                            Category = "Mathematics",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Mathematics",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.natural_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.natural_sciences",
+                            Category = "Natural Sciences",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Natural Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.social_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.social_sciences",
+                            Category = "Social Sciences",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Social Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technology",
+                            Category = "Technology",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.economic_and_management_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.economic_and_management_sciences",
+                            Category = "Economic and Management Sciences",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Economic and Management Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.life_orientation",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.life_orientation",
+                            Category = "Life Orientation",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Life Orientation",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.creative_arts",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.creative_arts",
+                            Category = "Creative Arts",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Creative Arts",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.afrikaans.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Afrikaans Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.afrikaans.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Afrikaans First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.english.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "English Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.english.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "English First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.isindebele.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiNdebele Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.isindebele.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiNdebele First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.isixhosa.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiXhosa Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.isixhosa.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiXhosa First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.isizulu.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiZulu Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.isizulu.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiZulu First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.sepedi.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Sepedi Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.sepedi.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Sepedi First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.sesotho.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Sesotho Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.sesotho.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Sesotho First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.setswana.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Setswana Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.setswana.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Setswana First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.siswati.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "siSwati Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.siswati.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "siSwati First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.tshivenda.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Tshivenda Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.tshivenda.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Tshivenda First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.itsonga.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "itsonga Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.itsonga.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "itsonga First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.language.sasl.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sasl.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "South African Sign Language Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.social_sciences.geography",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.geography",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade7.social_sciences",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Geography",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.social_sciences.history",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.history",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade7.social_sciences",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "History",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.creative_arts.visual_arts",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.visual_arts",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade7.creative_arts",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Visual Arts",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.creative_arts.music",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.music",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade7.creative_arts",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Music",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.creative_arts.dance",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.dance",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade7.creative_arts",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Dance",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade7.creative_arts.drama",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.drama",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 7,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade7.creative_arts",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Drama",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.mathematics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.mathematics",
+                            Category = "Mathematics",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Mathematics",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.natural_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.natural_sciences",
+                            Category = "Natural Sciences",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Natural Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.social_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.social_sciences",
+                            Category = "Social Sciences",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Social Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technology",
+                            Category = "Technology",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.economic_and_management_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.economic_and_management_sciences",
+                            Category = "Economic and Management Sciences",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Economic and Management Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.life_orientation",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.life_orientation",
+                            Category = "Life Orientation",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Life Orientation",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.creative_arts",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.creative_arts",
+                            Category = "Creative Arts",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Creative Arts",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.afrikaans.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Afrikaans Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.afrikaans.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Afrikaans First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.english.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "English Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.english.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "English First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.isindebele.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiNdebele Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.isindebele.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiNdebele First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.isixhosa.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiXhosa Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.isixhosa.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiXhosa First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.isizulu.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiZulu Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.isizulu.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiZulu First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.sepedi.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Sepedi Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.sepedi.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Sepedi First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.sesotho.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Sesotho Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.sesotho.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Sesotho First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.setswana.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Setswana Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.setswana.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Setswana First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.siswati.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "siSwati Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.siswati.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "siSwati First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.tshivenda.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Tshivenda Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.tshivenda.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Tshivenda First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.itsonga.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "itsonga Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.itsonga.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "itsonga First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.language.sasl.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sasl.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "South African Sign Language Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.social_sciences.geography",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.geography",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade8.social_sciences",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Geography",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.social_sciences.history",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.history",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade8.social_sciences",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "History",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.creative_arts.visual_arts",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.visual_arts",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade8.creative_arts",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Visual Arts",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.creative_arts.music",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.music",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade8.creative_arts",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Music",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.creative_arts.dance",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.dance",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade8.creative_arts",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Dance",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade8.creative_arts.drama",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.drama",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 8,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade8.creative_arts",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Drama",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.mathematics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.mathematics",
+                            Category = "Mathematics",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Mathematics",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.natural_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.natural_sciences",
+                            Category = "Natural Sciences",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Natural Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.social_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.social_sciences",
+                            Category = "Social Sciences",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Social Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technology",
+                            Category = "Technology",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.economic_and_management_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.economic_and_management_sciences",
+                            Category = "Economic and Management Sciences",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Economic and Management Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.life_orientation",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.life_orientation",
+                            Category = "Life Orientation",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Life Orientation",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.creative_arts",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.creative_arts",
+                            Category = "Creative Arts",
+                            Classification = "PROVISIONAL_PRESCRIBED",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "senior_core",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Creative Arts",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.afrikaans.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Afrikaans Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.afrikaans.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Afrikaans First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.english.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "English Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.english.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "English First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.isindebele.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiNdebele Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.isindebele.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiNdebele First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.isixhosa.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiXhosa Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.isixhosa.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiXhosa First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.isizulu.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiZulu Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.isizulu.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "isiZulu First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.sepedi.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Sepedi Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.sepedi.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Sepedi First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.sesotho.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Sesotho Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.sesotho.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Sesotho First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.setswana.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Setswana Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.setswana.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Setswana First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.siswati.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "siSwati Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.siswati.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "siSwati First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.tshivenda.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Tshivenda Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.tshivenda.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Tshivenda First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.itsonga.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "itsonga Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.itsonga.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "itsonga First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.language.sasl.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sasl.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "South African Sign Language Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.social_sciences.geography",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.geography",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade9.social_sciences",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Geography",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.social_sciences.history",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.history",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade9.social_sciences",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "History",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.creative_arts.visual_arts",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.visual_arts",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade9.creative_arts",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Visual Arts",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.creative_arts.music",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.music",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade9.creative_arts",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Music",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.creative_arts.dance",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.dance",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade9.creative_arts",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Dance",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade9.creative_arts.drama",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.learning_area.drama",
+                            Category = "Learning Area",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 9,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade9.creative_arts",
+                            Phase = "Senior",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS Senior Phase landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx",
+                            SubjectName = "Drama",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.life_orientation",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.life_orientation",
+                            Category = "Life Orientation",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_life_orientation",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Life Orientation",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.mathematics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.mathematics",
+                            Category = "Mathematics",
+                            Classification = "PROVISIONAL_COMPULSORY_CHOICE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_mathematics_choice",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Mathematics",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.mathematical_literacy",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.mathematical_literacy",
+                            Category = "Mathematical Literacy",
+                            Classification = "PROVISIONAL_COMPULSORY_CHOICE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_mathematics_choice",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Mathematical Literacy",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.afrikaans.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Afrikaans Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.afrikaans.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Afrikaans First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.afrikaans.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Afrikaans Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.english.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "English Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.english.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "English First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.english.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "English Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.isindebele.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiNdebele Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.isindebele.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiNdebele First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.isindebele.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiNdebele Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.isixhosa.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiXhosa Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.isixhosa.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiXhosa First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.isixhosa.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiXhosa Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.isizulu.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiZulu Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.isizulu.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiZulu First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.isizulu.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiZulu Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.sepedi.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sepedi Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.sepedi.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sepedi First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.sepedi.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sepedi Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.sesotho.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sesotho Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.sesotho.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sesotho First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.sesotho.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sesotho Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.setswana.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Setswana Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.setswana.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Setswana First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.setswana.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Setswana Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.siswati.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "siSwati Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.siswati.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "siSwati First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.siswati.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "siSwati Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.tshivenda.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Tshivenda Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.tshivenda.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Tshivenda First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.tshivenda.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Tshivenda Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.itsonga.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "itsonga Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.itsonga.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "itsonga First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.itsonga.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "itsonga Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.sasl.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sasl.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "South African Sign Language Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.french.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.french.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "French Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.language.mandarin.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.mandarin.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Mandarin Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.agricultural_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.agricultural_sciences",
+                            Category = "Agriculture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Agricultural Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.agricultural_management_practices",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.agricultural_management_practices",
+                            Category = "Agriculture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Agricultural Management Practices",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.agricultural_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.agricultural_technology",
+                            Category = "Agriculture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Agricultural Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.accounting",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.accounting",
+                            Category = "Business and Commerce",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Accounting",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.business_studies",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.business_studies",
+                            Category = "Business and Commerce",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Business Studies",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.economics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.economics",
+                            Category = "Business and Commerce",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Economics",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.dance_studies",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.dance_studies",
+                            Category = "Arts and Culture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Dance Studies",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.design",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.design",
+                            Category = "Arts and Culture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Design",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.dramatic_arts",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.dramatic_arts",
+                            Category = "Arts and Culture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Dramatic Arts",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.music",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.music",
+                            Category = "Arts and Culture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Music",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.visual_arts",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.visual_arts",
+                            Category = "Arts and Culture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Visual Arts",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.engineering_graphics_and_design",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.engineering_graphics_and_design",
+                            Category = "Engineering and Technology",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Engineering Graphics and Design",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.civil_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.civil_technology",
+                            Category = "Engineering and Technology",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Civil Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.electrical_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.electrical_technology",
+                            Category = "Engineering and Technology",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Electrical Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.mechanical_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.mechanical_technology",
+                            Category = "Engineering and Technology",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Mechanical Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.computer_applications_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.computer_applications_technology",
+                            Category = "Computer Studies",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Computer Applications Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.information_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.information_technology",
+                            Category = "Computer Studies",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Information Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.life_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.life_sciences",
+                            Category = "Natural and Life Sciences",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Life Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.physical_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.physical_sciences",
+                            Category = "Natural and Life Sciences",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Physical Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.marine_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.marine_sciences",
+                            Category = "Natural and Life Sciences",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Marine Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.technical_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_sciences",
+                            Category = "Natural and Life Sciences",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Technical Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.technical_mathematics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_mathematics",
+                            Category = "Mathematics",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Technical Mathematics",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.geography",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.geography",
+                            Category = "Humanities",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Geography",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.history",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.history",
+                            Category = "Humanities",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "History",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.religion_studies",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.religion_studies",
+                            Category = "Humanities",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Religion Studies",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.consumer_studies",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.consumer_studies",
+                            Category = "Services",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Consumer Studies",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.hospitality_studies",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.hospitality_studies",
+                            Category = "Services",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Hospitality Studies",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.tourism",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.tourism",
+                            Category = "Services",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Tourism",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.sport_and_exercise_science",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.sport_and_exercise_science",
+                            Category = "Sport",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sport and Exercise Science",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.civil_technology.construction",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.civil_technology.construction",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade10.civil_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Construction Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.civil_technology.woodworking",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.civil_technology.woodworking",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade10.civil_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Woodworking Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.civil_technology.civil_services",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.civil_technology.civil_services",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade10.civil_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Civil Services Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.electrical_technology.power_systems",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.electrical_technology.power_systems",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade10.electrical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Power Systems Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.electrical_technology.electronics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.electrical_technology.electronics",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade10.electrical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Electronics Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.electrical_technology.digital_systems",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.electrical_technology.digital_systems",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade10.electrical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Digital Systems Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.mechanical_technology.automotive",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.mechanical_technology.automotive",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade10.mechanical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Automotive Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.mechanical_technology.fitting_and_machining",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.mechanical_technology.fitting_and_machining",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade10.mechanical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Fitting and Machining Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade10.mechanical_technology.welding_and_metalwork",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.mechanical_technology.welding_and_metalwork",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 10,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade10.mechanical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Welding and Metalwork Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.life_orientation",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.life_orientation",
+                            Category = "Life Orientation",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_life_orientation",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Life Orientation",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.mathematics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.mathematics",
+                            Category = "Mathematics",
+                            Classification = "PROVISIONAL_COMPULSORY_CHOICE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_mathematics_choice",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Mathematics",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.mathematical_literacy",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.mathematical_literacy",
+                            Category = "Mathematical Literacy",
+                            Classification = "PROVISIONAL_COMPULSORY_CHOICE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_mathematics_choice",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Mathematical Literacy",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.afrikaans.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Afrikaans Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.afrikaans.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Afrikaans First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.afrikaans.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Afrikaans Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.english.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "English Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.english.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "English First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.english.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "English Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.isindebele.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiNdebele Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.isindebele.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiNdebele First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.isindebele.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiNdebele Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.isixhosa.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiXhosa Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.isixhosa.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiXhosa First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.isixhosa.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiXhosa Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.isizulu.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiZulu Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.isizulu.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiZulu First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.isizulu.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiZulu Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.sepedi.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sepedi Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.sepedi.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sepedi First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.sepedi.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sepedi Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.sesotho.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sesotho Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.sesotho.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sesotho First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.sesotho.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sesotho Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.setswana.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Setswana Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.setswana.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Setswana First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.setswana.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Setswana Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.siswati.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "siSwati Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.siswati.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "siSwati First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.siswati.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "siSwati Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.tshivenda.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Tshivenda Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.tshivenda.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Tshivenda First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.tshivenda.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Tshivenda Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.itsonga.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "itsonga Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.itsonga.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "itsonga First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.itsonga.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "itsonga Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.sasl.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sasl.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "South African Sign Language Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.french.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.french.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "French Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.language.mandarin.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.mandarin.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Mandarin Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.agricultural_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.agricultural_sciences",
+                            Category = "Agriculture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Agricultural Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.agricultural_management_practices",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.agricultural_management_practices",
+                            Category = "Agriculture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Agricultural Management Practices",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.agricultural_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.agricultural_technology",
+                            Category = "Agriculture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Agricultural Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.accounting",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.accounting",
+                            Category = "Business and Commerce",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Accounting",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.business_studies",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.business_studies",
+                            Category = "Business and Commerce",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Business Studies",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.economics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.economics",
+                            Category = "Business and Commerce",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Economics",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.dance_studies",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.dance_studies",
+                            Category = "Arts and Culture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Dance Studies",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.design",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.design",
+                            Category = "Arts and Culture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Design",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.dramatic_arts",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.dramatic_arts",
+                            Category = "Arts and Culture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Dramatic Arts",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.music",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.music",
+                            Category = "Arts and Culture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Music",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.visual_arts",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.visual_arts",
+                            Category = "Arts and Culture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Visual Arts",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.engineering_graphics_and_design",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.engineering_graphics_and_design",
+                            Category = "Engineering and Technology",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Engineering Graphics and Design",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.civil_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.civil_technology",
+                            Category = "Engineering and Technology",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Civil Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.electrical_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.electrical_technology",
+                            Category = "Engineering and Technology",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Electrical Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.mechanical_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.mechanical_technology",
+                            Category = "Engineering and Technology",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Mechanical Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.computer_applications_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.computer_applications_technology",
+                            Category = "Computer Studies",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Computer Applications Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.information_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.information_technology",
+                            Category = "Computer Studies",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Information Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.life_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.life_sciences",
+                            Category = "Natural and Life Sciences",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Life Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.physical_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.physical_sciences",
+                            Category = "Natural and Life Sciences",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Physical Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.marine_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.marine_sciences",
+                            Category = "Natural and Life Sciences",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Marine Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.technical_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_sciences",
+                            Category = "Natural and Life Sciences",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Technical Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.technical_mathematics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_mathematics",
+                            Category = "Mathematics",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Technical Mathematics",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.geography",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.geography",
+                            Category = "Humanities",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Geography",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.history",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.history",
+                            Category = "Humanities",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "History",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.religion_studies",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.religion_studies",
+                            Category = "Humanities",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Religion Studies",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.consumer_studies",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.consumer_studies",
+                            Category = "Services",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Consumer Studies",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.hospitality_studies",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.hospitality_studies",
+                            Category = "Services",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Hospitality Studies",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.tourism",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.tourism",
+                            Category = "Services",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Tourism",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.sport_and_exercise_science",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.sport_and_exercise_science",
+                            Category = "Sport",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sport and Exercise Science",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.civil_technology.construction",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.civil_technology.construction",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade11.civil_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Construction Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.civil_technology.woodworking",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.civil_technology.woodworking",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade11.civil_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Woodworking Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.civil_technology.civil_services",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.civil_technology.civil_services",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade11.civil_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Civil Services Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.electrical_technology.power_systems",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.electrical_technology.power_systems",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade11.electrical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Power Systems Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.electrical_technology.electronics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.electrical_technology.electronics",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade11.electrical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Electronics Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.electrical_technology.digital_systems",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.electrical_technology.digital_systems",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade11.electrical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Digital Systems Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.mechanical_technology.automotive",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.mechanical_technology.automotive",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade11.mechanical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Automotive Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.mechanical_technology.fitting_and_machining",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.mechanical_technology.fitting_and_machining",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade11.mechanical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Fitting and Machining Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade11.mechanical_technology.welding_and_metalwork",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.mechanical_technology.welding_and_metalwork",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 11,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade11.mechanical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Welding and Metalwork Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.life_orientation",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.life_orientation",
+                            Category = "Life Orientation",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_life_orientation",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Life Orientation",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.mathematics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.mathematics",
+                            Category = "Mathematics",
+                            Classification = "PROVISIONAL_COMPULSORY_CHOICE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_mathematics_choice",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Mathematics",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.mathematical_literacy",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.mathematical_literacy",
+                            Category = "Mathematical Literacy",
+                            Classification = "PROVISIONAL_COMPULSORY_CHOICE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_mathematics_choice",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Mathematical Literacy",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.afrikaans.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Afrikaans Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.afrikaans.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Afrikaans First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.afrikaans.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.afrikaans.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Afrikaans Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.english.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "English Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.english.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "English First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.english.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.english.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "English Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.isindebele.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiNdebele Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.isindebele.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiNdebele First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.isindebele.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isindebele.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiNdebele Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.isixhosa.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiXhosa Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.isixhosa.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiXhosa First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.isixhosa.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isixhosa.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiXhosa Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.isizulu.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiZulu Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.isizulu.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiZulu First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.isizulu.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.isizulu.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "isiZulu Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.sepedi.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sepedi Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.sepedi.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sepedi First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.sepedi.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sepedi.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sepedi Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.sesotho.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sesotho Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.sesotho.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sesotho First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.sesotho.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sesotho.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sesotho Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.setswana.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Setswana Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.setswana.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Setswana First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.setswana.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.setswana.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Setswana Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.siswati.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "siSwati Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.siswati.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "siSwati First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.siswati.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.siswati.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "siSwati Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.tshivenda.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Tshivenda Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.tshivenda.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Tshivenda First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.tshivenda.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.tshivenda.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Tshivenda Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.itsonga.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "itsonga Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.itsonga.first_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.first_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "First Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_first_additional_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "itsonga First Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.itsonga.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.itsonga.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "itsonga Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.sasl.home_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.sasl.home_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_COMPULSORY_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Home Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_home_language",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "South African Sign Language Home Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.french.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.french.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "French Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.language.mandarin.second_additional_language",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.language.mandarin.second_additional_language",
+                            Category = "Language",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            LanguageLevel = "Second Additional Language",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Mandarin Second Additional Language",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.agricultural_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.agricultural_sciences",
+                            Category = "Agriculture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Agricultural Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.agricultural_management_practices",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.agricultural_management_practices",
+                            Category = "Agriculture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Agricultural Management Practices",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.agricultural_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.agricultural_technology",
+                            Category = "Agriculture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Agricultural Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.accounting",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.accounting",
+                            Category = "Business and Commerce",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Accounting",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.business_studies",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.business_studies",
+                            Category = "Business and Commerce",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Business Studies",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.economics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.economics",
+                            Category = "Business and Commerce",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Economics",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.dance_studies",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.dance_studies",
+                            Category = "Arts and Culture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Dance Studies",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.design",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.design",
+                            Category = "Arts and Culture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Design",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.dramatic_arts",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.dramatic_arts",
+                            Category = "Arts and Culture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Dramatic Arts",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.music",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.music",
+                            Category = "Arts and Culture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Music",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.visual_arts",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.visual_arts",
+                            Category = "Arts and Culture",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Visual Arts",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.engineering_graphics_and_design",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.engineering_graphics_and_design",
+                            Category = "Engineering and Technology",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Engineering Graphics and Design",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.civil_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.civil_technology",
+                            Category = "Engineering and Technology",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Civil Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.electrical_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.electrical_technology",
+                            Category = "Engineering and Technology",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Electrical Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.mechanical_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.mechanical_technology",
+                            Category = "Engineering and Technology",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Mechanical Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.computer_applications_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.computer_applications_technology",
+                            Category = "Computer Studies",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Computer Applications Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.information_technology",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.information_technology",
+                            Category = "Computer Studies",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Information Technology",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.life_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.life_sciences",
+                            Category = "Natural and Life Sciences",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Life Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.physical_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.physical_sciences",
+                            Category = "Natural and Life Sciences",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Physical Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.marine_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.marine_sciences",
+                            Category = "Natural and Life Sciences",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Marine Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.technical_sciences",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_sciences",
+                            Category = "Natural and Life Sciences",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Technical Sciences",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.technical_mathematics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_mathematics",
+                            Category = "Mathematics",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Technical Mathematics",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.geography",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.geography",
+                            Category = "Humanities",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Geography",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.history",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.history",
+                            Category = "Humanities",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "History",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.religion_studies",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.religion_studies",
+                            Category = "Humanities",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Religion Studies",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.consumer_studies",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.consumer_studies",
+                            Category = "Services",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Consumer Studies",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.hospitality_studies",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.hospitality_studies",
+                            Category = "Services",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Hospitality Studies",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.tourism",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.tourism",
+                            Category = "Services",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Tourism",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.sport_and_exercise_science",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.sport_and_exercise_science",
+                            Category = "Sport",
+                            Classification = "PROVISIONAL_ELECTIVE_CANDIDATE",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = true,
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "fet_elective",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Sport and Exercise Science",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.civil_technology.construction",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.civil_technology.construction",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade12.civil_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Construction Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.civil_technology.woodworking",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.civil_technology.woodworking",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade12.civil_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Woodworking Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.civil_technology.civil_services",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.civil_technology.civil_services",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade12.civil_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Civil Services Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.electrical_technology.power_systems",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.electrical_technology.power_systems",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade12.electrical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Power Systems Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.electrical_technology.electronics",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.electrical_technology.electronics",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade12.electrical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Electronics Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.electrical_technology.digital_systems",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.electrical_technology.digital_systems",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade12.electrical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Digital Systems Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.mechanical_technology.automotive",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.mechanical_technology.automotive",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade12.mechanical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Automotive Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.mechanical_technology.fitting_and_machining",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.mechanical_technology.fitting_and_machining",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade12.mechanical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Fitting and Machining Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        },
+                        new
+                        {
+                            SubjectId = "caps.za.grade12.mechanical_technology.welding_and_metalwork",
+                            ApprovedForSelection = false,
+                            CanonicalSubjectId = "caps.za.ncs.technical_stream.mechanical_technology.welding_and_metalwork",
+                            Category = "Technical Stream",
+                            Classification = "PROVISIONAL_COMPONENT",
+                            Country = "South Africa",
+                            Curriculum = "CAPS",
+                            CurriculumVersion = "UNVERIFIED",
+                            EducationSystem = "South African National Curriculum Statement (NCS)",
+                            Grade = 12,
+                            IsSelectable = false,
+                            ParentSubjectId = "caps.za.grade12.mechanical_technology",
+                            Phase = "FET",
+                            PolicyVersion = "UNVERIFIED",
+                            SelectionGroup = "",
+                            SourceAuthority = "South African Department of Basic Education (candidate source)",
+                            SourceDocument = "CAPS FET (Grades 10-12) landing page",
+                            SourceUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx",
+                            SubjectName = "Welding and Metalwork Stream",
+                            VerificationNotes = "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.",
+                            VerificationStatus = "PENDING_VERIFICATION"
+                        });
+                });
+
             modelBuilder.Entity("LampOfWisdom.Backend.Data.InboxReceiptEntity", b =>
                 {
                     b.Property<string>("EventId")
@@ -277,6 +10912,146 @@ namespace LampOfWisdom.Backend.Data.Migrations
                         .HasDatabaseName("idx_inbox_event_id");
 
                     b.ToTable("platform_inbox_receipts", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.InstitutionSubjectOfferingEntity", b =>
+                {
+                    b.Property<Guid>("OfferingId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AcademicYear")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("ApprovedForUse")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("InstitutionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("LastVerifiedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SourceAuthority")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("SourceDocument")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("SubjectId")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("VerificationNotes")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("OfferingId");
+
+                    b.HasIndex("SubjectId");
+
+                    b.HasIndex("InstitutionId", "AcademicYear", "SubjectId")
+                        .IsUnique();
+
+                    b.ToTable("institution_subject_offerings", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.LearnerAdditionalSubjectInterestEntity", b =>
+                {
+                    b.Property<Guid>("InterestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LearnerId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("SubjectId")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.HasKey("InterestId");
+
+                    b.HasIndex("SubjectId");
+
+                    b.HasIndex("LearnerId", "SubjectId")
+                        .IsUnique();
+
+                    b.ToTable("learner_additional_subject_interests", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.LearnerSubjectEnrollmentEntity", b =>
+                {
+                    b.Property<Guid>("EnrollmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AcademicYear")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("InstitutionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("LearnerId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("SubjectId")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.HasKey("EnrollmentId");
+
+                    b.HasIndex("InstitutionId");
+
+                    b.HasIndex("SubjectId");
+
+                    b.HasIndex("LearnerId", "AcademicYear", "Status");
+
+                    b.ToTable("learner_subject_enrollments", (string)null);
                 });
 
             modelBuilder.Entity("LampOfWisdom.Backend.Data.OutboxEventEntity", b =>
@@ -406,14 +11181,31 @@ namespace LampOfWisdom.Backend.Data.Migrations
                     b.Property<DateTime>("ExpiresAtUtc")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime?>("RevokedAtUtc")
+                    b.Property<DateTime?>("MfaVerifiedAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("RememberDevice")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RoleAssignmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("UserId")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.HasKey("TokenHash");
+
+                    b.HasIndex("RoleAssignmentId");
+
+                    b.HasIndex("SessionId");
 
                     b.HasIndex("UserId", "ExpiresAtUtc");
 
@@ -688,6 +11480,286 @@ namespace LampOfWisdom.Backend.Data.Migrations
                     b.ToTable("tutor_qualifications", (string)null);
                 });
 
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.DepartmentAssignmentEntity", b =>
+                {
+                    b.Property<Guid>("AssignmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ApprovedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("AssignedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTime>("EffectiveAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("InstitutionDepartmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PlatformDepartmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RevocationReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RoleAssignmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("AssignmentId");
+
+                    b.HasIndex("ApprovedByUserId");
+
+                    b.HasIndex("AssignedByUserId");
+
+                    b.HasIndex("InstitutionDepartmentId");
+
+                    b.HasIndex("PlatformDepartmentId");
+
+                    b.HasIndex("RoleAssignmentId");
+
+                    b.HasIndex("UserId", "Status", "ExpiresAtUtc");
+
+                    b.ToTable("department_assignments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_department_assignment_exactly_one_department", "(\"PlatformDepartmentId\" IS NULL) <> (\"InstitutionDepartmentId\" IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.DistrictEntity", b =>
+                {
+                    b.Property<Guid>("DistrictId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OrganisationId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("DistrictId");
+
+                    b.HasIndex("OrganisationId")
+                        .IsUnique();
+
+                    b.ToTable("districts", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.DistrictMembershipEntity", b =>
+                {
+                    b.Property<Guid>("MembershipId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ApprovedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("AssignedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<Guid>("DistrictId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("EffectiveAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Responsibility")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("RevocationReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RoleAssignmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("MembershipId");
+
+                    b.HasIndex("ApprovedByUserId");
+
+                    b.HasIndex("AssignedByUserId");
+
+                    b.HasIndex("DistrictId");
+
+                    b.HasIndex("RoleAssignmentId");
+
+                    b.HasIndex("UserId", "DistrictId", "Status")
+                        .HasDatabaseName("idx_district_memberships_active");
+
+                    b.ToTable("district_memberships", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.InstitutionDepartmentEntity", b =>
+                {
+                    b.Property<Guid>("DepartmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("InstitutionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("DepartmentId");
+
+                    b.HasIndex("InstitutionId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("institution_departments", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.InstitutionEntity", b =>
+                {
+                    b.Property<Guid>("InstitutionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("InstitutionType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<Guid>("OrganisationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RegistrationNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("InstitutionId");
+
+                    b.HasIndex("OrganisationId")
+                        .IsUnique();
+
+                    b.HasIndex("RegistrationNumber")
+                        .IsUnique()
+                        .HasFilter("\"RegistrationNumber\" IS NOT NULL");
+
+                    b.ToTable("institutions", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.InstitutionMembershipEntity", b =>
+                {
+                    b.Property<Guid>("MembershipId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ApprovedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("AssignedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTime>("EffectiveAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("InstitutionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Responsibility")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("RevocationReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RoleAssignmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("MembershipId");
+
+                    b.HasIndex("ApprovedByUserId");
+
+                    b.HasIndex("AssignedByUserId");
+
+                    b.HasIndex("InstitutionId");
+
+                    b.HasIndex("RoleAssignmentId");
+
+                    b.HasIndex("UserId", "InstitutionId", "Status")
+                        .HasDatabaseName("idx_institution_memberships_active");
+
+                    b.ToTable("institution_memberships", (string)null);
+                });
+
             modelBuilder.Entity("LampOfWisdom.Backend.Models.LampUser", b =>
                 {
                     b.Property<string>("Id")
@@ -695,6 +11767,16 @@ namespace LampOfWisdom.Backend.Data.Migrations
 
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("integer");
+
+                    b.Property<string>("AccountNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("AccountStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
@@ -771,6 +11853,11 @@ namespace LampOfWisdom.Backend.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AccountNumber")
+                        .IsUnique();
+
+                    b.HasIndex("AccountStatus");
+
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
 
@@ -779,6 +11866,937 @@ namespace LampOfWisdom.Backend.Data.Migrations
                         .HasDatabaseName("UserNameIndex");
 
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.MembershipHistoryEntity", b =>
+                {
+                    b.Property<Guid>("HistoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("ActorUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DepartmentAssignmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("DistrictMembershipId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("InstitutionMembershipId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.HasKey("HistoryId");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("DepartmentAssignmentId", "CreatedAtUtc");
+
+                    b.HasIndex("DistrictMembershipId", "CreatedAtUtc");
+
+                    b.HasIndex("InstitutionMembershipId", "CreatedAtUtc");
+
+                    b.ToTable("membership_history", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_membership_history_one_target", "((CASE WHEN \"DistrictMembershipId\" IS NULL THEN 0 ELSE 1 END) + (CASE WHEN \"InstitutionMembershipId\" IS NULL THEN 0 ELSE 1 END) + (CASE WHEN \"DepartmentAssignmentId\" IS NULL THEN 0 ELSE 1 END)) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.OrganisationEntity", b =>
+                {
+                    b.Property<Guid>("OrganisationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("OrganisationTypeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("OrganisationId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("OrganisationTypeId", "Status");
+
+                    b.ToTable("organisations", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.OrganisationRelationshipEntity", b =>
+                {
+                    b.Property<Guid>("RelationshipId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ChildOrganisationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("EffectiveAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ParentOrganisationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RelationshipType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("RelationshipId");
+
+                    b.HasIndex("ChildOrganisationId", "Status");
+
+                    b.HasIndex("ParentOrganisationId", "ChildOrganisationId", "RelationshipType")
+                        .IsUnique();
+
+                    b.ToTable("organisation_relationships", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_organisation_relationships_distinct_nodes", "\"ParentOrganisationId\" <> \"ChildOrganisationId\"");
+                        });
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.OrganisationTypeEntity", b =>
+                {
+                    b.Property<Guid>("OrganisationTypeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("OrganisationTypeId");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("organisation_types", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            OrganisationTypeId = new Guid("30000000-0000-0000-0000-000000000001"),
+                            Code = "PLATFORM",
+                            DisplayName = "Lamp of Wisdom Platform"
+                        },
+                        new
+                        {
+                            OrganisationTypeId = new Guid("30000000-0000-0000-0000-000000000002"),
+                            Code = "EDUCATION_AUTHORITY",
+                            DisplayName = "Education Authority"
+                        },
+                        new
+                        {
+                            OrganisationTypeId = new Guid("30000000-0000-0000-0000-000000000003"),
+                            Code = "DISTRICT",
+                            DisplayName = "District"
+                        },
+                        new
+                        {
+                            OrganisationTypeId = new Guid("30000000-0000-0000-0000-000000000004"),
+                            Code = "INSTITUTION",
+                            DisplayName = "Institution"
+                        },
+                        new
+                        {
+                            OrganisationTypeId = new Guid("30000000-0000-0000-0000-000000000005"),
+                            Code = "OTHER",
+                            DisplayName = "Other authorised organisation"
+                        });
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.OrganisationUnitEntity", b =>
+                {
+                    b.Property<Guid>("OrganisationUnitId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<Guid>("OrganisationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ParentUnitId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("UnitType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.HasKey("OrganisationUnitId");
+
+                    b.HasIndex("ParentUnitId");
+
+                    b.HasIndex("OrganisationId", "ParentUnitId", "UnitType", "Name")
+                        .IsUnique();
+
+                    b.ToTable("organisation_units", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.PermissionEntity", b =>
+                {
+                    b.Property<Guid>("PermissionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.HasKey("PermissionId");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("identity_permissions", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            Code = "learner.self.access",
+                            Description = "Access the user's own learner workspace."
+                        },
+                        new
+                        {
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000002"),
+                            Code = "parent.linked_learner.access",
+                            Description = "Access verified linked learner information."
+                        },
+                        new
+                        {
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000003"),
+                            Code = "tutor.own_workspace.access",
+                            Description = "Access the user's approved tutor workspace."
+                        },
+                        new
+                        {
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000004"),
+                            Code = "teacher.assigned_resources.access",
+                            Description = "Access explicitly assigned teaching resources."
+                        },
+                        new
+                        {
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000005"),
+                            Code = "institution.assigned_scope.access",
+                            Description = "Access an explicitly assigned institution."
+                        },
+                        new
+                        {
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000006"),
+                            Code = "district.assigned_scope.access",
+                            Description = "Access an explicitly assigned district."
+                        },
+                        new
+                        {
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000007"),
+                            Code = "governance.delegated_scope.access",
+                            Description = "Access explicitly delegated governance resources."
+                        },
+                        new
+                        {
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000008"),
+                            Code = "platform.owner.manage",
+                            Description = "Manage platform-level governance."
+                        },
+                        new
+                        {
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000009"),
+                            Code = "platform.department.manage",
+                            Description = "Manage the assigned platform department."
+                        },
+                        new
+                        {
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000010"),
+                            Code = "platform.operations.execute",
+                            Description = "Perform explicitly authorised platform operations."
+                        },
+                        new
+                        {
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000011"),
+                            Code = "platform.support.execute",
+                            Description = "Perform permitted account support actions."
+                        });
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.PlatformDepartmentEntity", b =>
+                {
+                    b.Property<Guid>("DepartmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("DepartmentId");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("platform_departments", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.ResourceAssignmentEntity", b =>
+                {
+                    b.Property<Guid>("ResourceAssignmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AssignedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTime>("EffectiveAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ResourceId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("ResourceType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<Guid>("RoleAssignmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("ResourceAssignmentId");
+
+                    b.HasIndex("AssignedByUserId");
+
+                    b.HasIndex("RoleAssignmentId");
+
+                    b.HasIndex("UserId", "ResourceType", "ResourceId", "Status");
+
+                    b.ToTable("resource_assignments", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.RoleAssignmentApprovalEntity", b =>
+                {
+                    b.Property<Guid>("ApprovalId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AssignmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DecidedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DecidedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RequestedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("ApprovalId");
+
+                    b.HasIndex("DecidedByUserId");
+
+                    b.HasIndex("RequestedByUserId");
+
+                    b.HasIndex("AssignmentId", "RequestedAtUtc");
+
+                    b.ToTable("role_assignment_approvals", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.RoleAssignmentHistoryEntity", b =>
+                {
+                    b.Property<Guid>("HistoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("ActorUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<Guid>("AssignmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.HasKey("HistoryId");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("AssignmentId", "CreatedAtUtc");
+
+                    b.ToTable("role_assignment_history", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.RoleEntity", b =>
+                {
+                    b.Property<Guid>("RoleId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsPrivileged")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("RoleId");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("identity_roles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000001"),
+                            Code = "tutor",
+                            DisplayName = "Tutor",
+                            IsActive = true,
+                            IsPrivileged = false
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000002"),
+                            Code = "teacher",
+                            DisplayName = "Teacher",
+                            IsActive = true,
+                            IsPrivileged = false
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000003"),
+                            Code = "learner",
+                            DisplayName = "Learner",
+                            IsActive = true,
+                            IsPrivileged = false
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000004"),
+                            Code = "parent_guardian",
+                            DisplayName = "Parent / Guardian",
+                            IsActive = true,
+                            IsPrivileged = false
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000005"),
+                            Code = "principal",
+                            DisplayName = "Principal",
+                            IsActive = true,
+                            IsPrivileged = true
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000006"),
+                            Code = "school_administrator",
+                            DisplayName = "School Administrator",
+                            IsActive = true,
+                            IsPrivileged = true
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000007"),
+                            Code = "district_administrator",
+                            DisplayName = "District Administrator",
+                            IsActive = true,
+                            IsPrivileged = true
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000008"),
+                            Code = "education_governance_official",
+                            DisplayName = "Education Governance Official",
+                            IsActive = true,
+                            IsPrivileged = true
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000009"),
+                            Code = "platform_owner",
+                            DisplayName = "Platform Owner",
+                            IsActive = true,
+                            IsPrivileged = true
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000010"),
+                            Code = "department_administrator",
+                            DisplayName = "Department Administrator",
+                            IsActive = true,
+                            IsPrivileged = true
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000011"),
+                            Code = "platform_operations",
+                            DisplayName = "Platform Operations",
+                            IsActive = true,
+                            IsPrivileged = true
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000012"),
+                            Code = "platform_support",
+                            DisplayName = "Platform Support",
+                            IsActive = true,
+                            IsPrivileged = true
+                        });
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.RolePermissionEntity", b =>
+                {
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PermissionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("RoleId", "PermissionId");
+
+                    b.HasIndex("PermissionId");
+
+                    b.ToTable("identity_role_permissions", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000003"),
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000001")
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000004"),
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000002")
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000001"),
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000003")
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000002"),
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000004")
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000005"),
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000005")
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000006"),
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000005")
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000007"),
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000006")
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000008"),
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000007")
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000009"),
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000008")
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000010"),
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000009")
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000011"),
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000010")
+                        },
+                        new
+                        {
+                            RoleId = new Guid("10000000-0000-0000-0000-000000000012"),
+                            PermissionId = new Guid("20000000-0000-0000-0000-000000000011")
+                        });
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.SecurityAuditEventEntity", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ActorUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("OrganisationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ResourceId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("ResourceType")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("SourceContext")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("TargetUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("EventId");
+
+                    b.HasIndex("OrganisationId");
+
+                    b.HasIndex("ActorUserId", "OccurredAtUtc");
+
+                    b.HasIndex("OccurredAtUtc", "Action");
+
+                    b.HasIndex("TargetUserId", "OccurredAtUtc");
+
+                    b.ToTable("security_audit_events", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.UserPermissionOverrideEntity", b =>
+                {
+                    b.Property<Guid>("OverrideId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ApprovedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("AssignedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsGranted")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("OrganisationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("OrganisationUnitId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PermissionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("OverrideId");
+
+                    b.HasIndex("OrganisationId");
+
+                    b.HasIndex("OrganisationUnitId");
+
+                    b.HasIndex("PermissionId");
+
+                    b.HasIndex("UserId", "PermissionId", "Status")
+                        .HasDatabaseName("idx_user_permission_overrides");
+
+                    b.ToTable("user_permission_overrides", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.UserRoleAssignmentEntity", b =>
+                {
+                    b.Property<Guid>("AssignmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ApprovedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("AssignedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("EffectiveAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LegacyRoleCode")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<Guid?>("OrganisationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("OrganisationUnitId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RevocationReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("AssignmentId");
+
+                    b.HasIndex("OrganisationId");
+
+                    b.HasIndex("OrganisationUnitId");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("UserId", "Status", "ExpiresAtUtc")
+                        .HasDatabaseName("idx_user_role_assignments_active");
+
+                    b.HasIndex("UserId", "RoleId", "OrganisationId", "OrganisationUnitId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_user_role_assignments_active_scope")
+                        .HasFilter("\"Status\" = 'ACTIVE'");
+
+                    b.ToTable("user_role_assignments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_user_role_assignments_status", "\"Status\" IN ('PENDING_APPROVAL', 'ACTIVE', 'SUSPENDED', 'EXPIRED', 'REVOKED')");
+                        });
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.UserSessionEntity", b =>
+                {
+                    b.Property<Guid>("SessionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("MfaVerifiedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("RememberDevice")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("RevocationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("SessionId");
+
+                    b.HasIndex("UserId", "Status", "ExpiresAtUtc");
+
+                    b.ToTable("user_sessions", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -913,6 +12931,126 @@ namespace LampOfWisdom.Backend.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.AccountSecurityTokenEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.UserRoleAssignmentEntity", null)
+                        .WithMany()
+                        .HasForeignKey("RoleAssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumAssessmentRequirementEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumLearningNodeEntity", null)
+                        .WithMany()
+                        .HasForeignKey("NodeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumSubjectRecordEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumLearningNodeEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumLearningNodeEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ParentNodeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumSubjectRecordEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumSubjectRecordEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumSubjectRecordEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ParentSubjectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.InstitutionSubjectOfferingEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.InstitutionEntity", null)
+                        .WithMany()
+                        .HasForeignKey("InstitutionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumSubjectRecordEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.LearnerAdditionalSubjectInterestEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumSubjectRecordEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.LearnerSubjectEnrollmentEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.InstitutionEntity", null)
+                        .WithMany()
+                        .HasForeignKey("InstitutionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumSubjectRecordEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.RefreshTokenEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.UserRoleAssignmentEntity", null)
+                        .WithMany()
+                        .HasForeignKey("RoleAssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.UserSessionEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LampOfWisdom.Backend.Data.TutorApplicationEntity", b =>
                 {
                     b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
@@ -933,6 +13071,348 @@ namespace LampOfWisdom.Backend.Data.Migrations
                     b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
                         .WithMany()
                         .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.DepartmentAssignmentEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("AssignedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.InstitutionDepartmentEntity", null)
+                        .WithMany()
+                        .HasForeignKey("InstitutionDepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.PlatformDepartmentEntity", null)
+                        .WithMany()
+                        .HasForeignKey("PlatformDepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.UserRoleAssignmentEntity", null)
+                        .WithMany()
+                        .HasForeignKey("RoleAssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.DistrictEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.OrganisationEntity", null)
+                        .WithMany()
+                        .HasForeignKey("OrganisationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.DistrictMembershipEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("AssignedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.DistrictEntity", null)
+                        .WithMany()
+                        .HasForeignKey("DistrictId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.UserRoleAssignmentEntity", null)
+                        .WithMany()
+                        .HasForeignKey("RoleAssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.InstitutionDepartmentEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.InstitutionEntity", null)
+                        .WithMany()
+                        .HasForeignKey("InstitutionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.InstitutionEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.OrganisationEntity", null)
+                        .WithMany()
+                        .HasForeignKey("OrganisationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.InstitutionMembershipEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("AssignedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.InstitutionEntity", null)
+                        .WithMany()
+                        .HasForeignKey("InstitutionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.UserRoleAssignmentEntity", null)
+                        .WithMany()
+                        .HasForeignKey("RoleAssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.MembershipHistoryEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.DepartmentAssignmentEntity", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentAssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.DistrictMembershipEntity", null)
+                        .WithMany()
+                        .HasForeignKey("DistrictMembershipId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.InstitutionMembershipEntity", null)
+                        .WithMany()
+                        .HasForeignKey("InstitutionMembershipId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.OrganisationEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.OrganisationTypeEntity", null)
+                        .WithMany()
+                        .HasForeignKey("OrganisationTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.OrganisationRelationshipEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.OrganisationEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ChildOrganisationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.OrganisationEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ParentOrganisationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.OrganisationUnitEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.OrganisationEntity", null)
+                        .WithMany()
+                        .HasForeignKey("OrganisationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.OrganisationUnitEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ParentUnitId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.ResourceAssignmentEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("AssignedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.UserRoleAssignmentEntity", null)
+                        .WithMany()
+                        .HasForeignKey("RoleAssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.RoleAssignmentApprovalEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.UserRoleAssignmentEntity", null)
+                        .WithMany()
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("DecidedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("RequestedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.RoleAssignmentHistoryEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.UserRoleAssignmentEntity", null)
+                        .WithMany()
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.RolePermissionEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.PermissionEntity", null)
+                        .WithMany()
+                        .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.RoleEntity", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.SecurityAuditEventEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.OrganisationEntity", null)
+                        .WithMany()
+                        .HasForeignKey("OrganisationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("TargetUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.UserPermissionOverrideEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.OrganisationEntity", null)
+                        .WithMany()
+                        .HasForeignKey("OrganisationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.OrganisationUnitEntity", null)
+                        .WithMany()
+                        .HasForeignKey("OrganisationUnitId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.PermissionEntity", null)
+                        .WithMany()
+                        .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.UserRoleAssignmentEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.OrganisationEntity", null)
+                        .WithMany()
+                        .HasForeignKey("OrganisationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.OrganisationUnitEntity", null)
+                        .WithMany()
+                        .HasForeignKey("OrganisationUnitId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LampOfWisdom.Backend.Models.RoleEntity", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Models.UserSessionEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

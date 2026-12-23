@@ -22,7 +22,7 @@ public class ClassroomController : ControllerBase
     /// Classroom admission is unavailable until sessions and tutor assignments are durably authorized.
     /// </summary>
     [HttpPost("admit")]
-    [Authorize(Roles = "tutor")]
+    [Authorize(Roles = PlatformRoleCodes.Tutor)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult AdmitParticipant([FromBody] ClassroomAdmitRequestDto request)
     {

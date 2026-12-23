@@ -130,6 +130,7 @@ function isSuperAdminOrOwner(user: { email?: string; role?: string } | null): bo
 
   return (
     role === 'owner' ||
+    role === 'platform_owner' ||
     role === 'admin' ||
     role === 'super_admin'
   );
@@ -137,12 +138,39 @@ function isSuperAdminOrOwner(user: { email?: string; role?: string } | null): bo
 
 // Header Component with Global Search & Notifications Drawer
 function Header({ onToggleMobileMenu, isMobileMenuOpen }: { onToggleMobileMenu: () => void; isMobileMenuOpen: boolean }) {
-  const { user, logout } = useAuth();
+  const { user, logout, activateWorkspace, mfaChallenge, verifyMfa } = useAuth();
   const navigate = useNavigate();
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [mfaCode, setMfaCode] = useState('');
+  const [isWorkspaceSwitching, setIsWorkspaceSwitching] = useState(false);
+
+  const handleWorkspaceSwitch = async (assignmentId: string) => {
+    setIsWorkspaceSwitching(true);
+    try {
+      const destination = await activateWorkspace(assignmentId);
+      if (destination) {
+        navigate(destination, { replace: true });
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to switch workspace.');
+    } finally {
+      setIsWorkspaceSwitching(false);
+    }
+  };
+
+  const handleMfaSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    try {
+      const result = await verifyMfa(mfaCode);
+      setMfaCode('');
+      navigate(result.destination, { replace: true });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'MFA verification failed.');
+    }
+  };
 
   const [notifications, setNotifications] = useState([
     { id: '1', title: 'Mathematics Study Reminder', message: 'Calculus optimization session scheduled today at 16:00.', time: '10m ago', read: false },
@@ -237,7 +265,7 @@ function Header({ onToggleMobileMenu, isMobileMenuOpen }: { onToggleMobileMenu: 
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56" align="end" forceMount>
+              <DropdownMenuContent className="w-64" align="end" forceMount>
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
                     <p className="text-sm font-medium leading-none">{user?.name}</p>
@@ -247,6 +275,21 @@ function Header({ onToggleMobileMenu, isMobileMenuOpen }: { onToggleMobileMenu: 
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                {(user?.workspaces?.length ?? 0) > 1 && (
+                  <>
+                    <DropdownMenuLabel>Switch workspace</DropdownMenuLabel>
+                    {user?.workspaces?.map((workspace) => (
+                      <DropdownMenuItem
+                        key={workspace.assignmentId}
+                        disabled={isWorkspaceSwitching || workspace.assignmentId === user.activeRoleAssignmentId}
+                        onClick={() => { void handleWorkspaceSwitch(workspace.assignmentId); }}
+                      >
+                        <span className="truncate">{workspace.displayName}</span>
+                      </DropdownMenuItem>
+                    ))}
+                    <DropdownMenuSeparator />
+                  </>
+                )}
                 <DropdownMenuItem onClick={() => navigate('/settings')}>
                   <User className="mr-2 h-4 w-4" />
                   <span>Profile</span>
@@ -366,6 +409,25 @@ function Header({ onToggleMobileMenu, isMobileMenuOpen }: { onToggleMobileMenu: 
           </div>
         </SheetContent>
       </Sheet>
+
+      <Dialog open={Boolean(mfaChallenge)}>
+        <DialogContent className="sm:max-w-md" onPointerDownOutside={(event) => event.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle>Verify your identity</DialogTitle>
+            <DialogDescription>Enter the current code from your authenticator app or a recovery code to switch workspaces.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleMfaSubmit} className="space-y-4">
+            <Input
+              aria-label="Authenticator or recovery code"
+              autoComplete="one-time-code"
+              value={mfaCode}
+              onChange={(event) => setMfaCode(event.target.value)}
+              required
+            />
+            <Button type="submit" className="w-full bg-[#44208C] text-white">Verify and switch</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
@@ -415,7 +477,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
       ];
     }
 
-    if (role === 'district_admin' || role === 'district_user') {
+    if (role === 'district_admin' || role === 'district_user' || role === 'district_administrator' || role === 'education_governance_official') {
       return [
         {
           group: 'DISTRICT GOVERNANCE',
@@ -434,7 +496,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
       ];
     }
 
-    if (role === 'parent') {
+    if (role === 'parent' || role === 'parent_guardian') {
       return [
         {
           group: 'PARENT PORTAL',
@@ -462,7 +524,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
       ];
     }
 
-    if (role === 'principal') {
+    if (role === 'principal' || role === 'school_administrator') {
       return [
         {
           group: 'PRINCIPAL PORTAL',
@@ -786,6 +848,7 @@ function getRoleDestination(role?: string): string {
   const r = (role || 'learner').toLowerCase();
   switch (r) {
     case 'parent':
+    case 'parent_guardian':
       return '/parent-connect';
     case 'learner':
       return '/learner/dashboard';
@@ -793,15 +856,23 @@ function getRoleDestination(role?: string): string {
       return '/teacher/dashboard';
     case 'principal':
       return '/principal/dashboard';
+    case 'school_administrator':
+      return '/school-admin';
     case 'tutor':
       return '/tutor/dashboard';
     case 'district_admin':
     case 'district_user':
+    case 'district_administrator':
+    case 'education_governance_official':
       return '/governance';
     case 'owner':
     case 'super_admin':
     case 'admin':
+    case 'platform_owner':
       return '/admin';
+    case 'platform_operations':
+    case 'platform_support':
+      return '/settings';
     default:
       return '/learner/dashboard';
   }
@@ -856,9 +927,9 @@ export default function App() {
             <Route path="/teacher/dashboard" element={<RoleRoute allowedRoles={['teacher']}><TeacherDashboardView /></RoleRoute>} />
             <Route path="/principal/dashboard" element={<RoleRoute allowedRoles={['principal']}><PrincipalDashboardView /></RoleRoute>} />
             <Route path="/tutor/dashboard" element={<RoleRoute allowedRoles={['tutor']} standalone><TutorDashboardView /></RoleRoute>} />
-            <Route path="/parent-connect" element={<RoleRoute allowedRoles={['parent']}><ParentConnectPortal /></RoleRoute>} />
-            <Route path="/school-admin" element={<RoleRoute allowedRoles={['principal']}><SchoolAdminPortal /></RoleRoute>} />
-            <Route path="/governance" element={<RoleRoute allowedRoles={['district_admin', 'district_user']}><DistrictGovernancePortal /></RoleRoute>} />
+            <Route path="/parent-connect" element={<RoleRoute allowedRoles={['parent', 'parent_guardian']}><ParentConnectPortal /></RoleRoute>} />
+            <Route path="/school-admin" element={<RoleRoute allowedRoles={['principal', 'school_administrator']}><SchoolAdminPortal /></RoleRoute>} />
+            <Route path="/governance" element={<RoleRoute allowedRoles={['district_admin', 'district_user', 'district_administrator', 'education_governance_official']}><DistrictGovernancePortal /></RoleRoute>} />
             <Route path="/settings" element={<ProtectedRoute><UserSettings /></ProtectedRoute>} />
             <Route path="/subscriptions" element={<ProtectedRoute><SubscriptionCheckoutPage /></ProtectedRoute>} />
             <Route path="/custom-cart" element={<ProtectedRoute><SubscriptionCheckoutPage /></ProtectedRoute>} />

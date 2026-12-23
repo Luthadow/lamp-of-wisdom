@@ -11,13 +11,16 @@ namespace LampOfWisdom.Backend.Controllers;
 public class AcademicController : ControllerBase
 {
     private readonly IAcademicIntelligenceService _academicService;
+    private readonly ICurriculumCatalogueService _curriculumCatalogue;
     private readonly ILogger<AcademicController> _logger;
 
     public AcademicController(
         IAcademicIntelligenceService academicService,
+        ICurriculumCatalogueService curriculumCatalogue,
         ILogger<AcademicController> logger)
     {
         _academicService = academicService;
+        _curriculumCatalogue = curriculumCatalogue;
         _logger = logger;
     }
 
@@ -36,11 +39,45 @@ public class AcademicController : ControllerBase
     /// Returns dynamic, extensible subject catalogue filtered by country, curriculum, and grade level.
     /// </summary>
     [HttpGet("subjects")]
-    [ProducesResponseType(typeof(List<SubjectCatalogueItemDto>), StatusCodes.Status200OK)]
-    public IActionResult GetSubjects([FromQuery] string country = "South Africa", [FromQuery] string curriculum = "CAPS", [FromQuery] string? grade = null)
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(IReadOnlyList<CurriculumSubjectRecordDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetSubjects(
+        [FromQuery] string country = "South Africa",
+        [FromQuery] string educationSystem = "South African National Curriculum Statement (NCS)",
+        [FromQuery] string curriculum = "CAPS",
+        [FromQuery] int? grade = null,
+        CancellationToken cancellationToken = default)
     {
-        var subjects = _academicService.GetDynamicSubjectCatalogue(country, curriculum, grade);
+        if (grade is null or < 4 or > 12)
+        {
+            return BadRequest(new { message = "A grade from 4 through 12 is required." });
+        }
+
+        var subjects = await _curriculumCatalogue.GetSubjectsAsync(country, educationSystem, curriculum, grade.Value, cancellationToken);
         return Ok(subjects);
+    }
+
+    /// <summary>
+    /// Returns source and verification metadata for curriculum administrators.
+    /// </summary>
+    [HttpGet("curriculum/verification")]
+    [Authorize(Policy = "PlatformOwner")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetCurriculumVerificationRegister(
+        [FromQuery] string country = "South Africa",
+        [FromQuery] string educationSystem = "South African National Curriculum Statement (NCS)",
+        [FromQuery] string curriculum = "CAPS",
+        [FromQuery] int? grade = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (grade is null or < 4 or > 12)
+        {
+            return BadRequest(new { message = "A grade from 4 through 12 is required." });
+        }
+
+        var subjects = await _curriculumCatalogue.GetSubjectsAsync(country, educationSystem, curriculum, grade.Value, cancellationToken);
+        var rules = await _curriculumCatalogue.GetPolicyRulesAsync(country, educationSystem, curriculum, grade.Value, cancellationToken);
+        return Ok(new { subjects, rules });
     }
 
     /// <summary>
@@ -64,15 +101,23 @@ public class AcademicController : ControllerBase
     /// </summary>
     [HttpPost("timetable/generate")]
     [ProducesResponseType(typeof(List<StudyTimetableSessionDto>), StatusCodes.Status200OK)]
-    public IActionResult GenerateTimetable([FromBody] CartCalculationRequestDto request)
+    public async Task<IActionResult> GenerateTimetable([FromBody] CartCalculationRequestDto request)
     {
         if (!CanAccessUser(request.LearnerId))
         {
             return Forbid();
         }
 
-        var subjects = new List<string> { "Mathematics", "Physical Sciences", "Life Sciences", "English" };
-        var sessions = _academicService.GenerateStudyTimetable(request.LearnerId, subjects);
+        var subjects = await _curriculumCatalogue.GetLearnerOfficialSubjectsAsync(
+            request.LearnerId,
+            DateTime.UtcNow.Year,
+            HttpContext.RequestAborted);
+        if (subjects.Count == 0)
+        {
+            return Conflict(new { message = "No verified official subject enrolments are available for this learner and academic year." });
+        }
+
+        var sessions = _academicService.GenerateStudyTimetable(request.LearnerId, subjects.ToList());
         return Ok(sessions);
     }
 
@@ -182,7 +227,7 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GetTutorQualifications(string tutorId)
     {
-        if (!User.IsInRole("owner") && !User.HasUserId(tutorId))
+        if (!User.IsInRole(PlatformRoleCodes.PlatformOwner) && !User.HasUserId(tutorId))
         {
             return Forbid();
         }
@@ -200,7 +245,7 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(LearnerAcademicBaselineDto), StatusCodes.Status200OK)]
     public IActionResult CreateBaseline([FromBody] LearnerAcademicBaselineDto request)
     {
-        if (!User.IsInRole("owner") && !User.HasUserId(request.LearnerId))
+        if (!User.IsInRole(PlatformRoleCodes.PlatformOwner) && !User.HasUserId(request.LearnerId))
         {
             return Forbid();
         }
@@ -216,7 +261,7 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(ParentQualityComplaintDto), StatusCodes.Status200OK)]
     public IActionResult SubmitComplaint([FromBody] ParentQualityComplaintDto complaint)
     {
-        if (!User.IsInRole("owner") &&
+        if (!User.IsInRole(PlatformRoleCodes.PlatformOwner) &&
             (!User.IsInRole("parent") || !User.HasUserId(complaint.ParentId)))
         {
             return Forbid();
@@ -233,7 +278,7 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GetTutorPerformance(string tutorId)
     {
-        if (!User.IsInRole("owner") && !User.HasUserId(tutorId))
+        if (!User.IsInRole(PlatformRoleCodes.PlatformOwner) && !User.HasUserId(tutorId))
         {
             return Forbid();
         }
@@ -251,7 +296,7 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(LearnerAiCreditAccountDto), StatusCodes.Status200OK)]
     public IActionResult GetLearnerCredits(string learnerId)
     {
-        if (!User.IsInRole("owner") && !User.HasUserId(learnerId))
+        if (!User.IsInRole(PlatformRoleCodes.PlatformOwner) && !User.HasUserId(learnerId))
         {
             return Forbid();
         }
@@ -267,7 +312,7 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(AiUsageForecastDto), StatusCodes.Status200OK)]
     public IActionResult GetLearnerForecast(string learnerId)
     {
-        if (!User.IsInRole("owner") && !User.HasUserId(learnerId))
+        if (!User.IsInRole(PlatformRoleCodes.PlatformOwner) && !User.HasUserId(learnerId))
         {
             return Forbid();
         }
@@ -329,7 +374,7 @@ public class AcademicController : ControllerBase
     /// </summary>
     [HttpPost("tutor/tax-policy/acknowledge")]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
-    [Authorize(Roles = "tutor")]
+    [Authorize(Roles = PlatformRoleCodes.Tutor)]
     public IActionResult AcknowledgeTaxPolicy([FromBody] TutorTaxAcknowledgementDto request)
     {
         if (!User.HasUserId(request.TutorId))
@@ -350,7 +395,7 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GetTaxStatus(string tutorId)
     {
-        if (!User.IsInRole("owner") && !User.HasUserId(tutorId))
+        if (!User.IsInRole(PlatformRoleCodes.PlatformOwner) && !User.HasUserId(tutorId))
         {
             return Forbid();
         }
@@ -368,7 +413,7 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GetTutorWallet(string tutorId)
     {
-        if (!User.IsInRole("owner") && !User.HasUserId(tutorId))
+        if (!User.IsInRole(PlatformRoleCodes.PlatformOwner) && !User.HasUserId(tutorId))
         {
             return Forbid();
         }
@@ -398,7 +443,7 @@ public class AcademicController : ControllerBase
     /// </summary>
     [HttpPost("tutor/withdrawal/request")]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
-    [Authorize(Roles = "tutor")]
+    [Authorize(Roles = PlatformRoleCodes.Tutor)]
     public IActionResult RequestWithdrawal([FromQuery] string tutorId, [FromQuery] decimal amountZAR = 1500.00m)
     {
         if (!User.HasUserId(tutorId))
@@ -471,19 +516,57 @@ public class AcademicController : ControllerBase
     /// </summary>
     [HttpGet("library/books")]
     [ProducesResponseType(typeof(List<LibraryBookDto>), StatusCodes.Status200OK)]
-    public IActionResult GetLibraryCatalogue()
+    public async Task<IActionResult> GetLibraryCatalogue([FromQuery] string learnerId)
     {
-        var result = _academicService.GetDigitalLibraryCatalogue();
+        if (!CanAccessUser(learnerId))
+        {
+            return Forbid();
+        }
+
+        var enrolledSubjects = await _curriculumCatalogue.GetLearnerOfficialSubjectRecordsAsync(
+            learnerId,
+            DateTime.UtcNow.Year,
+            HttpContext.RequestAborted);
+        var result = _academicService.GetDigitalLibraryCatalogue()
+            .Where(book => enrolledSubjects.Any(subject =>
+                subject.CanonicalSubjectId == book.CanonicalSubjectId &&
+                subject.Grade == book.GradeNumber &&
+                subject.Curriculum == book.Curriculum))
+            .ToList();
         return Ok(result);
     }
 
     /// <summary>
-    /// Initiates annual book access subscription purchase (R150 ZAR introductory default per book).
+    /// Validates subject eligibility before checking out a library book.
     /// </summary>
     [HttpPost("library/checkout")]
-    [ProducesResponseType(typeof(LibraryBookSubscriptionDto), StatusCodes.Status200OK)]
-    public IActionResult CheckoutBook([FromQuery] string learnerId = "learner_001", [FromQuery] string bookId = "book_math_g12")
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> CheckoutBook([FromQuery] string learnerId, [FromQuery] string bookId)
     {
+        if (!CanAccessUser(learnerId))
+        {
+            return Forbid();
+        }
+
+        var book = _academicService.GetDigitalLibraryCatalogue()
+            .FirstOrDefault(candidate => candidate.BookId == bookId);
+        if (book is null)
+        {
+            return NotFound(new { message = "The requested library book does not exist." });
+        }
+
+        var enrolledSubjects = await _curriculumCatalogue.GetLearnerOfficialSubjectRecordsAsync(
+            learnerId,
+            DateTime.UtcNow.Year,
+            HttpContext.RequestAborted);
+        if (!enrolledSubjects.Any(subject =>
+                subject.CanonicalSubjectId == book.CanonicalSubjectId &&
+                subject.Grade == book.GradeNumber &&
+                subject.Curriculum == book.Curriculum))
+        {
+            return Forbid();
+        }
+
         return StatusCode(StatusCodes.Status503ServiceUnavailable, new
         {
             message = "Book purchases are unavailable until a verified payment provider and durable entitlement records are configured."
@@ -511,9 +594,14 @@ public class AcademicController : ControllerBase
     /// </summary>
     [HttpGet("library/reading/{bookId}/content")]
     [ProducesResponseType(typeof(LibraryReadingContentDto), StatusCodes.Status200OK)]
-    public IActionResult GetReadingContent([FromRoute] string bookId, [FromQuery] string learnerId = "learner_001")
+    public IActionResult GetReadingContent([FromRoute] string bookId, [FromQuery] string learnerId)
     {
         if (!CanAccessUser(learnerId))
+        {
+            return Forbid();
+        }
+
+        if (!_academicService.GetLearnerBooks(learnerId).Any(book => book.BookId == bookId))
         {
             return Forbid();
         }
@@ -659,5 +747,5 @@ public class AcademicController : ControllerBase
     }
 
     private bool CanAccessUser(string userId) =>
-        User.IsInRole("owner") || User.HasUserId(userId);
+        User.IsInRole(PlatformRoleCodes.PlatformOwner) || User.HasUserId(userId);
 }

@@ -263,6 +263,12 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
 
     public List<SubjectCatalogueItemDto> GetDynamicSubjectCatalogue(string country, string curriculum, string grade)
     {
+        if (country.Equals("South Africa", StringComparison.OrdinalIgnoreCase) &&
+            curriculum.Equals("CAPS", StringComparison.OrdinalIgnoreCase))
+        {
+            return new List<SubjectCatalogueItemDto>();
+        }
+
         var allSubjects = new List<SubjectCatalogueItemDto>
         {
             // Core STEM & Humanities (including Geography)
@@ -290,9 +296,9 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             new SubjectCatalogueItemDto { SubjectCode = "TOUR_HOSP", SubjectName = "Tourism & Hospitality Studies", Category = "Vocational", Country = country, Curriculum = curriculum, MinimumGrades = new List<string> { "Grade 10", "Grade 11", "Grade 12" }, HasPracticalAssessment = true, HasSvgVisuals = false }
         };
 
-        if (string.IsNullOrWhiteSpace(grade)) return allSubjects;
+        if (string.IsNullOrWhiteSpace(grade)) return new List<SubjectCatalogueItemDto>();
         var matches = allSubjects.Where(x => x.MinimumGrades.Any(g => grade.Contains(g, StringComparison.OrdinalIgnoreCase) || g.Contains(grade, StringComparison.OrdinalIgnoreCase))).ToList();
-        return matches.Count > 0 ? matches : allSubjects;
+        return matches;
     }
 
     public EducationalContentGenerationResponseDto GenerateSubjectAwareContent(EducationalContentGenerationRequestDto request)
@@ -843,18 +849,19 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
     {
         return new List<LibraryBookDto>
         {
-            new LibraryBookDto { BookId = "book_math_g12", Title = "Mastering Grade 12 CAPS & IEB Mathematics", Author = "Dr. S. Khumalo", Subject = "Mathematics", Grade = "Grade 12", Curriculum = "CAPS", AnnualPriceZAR = 150.00m, Isbn = "978-0-620-84512-1", Description = "Complete textbook & examination guide for Grade 12 Mathematics." },
-            new LibraryBookDto { BookId = "book_phys_g12", Title = "Advanced Physical Sciences Mechanics & Chemistry", Author = "Prof. R. Van der Merwe", Subject = "Physical Sciences", Grade = "Grade 12", Curriculum = "CAPS", AnnualPriceZAR = 150.00m, Isbn = "978-0-620-84513-8", Description = "Comprehensive Physical Sciences theory, worked examples, and circuit diagrams." },
-            new LibraryBookDto { BookId = "book_eng_g12", Title = "English Home Language Setwork & Language Study Guide", Author = "M. Campbell", Subject = "English", Grade = "Grade 12", Curriculum = "CAPS", AnnualPriceZAR = 150.00m, Isbn = "978-0-620-84514-5", Description = "Literature study, poetry analysis, and language conventions for Grade 12." },
-            new LibraryBookDto { BookId = "book_geog_g12", Title = "Geography Mapwork, Climate & Settlement Geography", Author = "T. Naidoo", Subject = "Geography", Grade = "Grade 12", Curriculum = "CAPS", AnnualPriceZAR = 150.00m, Isbn = "978-0-620-84515-2", Description = "Mapwork gradient calculations, GIS analysis, and geomorphology." },
-            new LibraryBookDto { BookId = "book_acct_g12", Title = "Financial Accounting & Financial Statement Analysis", Author = "C. Zulu CA(SA)", Subject = "Accounting", Grade = "Grade 12", Curriculum = "CAPS", AnnualPriceZAR = 150.00m, Isbn = "978-0-620-84516-9", Description = "Cash Flow Statements, Balance Sheet reconciliations, and financial ratios." }
+            new LibraryBookDto { BookId = "book_math_g12", CanonicalSubjectId = "caps.za.ncs.mathematics", Title = "Mastering Grade 12 CAPS Mathematics", Author = "Dr. S. Khumalo", Subject = "Mathematics", Grade = "Grade 12", GradeNumber = 12, Curriculum = "CAPS", AnnualPriceZAR = 150.00m, Isbn = "978-0-620-84512-1", Description = "Complete textbook and examination guide for Grade 12 Mathematics." },
+            new LibraryBookDto { BookId = "book_phys_g12", CanonicalSubjectId = "caps.za.ncs.physical_sciences", Title = "Advanced Physical Sciences Mechanics and Chemistry", Author = "Prof. R. Van der Merwe", Subject = "Physical Sciences", Grade = "Grade 12", GradeNumber = 12, Curriculum = "CAPS", AnnualPriceZAR = 150.00m, Isbn = "978-0-620-84513-8", Description = "Comprehensive Physical Sciences theory, worked examples, and circuit diagrams." },
+            new LibraryBookDto { BookId = "book_eng_g12", CanonicalSubjectId = "caps.za.ncs.language.english.home_language", Title = "English Home Language Setwork and Language Study Guide", Author = "M. Campbell", Subject = "English", Grade = "Grade 12", GradeNumber = 12, Curriculum = "CAPS", AnnualPriceZAR = 150.00m, Isbn = "978-0-620-84514-5", Description = "Literature study, poetry analysis, and language conventions for Grade 12." },
+            new LibraryBookDto { BookId = "book_geog_g12", CanonicalSubjectId = "caps.za.ncs.geography", Title = "Geography Mapwork, Climate and Settlement Geography", Author = "T. Naidoo", Subject = "Geography", Grade = "Grade 12", GradeNumber = 12, Curriculum = "CAPS", AnnualPriceZAR = 150.00m, Isbn = "978-0-620-84515-2", Description = "Mapwork gradient calculations, GIS analysis, and geomorphology." },
+            new LibraryBookDto { BookId = "book_acct_g12", CanonicalSubjectId = "caps.za.ncs.accounting", Title = "Financial Accounting and Financial Statement Analysis", Author = "C. Zulu CA(SA)", Subject = "Accounting", Grade = "Grade 12", GradeNumber = 12, Curriculum = "CAPS", AnnualPriceZAR = 150.00m, Isbn = "978-0-620-84516-9", Description = "Cash Flow Statements, Balance Sheet reconciliations, and financial ratios." }
         };
     }
 
     public LibraryBookSubscriptionDto PurchaseAnnualBookAccess(string learnerId, string bookId)
     {
         var catalogue = GetDigitalLibraryCatalogue();
-        var book = catalogue.FirstOrDefault(b => string.Equals(b.BookId, bookId, StringComparison.OrdinalIgnoreCase)) ?? catalogue.First();
+        var book = catalogue.FirstOrDefault(b => string.Equals(b.BookId, bookId, StringComparison.OrdinalIgnoreCase))
+            ?? throw new KeyNotFoundException("The requested library book does not exist.");
 
         var sub = new LibraryBookSubscriptionDto
         {
@@ -883,14 +890,17 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
         lock (_librarySubscriptions)
         {
             activeBookIds = _librarySubscriptions
-                .Where(s => string.Equals(s.LearnerId, learnerId, StringComparison.OrdinalIgnoreCase) && s.IsActive)
+                .Where(s =>
+                    string.Equals(s.LearnerId, learnerId, StringComparison.OrdinalIgnoreCase) &&
+                    s.IsActive &&
+                    s.AccessExpiryDateUtc > DateTime.UtcNow)
                 .Select(s => s.BookId)
                 .ToList();
         }
 
         if (activeBookIds.Count == 0)
         {
-            activeBookIds.Add("book_math_g12");
+            return new List<LibraryBookDto>();
         }
 
         return catalogue.Where(b => activeBookIds.Contains(b.BookId, StringComparer.OrdinalIgnoreCase)).ToList();
@@ -899,7 +909,19 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
     public LibraryReadingContentDto GetSecureReadingContent(string learnerId, string bookId)
     {
         var catalogue = GetDigitalLibraryCatalogue();
-        var book = catalogue.FirstOrDefault(b => string.Equals(b.BookId, bookId, StringComparison.OrdinalIgnoreCase)) ?? catalogue.First();
+        var book = catalogue.FirstOrDefault(b => string.Equals(b.BookId, bookId, StringComparison.OrdinalIgnoreCase))
+            ?? throw new KeyNotFoundException("The requested library book does not exist.");
+        lock (_librarySubscriptions)
+        {
+            if (!_librarySubscriptions.Any(subscription =>
+                    string.Equals(subscription.LearnerId, learnerId, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(subscription.BookId, bookId, StringComparison.OrdinalIgnoreCase) &&
+                    subscription.IsActive &&
+                    subscription.AccessExpiryDateUtc > DateTime.UtcNow))
+            {
+                throw new UnauthorizedAccessException("An active library entitlement is required to read this book.");
+            }
+        }
 
         string watermark = $"CONFIDENTIAL — LICENSED ONLINE READING ONLY FOR {learnerId.ToUpper()} — DO NOT DISTRIBUTE OR SCREENSHOT";
 

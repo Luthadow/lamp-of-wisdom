@@ -119,7 +119,7 @@ export interface UserProgress {
 export interface AuthContextType {
   user: User | null;
   login: (email: string, password: string) => Promise<boolean>;
-  register: (email: string, password: string, name: string, grade: string, subjects: string[]) => Promise<boolean>;
+  register: (email: string, password: string, name: string, grade: string, subjectIds: string[]) => Promise<boolean>;
   logout: () => void;
   updateProfile: (updates: Partial<User>) => void;
   isLoading: boolean;

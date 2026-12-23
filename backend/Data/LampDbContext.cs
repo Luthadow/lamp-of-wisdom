@@ -25,10 +25,47 @@ public class LampDbContext : IdentityDbContext<LampUser>
     public DbSet<RefreshTokenEntity> RefreshTokens => Set<RefreshTokenEntity>();
     public DbSet<AccountSecurityTokenEntity> AccountSecurityTokens => Set<AccountSecurityTokenEntity>();
     public DbSet<ParentLearnerLinkEntity> ParentLearnerLinks => Set<ParentLearnerLinkEntity>();
+    public DbSet<RoleEntity> PlatformRoles => Set<RoleEntity>();
+    public DbSet<PermissionEntity> Permissions => Set<PermissionEntity>();
+    public DbSet<RolePermissionEntity> RolePermissions => Set<RolePermissionEntity>();
+    public DbSet<UserRoleAssignmentEntity> UserRoleAssignments => Set<UserRoleAssignmentEntity>();
+    public DbSet<UserPermissionOverrideEntity> UserPermissionOverrides => Set<UserPermissionOverrideEntity>();
+    public DbSet<RoleAssignmentApprovalEntity> RoleAssignmentApprovals => Set<RoleAssignmentApprovalEntity>();
+    public DbSet<RoleAssignmentHistoryEntity> RoleAssignmentHistory => Set<RoleAssignmentHistoryEntity>();
+    public DbSet<OrganisationTypeEntity> OrganisationTypes => Set<OrganisationTypeEntity>();
+    public DbSet<OrganisationEntity> Organisations => Set<OrganisationEntity>();
+    public DbSet<OrganisationRelationshipEntity> OrganisationRelationships => Set<OrganisationRelationshipEntity>();
+    public DbSet<DistrictEntity> Districts => Set<DistrictEntity>();
+    public DbSet<InstitutionEntity> Institutions => Set<InstitutionEntity>();
+    public DbSet<DistrictMembershipEntity> DistrictMemberships => Set<DistrictMembershipEntity>();
+    public DbSet<InstitutionMembershipEntity> InstitutionMemberships => Set<InstitutionMembershipEntity>();
+    public DbSet<OrganisationUnitEntity> OrganisationUnits => Set<OrganisationUnitEntity>();
+    public DbSet<InstitutionDepartmentEntity> InstitutionDepartments => Set<InstitutionDepartmentEntity>();
+    public DbSet<PlatformDepartmentEntity> PlatformDepartments => Set<PlatformDepartmentEntity>();
+    public DbSet<DepartmentAssignmentEntity> DepartmentAssignments => Set<DepartmentAssignmentEntity>();
+    public DbSet<ResourceAssignmentEntity> ResourceAssignments => Set<ResourceAssignmentEntity>();
+    public DbSet<MembershipHistoryEntity> MembershipHistory => Set<MembershipHistoryEntity>();
+    public DbSet<SecurityAuditEventEntity> SecurityAuditEvents => Set<SecurityAuditEventEntity>();
+    public DbSet<UserSessionEntity> UserSessions => Set<UserSessionEntity>();
+    public DbSet<CurriculumSubjectRecordEntity> CurriculumSubjectRecords => Set<CurriculumSubjectRecordEntity>();
+    public DbSet<CurriculumPolicyRuleEntity> CurriculumPolicyRules => Set<CurriculumPolicyRuleEntity>();
+    public DbSet<CurriculumLearningNodeEntity> CurriculumLearningNodes => Set<CurriculumLearningNodeEntity>();
+    public DbSet<CurriculumAssessmentRequirementEntity> CurriculumAssessmentRequirements => Set<CurriculumAssessmentRequirementEntity>();
+    public DbSet<InstitutionSubjectOfferingEntity> InstitutionSubjectOfferings => Set<InstitutionSubjectOfferingEntity>();
+    public DbSet<LearnerSubjectEnrollmentEntity> LearnerSubjectEnrollments => Set<LearnerSubjectEnrollmentEntity>();
+    public DbSet<LearnerAdditionalSubjectInterestEntity> LearnerAdditionalSubjectInterests => Set<LearnerAdditionalSubjectInterestEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<LampUser>(entity =>
+        {
+            entity.Property(user => user.AccountNumber).HasMaxLength(40).IsRequired();
+            entity.Property(user => user.AccountStatus).HasMaxLength(32).IsRequired();
+            entity.HasIndex(user => user.AccountNumber).IsUnique();
+            entity.HasIndex(user => user.AccountStatus);
+        });
 
         modelBuilder.Entity<RefreshTokenEntity>(entity =>
         {
@@ -36,6 +73,10 @@ public class LampDbContext : IdentityDbContext<LampUser>
             entity.HasKey(e => e.TokenHash);
             entity.Property(e => e.TokenHash).HasMaxLength(64);
             entity.Property(e => e.UserId).IsRequired();
+            entity.Property(e => e.RevokedAtUtc).IsConcurrencyToken();
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UserSessionEntity>().WithMany().HasForeignKey(e => e.SessionId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UserRoleAssignmentEntity>().WithMany().HasForeignKey(e => e.RoleAssignmentId).OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(e => new { e.UserId, e.ExpiresAtUtc });
         });
 
@@ -46,6 +87,9 @@ public class LampDbContext : IdentityDbContext<LampUser>
             entity.Property(e => e.TokenHash).HasMaxLength(64);
             entity.Property(e => e.UserId).IsRequired();
             entity.Property(e => e.Purpose).HasMaxLength(32);
+            entity.Property(e => e.UsedAtUtc).IsConcurrencyToken();
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UserRoleAssignmentEntity>().WithMany().HasForeignKey(e => e.RoleAssignmentId).OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(e => new { e.UserId, e.Purpose, e.ExpiresAtUtc });
         });
 
@@ -58,6 +102,314 @@ public class LampDbContext : IdentityDbContext<LampUser>
             entity.Property(e => e.Status).HasMaxLength(32);
             entity.HasIndex(e => new { e.ParentId, e.Status });
             entity.HasIndex(e => new { e.LearnerId, e.Status });
+        });
+
+        modelBuilder.Entity<RoleEntity>(entity =>
+        {
+            entity.ToTable("identity_roles");
+            entity.HasKey(e => e.RoleId);
+            entity.Property(e => e.Code).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.DisplayName).HasMaxLength(120).IsRequired();
+            entity.HasIndex(e => e.Code).IsUnique();
+            entity.HasData(IdentityCatalog.Roles);
+        });
+
+        modelBuilder.Entity<PermissionEntity>(entity =>
+        {
+            entity.ToTable("identity_permissions");
+            entity.HasKey(e => e.PermissionId);
+            entity.Property(e => e.Code).HasMaxLength(120).IsRequired();
+            entity.Property(e => e.Description).HasMaxLength(300).IsRequired();
+            entity.HasIndex(e => e.Code).IsUnique();
+            entity.HasData(IdentityCatalog.Permissions);
+        });
+
+        modelBuilder.Entity<RolePermissionEntity>(entity =>
+        {
+            entity.ToTable("identity_role_permissions");
+            entity.HasKey(e => new { e.RoleId, e.PermissionId });
+            entity.HasOne<RoleEntity>().WithMany().HasForeignKey(e => e.RoleId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<PermissionEntity>().WithMany().HasForeignKey(e => e.PermissionId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasData(IdentityCatalog.RolePermissions);
+        });
+
+        modelBuilder.Entity<UserRoleAssignmentEntity>(entity =>
+        {
+            entity.ToTable("user_role_assignments", table =>
+                table.HasCheckConstraint(
+                    "ck_user_role_assignments_status",
+                    "\"Status\" IN ('PENDING_APPROVAL', 'ACTIVE', 'SUSPENDED', 'EXPIRED', 'REVOKED')"));
+            entity.HasKey(e => e.AssignmentId);
+            entity.Property(e => e.UserId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.RevocationReason).HasMaxLength(1000);
+            entity.Property(e => e.LegacyRoleCode).HasMaxLength(80);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<RoleEntity>().WithMany().HasForeignKey(e => e.RoleId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<OrganisationEntity>().WithMany().HasForeignKey(e => e.OrganisationId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<OrganisationUnitEntity>().WithMany().HasForeignKey(e => e.OrganisationUnitId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.UserId, e.Status, e.ExpiresAtUtc }).HasDatabaseName("idx_user_role_assignments_active");
+            entity.HasIndex(e => new { e.UserId, e.RoleId, e.OrganisationId, e.OrganisationUnitId })
+                .IsUnique()
+                .HasFilter("\"Status\" = 'ACTIVE'")
+                .HasDatabaseName("ux_user_role_assignments_active_scope");
+        });
+
+        modelBuilder.Entity<UserPermissionOverrideEntity>(entity =>
+        {
+            entity.ToTable("user_permission_overrides");
+            entity.HasKey(e => e.OverrideId);
+            entity.Property(e => e.UserId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.Reason).HasMaxLength(1000).IsRequired();
+            entity.Property(e => e.AssignedByUserId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.ApprovedByUserId).HasMaxLength(450);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<PermissionEntity>().WithMany().HasForeignKey(e => e.PermissionId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<OrganisationEntity>().WithMany().HasForeignKey(e => e.OrganisationId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<OrganisationUnitEntity>().WithMany().HasForeignKey(e => e.OrganisationUnitId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.UserId, e.PermissionId, e.Status }).HasDatabaseName("idx_user_permission_overrides");
+        });
+
+        modelBuilder.Entity<RoleAssignmentApprovalEntity>(entity =>
+        {
+            entity.ToTable("role_assignment_approvals");
+            entity.HasKey(e => e.ApprovalId);
+            entity.Property(e => e.RequestedByUserId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.DecidedByUserId).HasMaxLength(450);
+            entity.Property(e => e.Status).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.DecisionReason).HasMaxLength(1000);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.RequestedByUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.DecidedByUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UserRoleAssignmentEntity>().WithMany().HasForeignKey(e => e.AssignmentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.AssignmentId, e.RequestedAtUtc });
+        });
+
+        modelBuilder.Entity<RoleAssignmentHistoryEntity>(entity =>
+        {
+            entity.ToTable("role_assignment_history");
+            entity.HasKey(e => e.HistoryId);
+            entity.Property(e => e.ActorUserId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.Action).HasMaxLength(40).IsRequired();
+            entity.Property(e => e.Reason).HasMaxLength(1000);
+            entity.Property(e => e.CorrelationId).HasMaxLength(128).IsRequired();
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.ActorUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UserRoleAssignmentEntity>().WithMany().HasForeignKey(e => e.AssignmentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.AssignmentId, e.CreatedAtUtc });
+        });
+
+        modelBuilder.Entity<OrganisationTypeEntity>(entity =>
+        {
+            entity.ToTable("organisation_types");
+            entity.HasKey(e => e.OrganisationTypeId);
+            entity.Property(e => e.Code).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.DisplayName).HasMaxLength(120).IsRequired();
+            entity.HasIndex(e => e.Code).IsUnique();
+            entity.HasData(OrganisationTypeCodes.All);
+        });
+
+        modelBuilder.Entity<OrganisationEntity>(entity =>
+        {
+            entity.ToTable("organisations");
+            entity.HasKey(e => e.OrganisationId);
+            entity.Property(e => e.Name).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.CreatedByUserId).HasMaxLength(450);
+            entity.HasOne<OrganisationTypeEntity>().WithMany().HasForeignKey(e => e.OrganisationTypeId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.OrganisationTypeId, e.Status });
+        });
+
+        modelBuilder.Entity<OrganisationRelationshipEntity>(entity =>
+        {
+            entity.ToTable("organisation_relationships", table =>
+                table.HasCheckConstraint(
+                    "ck_organisation_relationships_distinct_nodes",
+                    "\"ParentOrganisationId\" <> \"ChildOrganisationId\""));
+            entity.HasKey(e => e.RelationshipId);
+            entity.Property(e => e.RelationshipType).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(32).IsRequired();
+            entity.HasOne<OrganisationEntity>().WithMany().HasForeignKey(e => e.ParentOrganisationId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<OrganisationEntity>().WithMany().HasForeignKey(e => e.ChildOrganisationId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.ParentOrganisationId, e.ChildOrganisationId, e.RelationshipType }).IsUnique();
+            entity.HasIndex(e => new { e.ChildOrganisationId, e.Status });
+        });
+
+        modelBuilder.Entity<DistrictEntity>(entity =>
+        {
+            entity.ToTable("districts");
+            entity.HasKey(e => e.DistrictId);
+            entity.HasOne<OrganisationEntity>().WithMany().HasForeignKey(e => e.OrganisationId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => e.OrganisationId).IsUnique();
+        });
+
+        modelBuilder.Entity<InstitutionEntity>(entity =>
+        {
+            entity.ToTable("institutions");
+            entity.HasKey(e => e.InstitutionId);
+            entity.Property(e => e.InstitutionType).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.RegistrationNumber).HasMaxLength(100);
+            entity.HasOne<OrganisationEntity>().WithMany().HasForeignKey(e => e.OrganisationId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => e.OrganisationId).IsUnique();
+            entity.HasIndex(e => e.RegistrationNumber).IsUnique().HasFilter("\"RegistrationNumber\" IS NOT NULL");
+        });
+
+        modelBuilder.Entity<OrganisationUnitEntity>(entity =>
+        {
+            entity.ToTable("organisation_units");
+            entity.HasKey(e => e.OrganisationUnitId);
+            entity.Property(e => e.UnitType).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.Name).HasMaxLength(160).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(32).IsRequired();
+            entity.HasOne<OrganisationEntity>().WithMany().HasForeignKey(e => e.OrganisationId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<OrganisationUnitEntity>().WithMany().HasForeignKey(e => e.ParentUnitId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.OrganisationId, e.ParentUnitId, e.UnitType, e.Name }).IsUnique();
+        });
+
+        modelBuilder.Entity<DistrictMembershipEntity>(entity =>
+        {
+            entity.ToTable("district_memberships");
+            entity.HasKey(e => e.MembershipId);
+            entity.Property(e => e.UserId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.Responsibility).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.AssignedByUserId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.ApprovedByUserId).HasMaxLength(450);
+            entity.Property(e => e.RevocationReason).HasMaxLength(1000);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<DistrictEntity>().WithMany().HasForeignKey(e => e.DistrictId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UserRoleAssignmentEntity>().WithMany().HasForeignKey(e => e.RoleAssignmentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.AssignedByUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.ApprovedByUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.UserId, e.DistrictId, e.Status }).HasDatabaseName("idx_district_memberships_active");
+        });
+
+        modelBuilder.Entity<InstitutionMembershipEntity>(entity =>
+        {
+            entity.ToTable("institution_memberships");
+            entity.HasKey(e => e.MembershipId);
+            entity.Property(e => e.UserId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.Responsibility).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.AssignedByUserId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.ApprovedByUserId).HasMaxLength(450);
+            entity.Property(e => e.RevocationReason).HasMaxLength(1000);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<InstitutionEntity>().WithMany().HasForeignKey(e => e.InstitutionId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UserRoleAssignmentEntity>().WithMany().HasForeignKey(e => e.RoleAssignmentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.AssignedByUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.ApprovedByUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.UserId, e.InstitutionId, e.Status }).HasDatabaseName("idx_institution_memberships_active");
+        });
+
+        modelBuilder.Entity<InstitutionDepartmentEntity>(entity =>
+        {
+            entity.ToTable("institution_departments");
+            entity.HasKey(e => e.DepartmentId);
+            entity.Property(e => e.Name).HasMaxLength(120).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(32).IsRequired();
+            entity.HasOne<InstitutionEntity>().WithMany().HasForeignKey(e => e.InstitutionId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.InstitutionId, e.Name }).IsUnique();
+        });
+
+        modelBuilder.Entity<PlatformDepartmentEntity>(entity =>
+        {
+            entity.ToTable("platform_departments");
+            entity.HasKey(e => e.DepartmentId);
+            entity.Property(e => e.Code).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.Name).HasMaxLength(120).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(32).IsRequired();
+            entity.HasIndex(e => e.Code).IsUnique();
+        });
+
+        modelBuilder.Entity<DepartmentAssignmentEntity>(entity =>
+        {
+            entity.ToTable("department_assignments", table =>
+                table.HasCheckConstraint(
+                    "ck_department_assignment_exactly_one_department",
+                    "(\"PlatformDepartmentId\" IS NULL) <> (\"InstitutionDepartmentId\" IS NULL)"));
+            entity.HasKey(e => e.AssignmentId);
+            entity.Property(e => e.UserId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.AssignedByUserId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.ApprovedByUserId).HasMaxLength(450);
+            entity.Property(e => e.RevocationReason).HasMaxLength(1000);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UserRoleAssignmentEntity>().WithMany().HasForeignKey(e => e.RoleAssignmentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<PlatformDepartmentEntity>().WithMany().HasForeignKey(e => e.PlatformDepartmentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<InstitutionDepartmentEntity>().WithMany().HasForeignKey(e => e.InstitutionDepartmentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.AssignedByUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.ApprovedByUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.UserId, e.Status, e.ExpiresAtUtc });
+        });
+
+        modelBuilder.Entity<ResourceAssignmentEntity>(entity =>
+        {
+            entity.ToTable("resource_assignments");
+            entity.HasKey(e => e.ResourceAssignmentId);
+            entity.Property(e => e.UserId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.ResourceType).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.ResourceId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.AssignedByUserId).HasMaxLength(450).IsRequired();
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UserRoleAssignmentEntity>().WithMany().HasForeignKey(e => e.RoleAssignmentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.AssignedByUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.UserId, e.ResourceType, e.ResourceId, e.Status });
+        });
+
+        modelBuilder.Entity<MembershipHistoryEntity>(entity =>
+        {
+            entity.ToTable("membership_history", table =>
+                table.HasCheckConstraint(
+                    "ck_membership_history_one_target",
+                    "((CASE WHEN \"DistrictMembershipId\" IS NULL THEN 0 ELSE 1 END) + " +
+                    "(CASE WHEN \"InstitutionMembershipId\" IS NULL THEN 0 ELSE 1 END) + " +
+                    "(CASE WHEN \"DepartmentAssignmentId\" IS NULL THEN 0 ELSE 1 END)) = 1"));
+            entity.HasKey(e => e.HistoryId);
+            entity.Property(e => e.ActorUserId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.Action).HasMaxLength(40).IsRequired();
+            entity.Property(e => e.Reason).HasMaxLength(1000);
+            entity.Property(e => e.CorrelationId).HasMaxLength(128).IsRequired();
+            entity.HasOne<DistrictMembershipEntity>().WithMany().HasForeignKey(e => e.DistrictMembershipId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<InstitutionMembershipEntity>().WithMany().HasForeignKey(e => e.InstitutionMembershipId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<DepartmentAssignmentEntity>().WithMany().HasForeignKey(e => e.DepartmentAssignmentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.ActorUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.DistrictMembershipId, e.CreatedAtUtc });
+            entity.HasIndex(e => new { e.InstitutionMembershipId, e.CreatedAtUtc });
+            entity.HasIndex(e => new { e.DepartmentAssignmentId, e.CreatedAtUtc });
+        });
+
+        modelBuilder.Entity<SecurityAuditEventEntity>(entity =>
+        {
+            entity.ToTable("security_audit_events");
+            entity.HasKey(e => e.EventId);
+            entity.Property(e => e.ActorUserId).HasMaxLength(450);
+            entity.Property(e => e.TargetUserId).HasMaxLength(450);
+            entity.Property(e => e.Action).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Result).HasMaxLength(40).IsRequired();
+            entity.Property(e => e.CorrelationId).HasMaxLength(128).IsRequired();
+            entity.Property(e => e.SourceContext).HasMaxLength(300).IsRequired();
+            entity.Property(e => e.ResourceType).HasMaxLength(80);
+            entity.Property(e => e.ResourceId).HasMaxLength(450);
+            entity.Property(e => e.Reason).HasMaxLength(1000);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.ActorUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.TargetUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<OrganisationEntity>().WithMany().HasForeignKey(e => e.OrganisationId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.OccurredAtUtc, e.Action });
+            entity.HasIndex(e => new { e.ActorUserId, e.OccurredAtUtc });
+            entity.HasIndex(e => new { e.TargetUserId, e.OccurredAtUtc });
+        });
+
+        modelBuilder.Entity<UserSessionEntity>(entity =>
+        {
+            entity.ToTable("user_sessions");
+            entity.HasKey(e => e.SessionId);
+            entity.Property(e => e.UserId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.RevocationReason).HasMaxLength(500);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.UserId, e.Status, e.ExpiresAtUtc });
         });
 
         // 0. AI Budget Accounts Entity Configuration (NUMERIC 12,6 Precision)
@@ -208,6 +560,143 @@ public class LampDbContext : IdentityDbContext<LampUser>
             entity.HasKey(e => new { e.EventId, e.ConsumerName });
             entity.HasIndex(e => e.EventId).HasDatabaseName("idx_inbox_event_id");
         });
+
+        modelBuilder.Entity<CurriculumSubjectRecordEntity>(entity =>
+        {
+            entity.ToTable("curriculum_subject_records");
+            entity.HasKey(e => e.SubjectId);
+            entity.Property(e => e.SubjectId).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.CanonicalSubjectId).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.Country).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.EducationSystem).HasMaxLength(160).IsRequired();
+            entity.Property(e => e.Curriculum).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.CurriculumVersion).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.PolicyVersion).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.Phase).HasMaxLength(40).IsRequired();
+            entity.Property(e => e.SubjectName).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.Category).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Classification).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.SelectionGroup).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.LanguageLevel).HasMaxLength(80);
+            entity.Property(e => e.ParentSubjectId).HasMaxLength(180);
+            entity.Property(e => e.OfficialSubjectCode).HasMaxLength(80);
+            entity.Property(e => e.SourceAuthority).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.SourceDocument).HasMaxLength(240).IsRequired();
+            entity.Property(e => e.SourceUrl).HasMaxLength(2048).IsRequired();
+            entity.Property(e => e.VerificationStatus).HasMaxLength(40).IsRequired();
+            entity.Property(e => e.VerificationNotes).HasMaxLength(1000).IsRequired();
+            entity.HasOne<CurriculumSubjectRecordEntity>()
+                .WithMany()
+                .HasForeignKey(e => e.ParentSubjectId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.Country, e.Curriculum, e.Grade });
+            entity.HasIndex(e => new { e.CanonicalSubjectId, e.Grade });
+            entity.HasData(CapsCurriculumSeed.Subjects);
+        });
+
+        modelBuilder.Entity<CurriculumPolicyRuleEntity>(entity =>
+        {
+            entity.ToTable("curriculum_policy_rules");
+            entity.HasKey(e => e.RuleId);
+            entity.Property(e => e.RuleId).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.Country).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.EducationSystem).HasMaxLength(160).IsRequired();
+            entity.Property(e => e.Curriculum).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.CurriculumVersion).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.PolicyVersion).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.RuleType).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.RuleDefinitionJson).HasColumnType("jsonb").IsRequired();
+            entity.Property(e => e.SourceAuthority).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.SourceDocument).HasMaxLength(240).IsRequired();
+            entity.Property(e => e.SourceUrl).HasMaxLength(2048).IsRequired();
+            entity.Property(e => e.VerificationStatus).HasMaxLength(40).IsRequired();
+            entity.Property(e => e.VerificationNotes).HasMaxLength(1000).IsRequired();
+            entity.HasIndex(e => new { e.Country, e.Curriculum, e.MinimumGrade, e.MaximumGrade, e.IsActive });
+            entity.HasData(CapsCurriculumSeed.PolicyRules);
+        });
+
+        modelBuilder.Entity<CurriculumLearningNodeEntity>(entity =>
+        {
+            entity.ToTable("curriculum_learning_nodes");
+            entity.HasKey(e => e.NodeId);
+            entity.Property(e => e.NodeId).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.SubjectId).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.ParentNodeId).HasMaxLength(180);
+            entity.Property(e => e.NodeType).HasMaxLength(40).IsRequired();
+            entity.Property(e => e.OfficialCode).HasMaxLength(80);
+            entity.Property(e => e.Title).HasMaxLength(240).IsRequired();
+            entity.Property(e => e.Description).HasMaxLength(4000).IsRequired();
+            entity.Property(e => e.SourceAuthority).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.SourceDocument).HasMaxLength(240).IsRequired();
+            entity.Property(e => e.SourceUrl).HasMaxLength(2048).IsRequired();
+            entity.Property(e => e.CurriculumVersion).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.PolicyVersion).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.VerificationStatus).HasMaxLength(40).IsRequired();
+            entity.Property(e => e.VerificationNotes).HasMaxLength(1000).IsRequired();
+            entity.HasOne<CurriculumSubjectRecordEntity>().WithMany().HasForeignKey(e => e.SubjectId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CurriculumLearningNodeEntity>().WithMany().HasForeignKey(e => e.ParentNodeId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.SubjectId, e.ParentNodeId, e.NodeType });
+        });
+
+        modelBuilder.Entity<CurriculumAssessmentRequirementEntity>(entity =>
+        {
+            entity.ToTable("curriculum_assessment_requirements");
+            entity.HasKey(e => e.RequirementId);
+            entity.Property(e => e.SubjectId).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.NodeId).HasMaxLength(180);
+            entity.Property(e => e.AssessmentType).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Description).HasMaxLength(4000).IsRequired();
+            entity.Property(e => e.WeightPercentage).HasPrecision(5, 2);
+            entity.Property(e => e.SourceAuthority).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.SourceDocument).HasMaxLength(240).IsRequired();
+            entity.Property(e => e.SourceUrl).HasMaxLength(2048).IsRequired();
+            entity.Property(e => e.CurriculumVersion).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.PolicyVersion).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.VerificationStatus).HasMaxLength(40).IsRequired();
+            entity.Property(e => e.VerificationNotes).HasMaxLength(1000).IsRequired();
+            entity.HasOne<CurriculumSubjectRecordEntity>().WithMany().HasForeignKey(e => e.SubjectId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CurriculumLearningNodeEntity>().WithMany().HasForeignKey(e => e.NodeId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.SubjectId, e.NodeId, e.AssessmentType });
+        });
+
+        modelBuilder.Entity<InstitutionSubjectOfferingEntity>(entity =>
+        {
+            entity.ToTable("institution_subject_offerings");
+            entity.HasKey(e => e.OfferingId);
+            entity.Property(e => e.SubjectId).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.SourceAuthority).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.SourceDocument).HasMaxLength(240).IsRequired();
+            entity.Property(e => e.SourceUrl).HasMaxLength(2048).IsRequired();
+            entity.Property(e => e.VerificationStatus).HasMaxLength(40).IsRequired();
+            entity.Property(e => e.VerificationNotes).HasMaxLength(1000).IsRequired();
+            entity.HasOne<InstitutionEntity>().WithMany().HasForeignKey(e => e.InstitutionId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CurriculumSubjectRecordEntity>().WithMany().HasForeignKey(e => e.SubjectId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.InstitutionId, e.AcademicYear, e.SubjectId }).IsUnique();
+        });
+
+        modelBuilder.Entity<LearnerSubjectEnrollmentEntity>(entity =>
+        {
+            entity.ToTable("learner_subject_enrollments");
+            entity.HasKey(e => e.EnrollmentId);
+            entity.Property(e => e.LearnerId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.SubjectId).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(32).IsRequired();
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.LearnerId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CurriculumSubjectRecordEntity>().WithMany().HasForeignKey(e => e.SubjectId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<InstitutionEntity>().WithMany().HasForeignKey(e => e.InstitutionId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.LearnerId, e.AcademicYear, e.Status });
+        });
+
+        modelBuilder.Entity<LearnerAdditionalSubjectInterestEntity>(entity =>
+        {
+            entity.ToTable("learner_additional_subject_interests");
+            entity.HasKey(e => e.InterestId);
+            entity.Property(e => e.LearnerId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.SubjectId).HasMaxLength(180).IsRequired();
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.LearnerId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CurriculumSubjectRecordEntity>().WithMany().HasForeignKey(e => e.SubjectId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.LearnerId, e.SubjectId }).IsUnique();
+        });
     }
 }
 
@@ -338,6 +827,8 @@ public class AccountSecurityTokenEntity
 {
     public string TokenHash { get; set; } = string.Empty;
     public string UserId { get; set; } = string.Empty;
+    public Guid? RoleAssignmentId { get; set; }
+    public bool RememberDevice { get; set; }
     public string Purpose { get; set; } = string.Empty;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime ExpiresAtUtc { get; set; } = DateTime.UtcNow.AddHours(24);

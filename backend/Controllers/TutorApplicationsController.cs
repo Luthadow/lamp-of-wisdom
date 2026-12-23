@@ -3,6 +3,7 @@ using System.Text.Json;
 using LampOfWisdom.Backend.Data;
 using LampOfWisdom.Backend.Extensions;
 using LampOfWisdom.Backend.Models;
+using LampOfWisdom.Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -25,11 +26,16 @@ public sealed class TutorApplicationsController : ControllerBase
 
     private readonly LampDbContext _db;
     private readonly UserManager<LampUser> _users;
+    private readonly IRoleAssignmentService _roleAssignments;
 
-    public TutorApplicationsController(LampDbContext db, UserManager<LampUser> users)
+    public TutorApplicationsController(
+        LampDbContext db,
+        UserManager<LampUser> users,
+        IRoleAssignmentService roleAssignments)
     {
         _db = db;
         _users = users;
+        _roleAssignments = roleAssignments;
     }
 
     [Authorize]
@@ -276,24 +282,7 @@ public sealed class TutorApplicationsController : ControllerBase
 
         if (decision == TutorApplicationStatuses.Approved)
         {
-            applicant.PlatformRole = "tutor";
-            IdentityResult updateResult;
-            try
-            {
-                updateResult = await _users.UpdateAsync(applicant);
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                return Conflict(new { message = "Another owner updated this application. Refresh the review queue and try again." });
-            }
-            if (!updateResult.Succeeded)
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                return Problem(
-                    statusCode: StatusCodes.Status500InternalServerError,
-                    detail: $"The application was not approved because the tutor role could not be granted: {string.Join("; ", updateResult.Errors.Select(error => error.Description))}");
-            }
+            await _roleAssignments.GrantTutorRoleAsync(application.UserId, reviewerId, cancellationToken);
         }
 
         _db.TutorApplicationReviews.Add(new TutorApplicationReviewEntity
@@ -347,7 +336,7 @@ public sealed class TutorApplicationsController : ControllerBase
         {
             return new DraftSaveResult(Unauthorized(), null, null);
         }
-        if (user.PlatformRole is not ("learner" or "tutor"))
+        if (user.AccountStatus != IdentityStatusCodes.Active)
         {
             return new DraftSaveResult(Forbid(), null, null);
         }

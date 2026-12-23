@@ -38,7 +38,7 @@ export default function LandingPage() {
       role: 'Parents & Guardians',
       description: 'Learner linking via Account Number, academic mastery tracking & guardian oversight',
       icon: Heart,
-      action: () => navigate('/register?role=parent'),
+      action: () => navigate('/login'),
       color: 'border-l-4 border-l-amber-500',
       badge: 'GUARDIAN PORTAL'
     },
@@ -47,7 +47,7 @@ export default function LandingPage() {
       role: 'Educators & Content Creators',
       description: 'Class management, lesson plans & AI material approval (DRAFT → APPROVED → PUBLISHED)',
       icon: Users,
-      action: () => navigate('/register?role=teacher'),
+      action: () => navigate('/login'),
       color: 'border-l-4 border-l-indigo-600',
       badge: 'EDUCATOR PORTAL'
     },
@@ -56,7 +56,7 @@ export default function LandingPage() {
       role: 'Tutors & Live Broadcasters',
       description: 'LiveKit Cloud WebSockets SFU classrooms, 400-learner room capacity & R6/R7/R8 payout rules',
       icon: Mic,
-      action: () => navigate('/register?role=tutor'),
+      action: () => navigate('/login'),
       color: 'border-l-4 border-l-purple-600',
       badge: 'LIVE CLASSROOMS'
     },
@@ -65,7 +65,7 @@ export default function LandingPage() {
       role: 'Principals & School Admins',
       description: 'Institutional management, staff & grade enrolment, academic calendars & mastery intelligence',
       icon: Building2,
-      action: () => navigate('/register?role=principal'),
+      action: () => navigate('/login'),
       color: 'border-l-4 border-l-blue-600',
       badge: 'SCHOOL PORTAL'
     },
@@ -74,7 +74,7 @@ export default function LandingPage() {
       role: 'District & Governance Officials',
       description: 'School performance analytics, district intelligence & privacy-preserving governance reports',
       icon: School,
-      action: () => navigate('/register?role=district_user'),
+      action: () => navigate('/login'),
       color: 'border-l-4 border-l-slate-700',
       badge: 'DISTRICT PORTAL'
     }
@@ -185,7 +185,7 @@ export default function LandingPage() {
             Unified Operational Workspaces
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto">
-            Select your role to access your dedicated Lamp of Wisdom™ workspace portal
+            Public registration creates learner accounts. Other workspaces require an approved role assignment.
           </p>
         </div>
 
@@ -211,7 +211,7 @@ export default function LandingPage() {
               <CardContent className="space-y-4 p-4 sm:p-6 pt-0 sm:pt-0">
                 <p className="text-xs text-slate-600 leading-relaxed">{ws.description}</p>
                 <Button variant="ghost" size="sm" className="w-full justify-between text-[#44208C] hover:bg-purple-50 font-bold text-xs">
-                  Enter Portal <ArrowRight className="h-3.5 w-3.5" />
+                  {ws.badge === 'LEARNER PORTAL' ? 'Create account' : 'Sign in'} <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </CardContent>
             </Card>

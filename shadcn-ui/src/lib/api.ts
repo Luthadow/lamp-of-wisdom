@@ -12,6 +12,18 @@ export interface ApiAuthUser {
   role: string;
   grade?: string | null;
   school?: string | null;
+  accountNumber?: string;
+  activeRoleAssignmentId?: string;
+  workspaces?: ApiWorkspace[];
+}
+
+export interface ApiWorkspace {
+  assignmentId: string;
+  roleCode: string;
+  displayName: string;
+  organisationId: string | null;
+  organisationUnitId: string | null;
+  requiresMfa: boolean;
 }
 
 export interface ApiAuthSession {
@@ -67,7 +79,7 @@ export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {})
   const send = () => {
     const headers = new Headers(input instanceof Request ? input.headers : undefined);
     new Headers(init.headers).forEach((value, key) => headers.set(key, value));
-    if (accessToken && !isAuthRequest) {
+    if (accessToken) {
       headers.set('Authorization', `Bearer ${accessToken}`);
     }
     return fetch(input, { ...init, headers, credentials: 'include' });
