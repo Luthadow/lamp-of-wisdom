@@ -133,6 +133,13 @@ export default function FindTutorView() {
             Connect 1-on-1 with verified South African subject matter experts, teachers, and university professors.
           </p>
         </div>
+        <Button
+          variant="outline"
+          onClick={() => navigate('/tutor/apply')}
+          className="border-white/40 bg-white/10 text-white hover:bg-white/20"
+        >
+          Become a tutor
+        </Button>
       </div>
 
       {/* Search & Filter Bar */}

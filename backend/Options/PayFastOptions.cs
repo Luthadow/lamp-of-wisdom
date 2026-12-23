@@ -32,9 +32,9 @@ public class PayFastOptions
     {
         return new PayFastRedactedSummary
         {
-            MerchantIdRedacted = RedactValue(MerchantId, 3, 2),
-            MerchantKeyRedacted = RedactValue(MerchantKey, 4, 3),
-            PassphraseRedacted = "***REDACTED***",
+            MerchantIdRedacted = string.IsNullOrWhiteSpace(MerchantId) ? "[NOT_CONFIGURED]" : "***REDACTED***",
+            MerchantKeyRedacted = string.IsNullOrWhiteSpace(MerchantKey) ? "[NOT_CONFIGURED]" : "***REDACTED***",
+            PassphraseRedacted = string.IsNullOrWhiteSpace(Passphrase) ? "[NOT_CONFIGURED]" : "***REDACTED***",
             Environment = Environment,
             ProcessUrl = ProcessUrl,
             ValidateUrl = ValidateUrl,
@@ -42,15 +42,6 @@ public class PayFastOptions
         };
     }
 
-    private static string RedactValue(string value, int prefixLen, int suffixLen)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return "[EMPTY]";
-        if (value.Length <= prefixLen + suffixLen) return "***REDACTED***";
-        var prefix = value.Substring(0, prefixLen);
-        var suffix = value.Substring(value.Length - suffixLen);
-        var mask = new string('*', Math.Max(4, value.Length - prefixLen - suffixLen));
-        return $"{prefix}{mask}{suffix}";
-    }
 }
 
 public class PayFastRedactedSummary

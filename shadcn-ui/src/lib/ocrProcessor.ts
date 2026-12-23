@@ -59,10 +59,7 @@ export class OCRProcessor {
     try {
       // Initialize Tesseract.js for OCR
       const { createWorker } = await import('tesseract.js');
-      this.worker = await createWorker();
-      
-      await this.worker.loadLanguage('eng+afr+nld+fra+deu+spa+por');
-      await this.worker.initialize('eng+afr+nld+fra+deu+spa+por');
+      this.worker = await createWorker('eng+afr+nld+fra+deu+spa+por');
       
       this.isInitialized = true;
       console.log('OCR Processor initialized successfully');
@@ -89,13 +86,19 @@ export class OCRProcessor {
       return {
         text: data.text,
         confidence: data.confidence,
-        boundingBoxes: data.words.map((word) => ({
-          text: word.text,
-          x: word.bbox.x0,
-          y: word.bbox.y0,
-          width: word.bbox.x1 - word.bbox.x0,
-          height: word.bbox.y1 - word.bbox.y0
-        })),
+        boundingBoxes: (data.blocks ?? []).flatMap(block =>
+          block.paragraphs.flatMap(paragraph =>
+            paragraph.lines.flatMap(line =>
+              line.words.map(word => ({
+                text: word.text,
+                x: word.bbox.x0,
+                y: word.bbox.y0,
+                width: word.bbox.x1 - word.bbox.x0,
+                height: word.bbox.y1 - word.bbox.y0
+              }))
+            )
+          )
+        ),
         language: data.text.length > 0 ? this.detectLanguage(data.text) : 'en',
         processingTime: Date.now() - startTime
       };

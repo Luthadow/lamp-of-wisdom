@@ -1,9 +1,41 @@
 // Voice-related type definitions for Basic23
 
 declare global {
+  interface LampSpeechRecognitionAlternative {
+    transcript: string;
+  }
+
+  interface LampSpeechRecognitionResult extends ArrayLike<LampSpeechRecognitionAlternative> {
+    isFinal: boolean;
+  }
+
+  interface LampSpeechRecognitionResultList extends ArrayLike<LampSpeechRecognitionResult> {
+    readonly length: number;
+  }
+
+  interface LampSpeechRecognitionEvent extends Event {
+    resultIndex: number;
+    results: LampSpeechRecognitionResultList;
+  }
+
+  interface LampSpeechRecognitionErrorEvent extends Event {
+    error: string;
+  }
+
+  interface SpeechRecognition extends EventTarget {
+    continuous: boolean;
+    interimResults: boolean;
+    lang: string;
+    onresult: ((event: LampSpeechRecognitionEvent) => void) | null;
+    onerror: ((event: LampSpeechRecognitionErrorEvent) => void) | null;
+    onend: (() => void) | null;
+    start(): void;
+    stop(): void;
+  }
+
   interface Window {
-    SpeechRecognition: typeof SpeechRecognition;
-    webkitSpeechRecognition: typeof SpeechRecognition;
+    SpeechRecognition?: new () => SpeechRecognition;
+    webkitSpeechRecognition?: new () => SpeechRecognition;
   }
 }
 

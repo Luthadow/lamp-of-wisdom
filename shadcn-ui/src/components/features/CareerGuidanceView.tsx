@@ -361,7 +361,15 @@ export default function CareerGuidanceView() {
       </div>
 
       {/* 4 Tabs Navigation */}
-      <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="space-y-6">
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (value === 'calculator' || value === 'universities' || value === 'careers' || value === 'analysis') {
+            setActiveTab(value);
+          }
+        }}
+        className="space-y-6"
+      >
         <TabsList className="bg-slate-100 p-1 rounded-xl border border-slate-200 grid grid-cols-2 md:grid-cols-4 gap-2">
           <TabsTrigger value="calculator" className="data-[state=active]:bg-[#44208C] data-[state=active]:text-white font-bold text-xs py-2.5">
             <Calculator className="h-4 w-4 mr-2" /> APS & Languages
@@ -459,7 +467,11 @@ export default function CareerGuidanceView() {
                           </div>
                           <select
                             value={row.gradeLevel}
-                            onChange={e => handleGradeLevelChange(row.id, e.target.value as any)}
+                            onChange={e => {
+                              if (e.target.value === 'HG' || e.target.value === 'SG') {
+                                handleGradeLevelChange(row.id, e.target.value);
+                              }
+                            }}
                             className="text-xs border rounded-md p-1.5 bg-white border-slate-200 font-bold text-slate-700 w-16 shrink-0"
                           >
                             <option value="HG">HG</option>

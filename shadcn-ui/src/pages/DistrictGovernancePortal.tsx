@@ -44,9 +44,9 @@ export default function DistrictGovernancePortal() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <LampOfWisdomLogo height={40} />
-            <Badge className="bg-slate-800 text-white">District & Governance Oversight</Badge>
+            <Badge className="bg-slate-800 text-white">District & Governance Oversight • Preview</Badge>
             <Badge variant="outline" className="border-slate-400 text-slate-800 bg-slate-100 font-bold">
-              Gauteng East Education District
+              District profile not configured
             </Badge>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#11152B]">
@@ -65,6 +65,10 @@ export default function DistrictGovernancePortal() {
           </div>
         </div>
       </div>
+
+      <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950" role="status">
+        Preview data: school records, performance figures, and compliance statements are examples, not authoritative district reporting.
+      </p>
 
       {/* KPI Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -86,7 +90,7 @@ export default function DistrictGovernancePortal() {
             <div className="flex justify-between items-center">
               <div>
                 <p className="text-slate-500 text-[11px] uppercase font-bold">District Average Pass</p>
-                <p className="text-3xl font-extrabold text-emerald-900">93.9.5%</p>
+                <p className="text-3xl font-extrabold text-emerald-900">93.9%</p>
               </div>
               <Award className="h-8 w-8 text-emerald-600" />
             </div>
@@ -151,7 +155,9 @@ export default function DistrictGovernancePortal() {
             </CardHeader>
 
             <CardContent className="p-4 space-y-3 text-xs">
-              {filteredSchools.map((s) => (
+              {filteredSchools.length === 0 ? (
+                <p className="py-6 text-center text-slate-500">No schools match this search.</p>
+              ) : filteredSchools.map((s) => (
                 <div key={s.emisNumber} className="p-4 border rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50">
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
@@ -210,7 +216,7 @@ export default function DistrictGovernancePortal() {
             </CardHeader>
             <CardContent className="p-4 text-xs space-y-3">
               <div className="p-3 bg-slate-100 border border-slate-200 rounded-lg text-slate-800">
-                ✓ Full compliance verified with National Education Policy Act & POPIA child privacy guidelines.
+                Compliance status is unavailable; no authoritative determination is configured.
               </div>
             </CardContent>
           </Card>

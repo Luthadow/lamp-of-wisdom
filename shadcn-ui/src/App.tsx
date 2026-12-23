@@ -1,42 +1,80 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import { Toaster } from '@/components/ui/sonner';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { StudyProvider } from '@/contexts/StudyContext';
 
-// Public Pages
-import LandingPage from '@/pages/Index';
-import Login from '@/pages/Login';
-import Register from '@/pages/Register';
-import { TermsPage, PrivacyPage } from '@/pages/LegalPages';
-import NotFound from '@/pages/NotFound';
-
-// Core Learning & Feature Pages
-import Dashboard from '@/pages/Dashboard';
-import StudyRoom from '@/pages/StudyRoom';
-import VoiceChat from '@/pages/VoiceChat';
-import ContentManager from '@/pages/ContentManager';
-import DigitalLibrary from '@/pages/DigitalLibrary';
-import PhotoSolver from '@/components/features/PhotoSolver';
-import QuestionPaperGenerator from '@/components/features/QuestionPaperGenerator';
-import AcademicIntelligenceCenter from '@/components/features/AcademicIntelligenceCenter';
-import CareerGuidanceView from '@/components/features/CareerGuidanceView';
-import GroupStudyHubView from '@/components/features/GroupStudyHubView';
-import StudyScheduleView from '@/components/features/StudyScheduleView';
-import FindTutorView from '@/components/features/FindTutorView';
-import LiveClassesView from '@/components/features/LiveClassesView';
-
-// Role-Based Portals & Account Pages
-import ParentConnectPortal from '@/pages/ParentConnectPortal';
-import SchoolAdminPortal from '@/pages/SchoolAdminPortal';
-import DistrictGovernancePortal from '@/pages/DistrictGovernancePortal';
-import UserSettings from '@/pages/UserSettings';
-import SubscriptionCheckoutPage from '@/pages/SubscriptionCheckoutPage';
-import SuperAdminDashboard from '@/components/features/SuperAdminDashboard';
-import QaCommandCentre from '@/components/features/QaCommandCentre';
-import LearnerDashboardView from '@/components/features/LearnerDashboardView';
-import TeacherDashboardView from '@/components/features/TeacherDashboardView';
-import PrincipalDashboardView from '@/components/features/PrincipalDashboardView';
+const LandingPage = lazy(() => import('@/pages/Index'));
+const Login = lazy(() => import('@/pages/Login'));
+const Register = lazy(() => import('@/pages/Register'));
+const TermsPage = lazy(() => import('@/pages/LegalPages').then((module) => ({ default: module.TermsPage })));
+const PrivacyPage = lazy(() => import('@/pages/LegalPages').then((module) => ({ default: module.PrivacyPage })));
+const NotFound = lazy(() => import('@/pages/NotFound'));
+const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const StudyRoom = lazy(() => import('@/pages/StudyRoom'));
+const VoiceChat = lazy(() => import('@/pages/VoiceChat'));
+const ContentManager = lazy(() => import('@/pages/ContentManager'));
+const DigitalLibrary = lazy(() => import('@/pages/DigitalLibrary'));
+const PhotoSolver = lazy(() => import('@/components/features/PhotoSolver'));
+const QuestionPaperGenerator = lazy(() => import('@/components/features/QuestionPaperGenerator'));
+const AcademicIntelligenceCenter = lazy(() => import('@/components/features/AcademicIntelligenceCenter'));
+const CareerGuidanceView = lazy(() => import('@/components/features/CareerGuidanceView'));
+const GroupStudyHubView = lazy(() => import('@/components/features/GroupStudyHubView'));
+const StudyScheduleView = lazy(() => import('@/components/features/StudyScheduleView'));
+const FindTutorView = lazy(() => import('@/components/features/FindTutorView'));
+const LiveClassesView = lazy(() => import('@/components/features/LiveClassesView'));
+const ParentConnectPortal = lazy(() => import('@/pages/ParentConnectPortal'));
+const SchoolAdminPortal = lazy(() => import('@/pages/SchoolAdminPortal'));
+const DistrictGovernancePortal = lazy(() => import('@/pages/DistrictGovernancePortal'));
+const UserSettings = lazy(() => import('@/pages/UserSettings'));
+const SubscriptionCheckoutPage = lazy(() => import('@/pages/SubscriptionCheckoutPage'));
+const SuperAdminDashboard = lazy(() => import('@/components/features/SuperAdminDashboard'));
+const AdminLayout = lazy(() => import('@/layouts/AdminLayout'));
+const QaCommandCentre = lazy(() => import('@/components/features/QaCommandCentre'));
+const UserDirectory = lazy(() => import('@/pages/admin/identity/UserDirectory'));
+const RolesPermissions = lazy(() => import('@/pages/admin/identity/RolesPermissions'));
+const SubscriptionManagement = lazy(() => import('@/pages/admin/finance/SubscriptionManagement'));
+const PlansPricing = lazy(() => import('@/pages/admin/finance/PlansPricing'));
+const FinancialOverview = lazy(() => import('@/pages/admin/finance/FinancialOverview'));
+const AddonsAllowances = lazy(() => import('@/pages/admin/finance/AddonsAllowances'));
+const ShoppingCart = lazy(() => import('@/pages/admin/finance/ShoppingCart'));
+const LibraryLicences = lazy(() => import('@/pages/admin/finance/LibraryLicences'));
+const PaymentProviders = lazy(() => import('@/pages/admin/finance/PaymentProviders'));
+const CollectionsSettlements = lazy(() => import('@/pages/admin/finance/CollectionsSettlements'));
+const VatTaxGovernance = lazy(() => import('@/pages/admin/finance/VatTaxGovernance'));
+const RefundsCancellations = lazy(() => import('@/pages/admin/finance/RefundsCancellations'));
+const TutorWallets = lazy(() => import('@/pages/admin/finance/TutorWallets'));
+const PublisherRoyalties = lazy(() => import('@/pages/admin/finance/PublisherRoyalties'));
+const OperatingExpenses = lazy(() => import('@/pages/admin/finance/OperatingExpenses'));
+const ProfitabilityMargins = lazy(() => import('@/pages/admin/finance/ProfitabilityMargins'));
+const LaunchGateOverview = lazy(() => import('@/pages/admin/launch-gate/LaunchGateOverview'));
+const LaunchRequirements = lazy(() => import('@/pages/admin/launch-gate/LaunchRequirements'));
+const PaymentProviderApproval = lazy(() => import('@/pages/admin/launch-gate/approvals/PaymentProviderApproval'));
+const RecurringPaymentTests = lazy(() => import('@/pages/admin/launch-gate/approvals/RecurringPaymentTests'));
+const RefundTests = lazy(() => import('@/pages/admin/launch-gate/approvals/RefundTests'));
+const TutorPayoutApproval = lazy(() => import('@/pages/admin/launch-gate/approvals/TutorPayoutApproval'));
+const SecurityPrivacyApproval = lazy(() => import('@/pages/admin/launch-gate/approvals/SecurityPrivacyApproval'));
+const BackupRecoveryApproval = lazy(() => import('@/pages/admin/launch-gate/approvals/BackupRecoveryApproval'));
+const FinalOwnerApproval = lazy(() => import('@/pages/admin/launch-gate/approvals/FinalOwnerApproval'));
+const SystemHealth = lazy(() => import('@/pages/admin/system/SystemHealth'));
+const InfrastructureOverview = lazy(() => import('@/pages/admin/system/InfrastructureOverview'));
+const LibraryOverview = lazy(() => import('@/pages/admin/library/LibraryOverview'));
+const BookCatalogue = lazy(() => import('@/pages/admin/library/BookCatalogue'));
+const CurriculumFrameworks = lazy(() => import('@/pages/admin/academic/CurriculumFrameworks'));
+const QuestionPaperGovernance = lazy(() => import('@/pages/admin/academic/QuestionPaperGovernance'));
+const SchoolCommandCentre = lazy(() => import('@/pages/admin/institutional/SchoolCommandCentre'));
+const DistrictGovernance = lazy(() => import('@/pages/admin/institutional/DistrictGovernance'));
+const ActiveClassrooms = lazy(() => import('@/pages/admin/live-learning/ActiveClassrooms'));
+const TutorOperations = lazy(() => import('@/pages/admin/live-learning/TutorOperations'));
+const AuditRecords = lazy(() => import('@/pages/admin/security/AuditRecords'));
+const SecurityOverview = lazy(() => import('@/pages/admin/security/SecurityOverview'));
+const AiOverview = lazy(() => import('@/pages/admin/ai/AiOverview'));
+const NotificationCentre = lazy(() => import('@/pages/admin/communications/NotificationCentre'));
+const LearnerDashboardView = lazy(() => import('@/components/features/LearnerDashboardView'));
+const TeacherDashboardView = lazy(() => import('@/components/features/TeacherDashboardView'));
+const PrincipalDashboardView = lazy(() => import('@/components/features/PrincipalDashboardView'));
+const TutorDashboardView = lazy(() => import('@/components/features/TutorDashboardView'));
+const TutorApplicationView = lazy(() => import('@/components/features/TutorApplicationView'));
 
 // Layout & UI Components
 import Logo from '@/components/ui/logo';
@@ -85,22 +123,15 @@ import {
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
-// Global safeguard to ensure icon symbol is always present across dynamic imports and legacy references
-if (typeof window !== 'undefined') {
-  (window as any).Users = Users;
-}
-
 // Helper to check admin/owner access
 function isSuperAdminOrOwner(user: { email?: string; role?: string } | null): boolean {
   if (!user) return false;
-  const email = user.email?.trim().toLowerCase() || '';
   const role = user.role?.trim().toLowerCase() || '';
 
   return (
     role === 'owner' ||
     role === 'admin' ||
-    role === 'super_admin' ||
-    email === 'owner@lampofwisdom.com'
+    role === 'super_admin'
   );
 }
 
@@ -119,14 +150,18 @@ function Header({ onToggleMobileMenu, isMobileMenuOpen }: { onToggleMobileMenu: 
     { id: '3', title: 'Voice AI Minutes Updated', message: 'Monthly allowance refreshed: 30 minutes available.', time: '1d ago', read: true }
   ]);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      console.error('Server sign-out failed.', error);
+    }
     navigate('/');
   };
 
   const markAllNotificationsRead = () => {
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-    toast.success('All notifications marked as read.');
+    toast.info('Sample notifications marked as read for this page session.');
   };
 
   const isOwner = isSuperAdminOrOwner(user);
@@ -309,7 +344,7 @@ function Header({ onToggleMobileMenu, isMobileMenuOpen }: { onToggleMobileMenu: 
               </Button>
             </div>
             <SheetDescription className="text-xs text-slate-500">
-              Real-time study reminders, paper publications & guardian updates.
+              Sample notifications only; this list is not synchronized with a live feed.
             </SheetDescription>
           </SheetHeader>
 
@@ -340,16 +375,11 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
   const location = useLocation();
   const { user } = useAuth();
   const isOwner = isSuperAdminOrOwner(user);
-  const isLearner = user?.role === 'learner' || !user?.role;
-  const isParent = user?.role === 'parent';
-  const isPrincipal = user?.role === 'principal';
-  const isDistrict = user?.role === 'district_user';
+  const role = (user?.role || 'learner').trim().toLowerCase();
 
   const [expandedGroup, setExpandedGroup] = useState<string | null>('HOME');
 
   const getNavGroupsForRole = () => {
-    const role = (user?.role || 'learner').toLowerCase();
-
     if (role === 'teacher') {
       return [
         {
@@ -364,8 +394,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
           group: 'CLASSES & ROSTER',
           icon: Building2,
           items: [
-            { name: 'Assigned Classes', href: '/teacher/dashboard', icon: Users },
-            { name: 'Student Roster', href: '/teacher/dashboard', icon: Award }
+            { name: 'Classes & Learner Rosters', href: '/teacher/dashboard?tab=classes', icon: Users }
           ]
         },
         {
@@ -386,14 +415,32 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
       ];
     }
 
+    if (role === 'district_admin' || role === 'district_user') {
+      return [
+        {
+          group: 'DISTRICT GOVERNANCE',
+          icon: School,
+          items: [
+            { name: 'District Governance', href: '/governance', icon: School }
+          ]
+        },
+        {
+          group: 'ACCOUNT & SUPPORT',
+          icon: Heart,
+          items: [
+            { name: 'Account Settings', href: '/settings', icon: Settings }
+          ]
+        }
+      ];
+    }
+
     if (role === 'parent') {
       return [
         {
           group: 'PARENT PORTAL',
           icon: Heart,
           items: [
-            { name: 'Parent Connect', href: '/parent-connect', icon: Heart },
-            { name: 'Child Academic Overview', href: '/parent-connect', icon: Sparkles }
+            { name: 'Parent Connect', href: '/parent-connect', icon: Heart }
           ]
         },
         {
@@ -429,8 +476,8 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
           group: 'OVERSIGHT & STAFF',
           icon: Users,
           items: [
-            { name: 'Teacher Roster', href: '/principal/dashboard', icon: Users },
-            { name: 'Enrolled Learners', href: '/principal/dashboard', icon: Award }
+            { name: 'Teacher Roster', href: '/principal/dashboard?tab=teachers', icon: Users },
+            { name: 'Enrolled Learners', href: '/principal/dashboard?tab=learners', icon: Award }
           ]
         },
         {
@@ -449,7 +496,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
           group: 'ADMINISTRATION',
           icon: ShieldCheck,
           items: [
-            { name: 'Command Centre', href: '/admin', icon: ShieldCheck },
+          { name: 'Command Centre', href: '/admin/dashboard', icon: ShieldCheck },
             { name: 'QA Command Centre', href: '/admin/qa-command-centre', icon: Activity }
           ]
         },
@@ -522,7 +569,6 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
         group: 'ASSESSMENTS & PRACTICE',
         icon: FileText,
         items: [
-          { name: 'Practice Tests', href: '/question-generator', icon: FileText },
           { name: 'Question Generator', href: '/question-generator', icon: FileText }
         ]
       },
@@ -530,8 +576,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
         group: 'CAREER & GUIDANCE',
         icon: Target,
         items: [
-          { name: 'APS Calculator', href: '/career-guidance', icon: Target },
-          { name: 'Global Career Pathways', href: '/career-guidance', icon: Target }
+          { name: 'Career Guidance & APS', href: '/career-guidance', icon: Target }
         ]
       },
       {
@@ -546,13 +591,14 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
   };
 
   const navGroups = getNavGroupsForRole();
+  const currentLocation = `${location.pathname}${location.search}`;
 
   React.useEffect(() => {
-    const activeGroupObj = navGroups.find(g => g.items.some(i => i.href === location.pathname));
+    const activeGroupObj = navGroups.find(g => g.items.some(i => i.href === currentLocation));
     if (activeGroupObj) {
       setExpandedGroup(activeGroupObj.group);
     }
-  }, [location.pathname]);
+  }, [currentLocation]);
 
   const toggleGroup = (groupName: string) => {
     setExpandedGroup(prev => prev === groupName ? null : groupName);
@@ -579,7 +625,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
           <nav className="flex-1 px-3 py-4 space-y-2 overflow-y-auto">
             {navGroups.map((group) => {
               const isExpanded = expandedGroup === group.group;
-              const hasActiveChild = group.items.some(i => location.pathname === i.href);
+              const hasActiveChild = group.items.some(i => currentLocation === i.href);
               const GroupIcon = group.icon || LayoutDashboard;
 
               return (
@@ -608,7 +654,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
                   {isExpanded && (
                     <div className="pl-6 pr-2 py-1 space-y-1 bg-slate-50/60 border-t border-slate-100">
                       {group.items.map((item) => {
-                        const isActive = location.pathname === item.href;
+                        const isActive = currentLocation === item.href;
                         const ItemIcon = item.icon || LayoutDashboard;
                         return (
                           <Link
@@ -683,6 +729,37 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return user ? <Layout>{children}</Layout> : <Navigate to="/login" />;
 }
 
+function RoleRoute({
+  children,
+  allowedRoles,
+  standalone = false
+}: {
+  children: React.ReactNode;
+  allowedRoles: string[];
+  standalone?: boolean;
+}) {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F8F6F1]">
+        <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-[#44208C]"></div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  const role = (user.role || '').trim().toLowerCase();
+  if (!isSuperAdminOrOwner(user) && !allowedRoles.includes(role)) {
+    return <Navigate to={getRoleDestination(role)} replace />;
+  }
+
+  return standalone ? <>{children}</> : <Layout>{children}</Layout>;
+}
+
 function AdminRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
 
@@ -699,10 +776,10 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   }
 
   if (!isSuperAdminOrOwner(user)) {
-    return <Navigate to="/dashboard" />;
+    return <Navigate to={getRoleDestination(user.role)} replace />;
   }
 
-  return <Layout>{children}</Layout>;
+  return <>{children}</>;
 }
 
 function getRoleDestination(role?: string): string {
@@ -717,13 +794,16 @@ function getRoleDestination(role?: string): string {
     case 'principal':
       return '/principal/dashboard';
     case 'tutor':
-      return '/study-room';
+      return '/tutor/dashboard';
+    case 'district_admin':
+    case 'district_user':
+      return '/governance';
     case 'owner':
     case 'super_admin':
     case 'admin':
       return '/admin';
     default:
-      return '/dashboard';
+      return '/learner/dashboard';
   }
 }
 
@@ -746,7 +826,8 @@ export default function App() {
     <AuthProvider>
       <StudyProvider>
         <Router>
-          <Routes>
+          <Suspense fallback={<div className="flex min-h-screen items-center justify-center" role="status">Loading page…</div>}>
+            <Routes>
             {/* Public Routes */}
             <Route path="/" element={<PublicRoute><LandingPage /></PublicRoute>} />
             <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
@@ -755,7 +836,7 @@ export default function App() {
             <Route path="/privacy" element={<PrivacyPage />} />
 
             {/* Protected Routes */}
-            <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+            <Route path="/dashboard" element={<RoleRoute allowedRoles={['learner']}><Dashboard /></RoleRoute>} />
             <Route path="/academic-intelligence" element={<ProtectedRoute><AcademicIntelligenceCenter /></ProtectedRoute>} />
             <Route path="/career-guidance" element={<ProtectedRoute><CareerGuidanceView /></ProtectedRoute>} />
             <Route path="/library" element={<ProtectedRoute><DigitalLibrary /></ProtectedRoute>} />
@@ -763,6 +844,7 @@ export default function App() {
             <Route path="/group-study" element={<ProtectedRoute><GroupStudyHubView /></ProtectedRoute>} />
             <Route path="/study-schedule" element={<ProtectedRoute><StudyScheduleView /></ProtectedRoute>} />
             <Route path="/find-tutor" element={<ProtectedRoute><FindTutorView /></ProtectedRoute>} />
+            <Route path="/tutor/apply" element={<ProtectedRoute><TutorApplicationView /></ProtectedRoute>} />
             <Route path="/live-classes" element={<ProtectedRoute><LiveClassesView /></ProtectedRoute>} />
             <Route path="/voice-chat" element={<ProtectedRoute><VoiceChat /></ProtectedRoute>} />
             <Route path="/content-manager" element={<ProtectedRoute><ContentManager /></ProtectedRoute>} />
@@ -770,23 +852,67 @@ export default function App() {
             <Route path="/question-generator" element={<ProtectedRoute><QuestionPaperGenerator /></ProtectedRoute>} />
 
             {/* Role-Based Portals & Account Routes */}
-            <Route path="/learner/dashboard" element={<ProtectedRoute><LearnerDashboardView /></ProtectedRoute>} />
-            <Route path="/teacher/dashboard" element={<ProtectedRoute><TeacherDashboardView /></ProtectedRoute>} />
-            <Route path="/principal/dashboard" element={<ProtectedRoute><PrincipalDashboardView /></ProtectedRoute>} />
-            <Route path="/parent-connect" element={<ProtectedRoute><ParentConnectPortal /></ProtectedRoute>} />
-            <Route path="/school-admin" element={<ProtectedRoute><SchoolAdminPortal /></ProtectedRoute>} />
-            <Route path="/governance" element={<ProtectedRoute><DistrictGovernancePortal /></ProtectedRoute>} />
+            <Route path="/learner/dashboard" element={<RoleRoute allowedRoles={['learner']}><LearnerDashboardView /></RoleRoute>} />
+            <Route path="/teacher/dashboard" element={<RoleRoute allowedRoles={['teacher']}><TeacherDashboardView /></RoleRoute>} />
+            <Route path="/principal/dashboard" element={<RoleRoute allowedRoles={['principal']}><PrincipalDashboardView /></RoleRoute>} />
+            <Route path="/tutor/dashboard" element={<RoleRoute allowedRoles={['tutor']} standalone><TutorDashboardView /></RoleRoute>} />
+            <Route path="/parent-connect" element={<RoleRoute allowedRoles={['parent']}><ParentConnectPortal /></RoleRoute>} />
+            <Route path="/school-admin" element={<RoleRoute allowedRoles={['principal']}><SchoolAdminPortal /></RoleRoute>} />
+            <Route path="/governance" element={<RoleRoute allowedRoles={['district_admin', 'district_user']}><DistrictGovernancePortal /></RoleRoute>} />
             <Route path="/settings" element={<ProtectedRoute><UserSettings /></ProtectedRoute>} />
             <Route path="/subscriptions" element={<ProtectedRoute><SubscriptionCheckoutPage /></ProtectedRoute>} />
             <Route path="/custom-cart" element={<ProtectedRoute><SubscriptionCheckoutPage /></ProtectedRoute>} />
 
-            {/* Super Admin Command Centre Route */}
-            <Route path="/admin" element={<AdminRoute><SuperAdminDashboard /></AdminRoute>} />
-            <Route path="/admin/qa-command-centre" element={<AdminRoute><QaCommandCentre /></AdminRoute>} />
+            {/* Super Admin Command Centre Routes */}
+            <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
+              <Route index element={<Navigate to="dashboard" replace />} />
+              <Route path="dashboard" element={<SuperAdminDashboard />} />
+              <Route path="qa-command-centre" element={<QaCommandCentre />} />
+              <Route path="identity/users" element={<UserDirectory />} />
+              <Route path="identity/roles" element={<RolesPermissions />} />
+              <Route path="finance/overview" element={<FinancialOverview />} />
+              <Route path="finance/subscriptions" element={<SubscriptionManagement />} />
+              <Route path="finance/plans" element={<PlansPricing />} />
+              <Route path="finance/addons" element={<AddonsAllowances />} />
+              <Route path="finance/cart" element={<ShoppingCart />} />
+              <Route path="finance/licences" element={<LibraryLicences />} />
+              <Route path="finance/payment-providers" element={<PaymentProviders />} />
+              <Route path="finance/collections" element={<CollectionsSettlements />} />
+              <Route path="finance/tax" element={<VatTaxGovernance />} />
+              <Route path="finance/refunds" element={<RefundsCancellations />} />
+              <Route path="finance/tutor-wallets" element={<TutorWallets />} />
+              <Route path="finance/royalties" element={<PublisherRoyalties />} />
+              <Route path="finance/opex" element={<OperatingExpenses />} />
+              <Route path="finance/margins" element={<ProfitabilityMargins />} />
+              <Route path="launch-gate/overview" element={<LaunchGateOverview />} />
+              <Route path="launch-gate/requirements" element={<LaunchRequirements />} />
+              <Route path="launch-gate/payment" element={<PaymentProviderApproval />} />
+              <Route path="launch-gate/recurring" element={<RecurringPaymentTests />} />
+              <Route path="launch-gate/refund" element={<RefundTests />} />
+              <Route path="launch-gate/payout" element={<TutorPayoutApproval />} />
+              <Route path="launch-gate/security" element={<SecurityPrivacyApproval />} />
+              <Route path="launch-gate/backup" element={<BackupRecoveryApproval />} />
+              <Route path="launch-gate/final" element={<FinalOwnerApproval />} />
+              <Route path="system/health" element={<SystemHealth />} />
+              <Route path="system/infrastructure" element={<InfrastructureOverview />} />
+              <Route path="library/overview" element={<LibraryOverview />} />
+              <Route path="library/catalogue" element={<BookCatalogue />} />
+              <Route path="academic/frameworks" element={<CurriculumFrameworks />} />
+              <Route path="academic/question-papers" element={<QuestionPaperGovernance />} />
+              <Route path="institutional/schools" element={<SchoolCommandCentre />} />
+              <Route path="institutional/districts" element={<DistrictGovernance />} />
+              <Route path="live-learning/active" element={<ActiveClassrooms />} />
+              <Route path="live-learning/tutors" element={<TutorOperations />} />
+              <Route path="security/audit-records" element={<AuditRecords />} />
+              <Route path="security/overview" element={<SecurityOverview />} />
+              <Route path="ai/overview" element={<AiOverview />} />
+              <Route path="communications/notifications" element={<NotificationCentre />} />
+            </Route>
 
             {/* Catch all route */}
             <Route path="*" element={<NotFound />} />
-          </Routes>
+            </Routes>
+          </Suspense>
           <Toaster />
         </Router>
       </StudyProvider>

@@ -40,12 +40,12 @@ export interface ValidationFinding {
   severity: 'info' | 'warning' | 'error' | 'critical';
   message: string;
   questionId?: string;
-  details?: Record<string, any>;
+  details?: Record<string, unknown>;
 }
 
 export interface ExaminationValidationReport {
   paperId: string;
-  status: 'DRAFT' | 'BLUEPRINT_VALIDATION' | 'GENERATION' | 'TECHNICAL_VALIDATION' | 'ACADEMIC_MODERATION' | 'APPROVED' | 'PUBLISHED' | 'REJECTED';
+  status: 'DRAFT' | 'BLUEPRINT_VALIDATION' | 'GENERATION' | 'TECHNICAL_VALIDATION' | 'ACADEMIC_MODERATION' | 'APPROVED' | 'PUBLISHED' | 'ARCHIVED' | 'REJECTED' | 'NEEDS_REVISION';
   findings: ValidationFinding[];
   qualityScore: number; // 0 - 100
   curriculumAligned: boolean;
@@ -272,7 +272,7 @@ export class ExaminationIntelligenceEngine {
 
     let status: ExaminationValidationReport['status'] = paper.status || 'APPROVED';
     if (criticalErrors > 0) {
-      status = 'NEEDS_REVISION' as any;
+      status = 'NEEDS_REVISION';
     } else if (status === 'DRAFT') {
       status = 'TECHNICAL_VALIDATION';
     }

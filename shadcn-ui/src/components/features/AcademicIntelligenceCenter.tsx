@@ -8,8 +8,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Calendar, Award, BookOpen, Clock, Target, ArrowRight, ShieldCheck, Sparkles, CheckCircle2 } from 'lucide-react';
 import LampOfWisdomLogo from '@/components/common/LampOfWisdomLogo';
 import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
+import { apiFetch, apiUrl } from '@/lib/api';
 
 export default function AcademicIntelligenceCenter() {
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'profile' | 'results' | 'timetable' | 'progression' | 'aps'>('profile');
   const [selectedCountry, setSelectedCountry] = useState('South Africa');
   const [selectedCurriculum, setSelectedCurriculum] = useState('CAPS');
@@ -24,16 +27,17 @@ export default function AcademicIntelligenceCenter() {
   const [bioMark, setBioMark] = useState(72);
   const [accountMark, setAccountMark] = useState(70);
 
-  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://lamp-wisdom-backend-staging.up.railway.app';
-
   const handleSaveProfile = async () => {
     setIsSavingProfile(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/academic/learner/profile/save`, {
+      if (!user?.id) {
+        throw new Error('Sign in before saving an academic profile.');
+      }
+      const res = await apiFetch(apiUrl('/api/v1/academic/learner/profile/save'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          learnerId: 'learner_001',
+          learnerId: user.id,
           country: selectedCountry,
           curriculum: selectedCurriculum,
           grade: selectedGrade,

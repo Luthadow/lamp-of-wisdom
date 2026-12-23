@@ -59,8 +59,9 @@ export class AiVoiceTutorEngine {
 
     // 2. Record initial Voice AI session reservation (R3.00 per minute rate)
     const usage = aiCostEngine.recordUsage({
+      requestId: `voice_${sessionId}`,
       learnerId: request.learnerId,
-      serviceType: 'AI_VOICE_TUTOR',
+      serviceType: 'VOICE_TUTOR',
       provider: 'OpenAI',
       modelId: 'gpt-4o-realtime-voice',
       inputTokens: 500,

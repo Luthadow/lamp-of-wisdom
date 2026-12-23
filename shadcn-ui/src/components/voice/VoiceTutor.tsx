@@ -34,7 +34,7 @@ export default function VoiceTutor({ subject = 'General', topic = 'Study Session
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [browserSupport, setBrowserSupport] = useState(VoiceUtils.checkBrowserSupport());
   
-  const { sendMessage, isLoading } = useAI();
+  const { sendMessage, isProcessing } = useAI();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
 
@@ -135,18 +135,19 @@ export default function VoiceTutor({ subject = 'General', topic = 'Study Session
 
     try {
       // Get AI response
-      const aiResponse = await sendMessage(transcript, {
-        context: `Voice conversation in ${subject}${topic !== 'General' ? ` about ${topic}` : ''}`,
-        mode: 'conversational'
-      });
+      const aiResponse = await sendMessage(
+        transcript,
+        subject,
+        `Voice conversation${topic !== 'General' ? ` about ${topic}` : ''}`
+      );
 
       // Add AI message
-      const aiMessage = VoiceUtils.createVoiceMessage(aiResponse, false, currentVoice);
+      const aiMessage = VoiceUtils.createVoiceMessage(aiResponse.content, false, currentVoice);
       setMessages(prev => [...prev, aiMessage]);
 
       // Auto-speak AI response
       if (autoSpeak) {
-        await handleSpeak(aiResponse, currentVoice);
+        await handleSpeak(aiResponse.content, currentVoice);
       }
     } catch (error) {
       console.error('AI response error:', error);
@@ -343,7 +344,7 @@ export default function VoiceTutor({ subject = 'General', topic = 'Study Session
                 </div>
               </div>
             ))}
-            {isLoading && (
+            {isProcessing && (
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center">
                   <Bot className="h-4 w-4 text-white" />
@@ -370,7 +371,7 @@ export default function VoiceTutor({ subject = 'General', topic = 'Study Session
               size="lg"
               variant={isListening ? "destructive" : "default"}
               onClick={isListening ? handleStopListening : handleStartListening}
-              disabled={isLoading || isSpeaking}
+              disabled={isProcessing || isSpeaking}
               className="flex-1 max-w-xs"
             >
               {isListening ? (

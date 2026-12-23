@@ -328,7 +328,15 @@ export default function GroupStudyHubView() {
         <div className="lg:col-span-4 space-y-4">
           <Card className="bg-white shadow-sm border-slate-200">
             <CardHeader className="p-4 pb-2 space-y-3">
-              <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
+              <Tabs
+                value={activeTab}
+                onValueChange={(value) => {
+                  if (value === 'groups' || value === 'members' || value === 'materials') {
+                    setActiveTab(value);
+                  }
+                }}
+                className="w-full"
+              >
                 <TabsList className="grid grid-cols-3 w-full bg-slate-100 p-1 rounded-lg">
                   <TabsTrigger value="groups" className="text-xs font-bold data-[state=active]:bg-white data-[state=active]:text-[#44208C]">
                     Groups ({groupRooms.length})

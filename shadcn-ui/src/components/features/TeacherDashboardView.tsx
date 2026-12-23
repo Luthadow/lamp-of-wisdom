@@ -1,6 +1,7 @@
 // Lamp of Wisdom™ — Dedicated Teacher Dashboard with Teacher Identity Code & Class Management
 
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -33,10 +34,16 @@ interface PublishedItem {
 
 export default function TeacherDashboardView() {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
   const [teacherCode, setTeacherCode] = useState('LW-TCH-4C8B1E9F0A3D');
   const [isCopied, setIsCopied] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'classes' | 'lessons' | 'assignments' | 'announcements'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'classes' | 'lessons' | 'assignments' | 'announcements'>(
+    requestedTab === 'classes' || requestedTab === 'lessons' || requestedTab === 'assignments' || requestedTab === 'announcements'
+      ? requestedTab
+      : 'overview'
+  );
 
   // Classes state
   const [classes, setClasses] = useState<ClassItem[]>([
@@ -68,11 +75,23 @@ export default function TeacherDashboardView() {
     }
   }, [user]);
 
-  const handleCopyCode = () => {
-    navigator.clipboard.writeText(teacherCode);
-    setIsCopied(true);
-    toast.success('Teacher Identification Code copied to clipboard!');
-    setTimeout(() => setIsCopied(false), 2500);
+  useEffect(() => {
+    if (requestedTab === 'overview' || requestedTab === 'classes' || requestedTab === 'lessons' ||
+        requestedTab === 'assignments' || requestedTab === 'announcements') {
+      setActiveTab(requestedTab);
+    }
+  }, [requestedTab]);
+
+  const handleCopyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(teacherCode);
+      setIsCopied(true);
+      toast.success('Preview teacher code copied to clipboard.');
+      setTimeout(() => setIsCopied(false), 2500);
+    } catch (error) {
+      console.error('Unable to copy the preview teacher code.', error);
+      toast.error('Unable to copy the preview teacher code.');
+    }
   };
 
   const handleCreateClass = () => {
@@ -85,12 +104,12 @@ export default function TeacherDashboardView() {
       name: newClassName,
       grade: newClassGrade,
       subject: newClassSubject,
-      learnerCount: 25 // Default initial learners
+      learnerCount: 0
     };
     setClasses([...classes, newClass]);
     setIsClassModalOpen(false);
     setNewClassName('');
-    toast.success(`Successfully created class: ${newClassName}`);
+    toast.info(`Class added to this preview only; it has not been saved: ${newClassName}`);
   };
 
   const handlePublishItem = () => {
@@ -98,7 +117,11 @@ export default function TeacherDashboardView() {
       toast.error('Please fill in title and content.');
       return;
     }
-    const targetClass = classes.find(c => c.id === publishClassId) || classes[0];
+    const targetClass = classes.find(c => c.id === publishClassId);
+    if (!targetClass) {
+      toast.error('Select a class before creating a preview item.');
+      return;
+    }
     const newItem: PublishedItem = {
       id: `p_${Date.now()}`,
       type: publishType,
@@ -111,7 +134,7 @@ export default function TeacherDashboardView() {
     setIsPublishModalOpen(false);
     setPublishTitle('');
     setPublishContent('');
-    toast.success(`Successfully published ${publishType} to ${targetClass.name}! Delivered to learner dashboards.`);
+    toast.info(`${publishType} added to this preview only; it was not delivered to learners.`);
   };
 
   return (
@@ -129,11 +152,9 @@ export default function TeacherDashboardView() {
             </Avatar>
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
-                <Badge className="bg-[#C9A34E] text-[#11152B] font-extrabold text-xs">
-                  Verified Educator Profile
-                </Badge>
+                <Badge className="bg-amber-100 text-amber-900 font-extrabold text-xs">Preview data</Badge>
                 <Badge variant="outline" className="border-slate-500 text-slate-200 text-xs">
-                  SACE Registered
+                  Educator status unavailable
                 </Badge>
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
@@ -149,7 +170,7 @@ export default function TeacherDashboardView() {
           <div className="bg-white/10 backdrop-blur-md p-4 rounded-xl border border-white/20 shadow-inner flex flex-col items-center sm:items-start gap-2 w-full md:w-auto">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1">
               <ShieldCheck className="h-3.5 w-3.5 text-[#C9A34E]" />
-              Secure Teacher Code
+              Preview Teacher Code
             </span>
             <div className="flex items-center gap-2 bg-black/30 px-3 py-2 rounded-lg border border-white/10 w-full justify-between">
               <span className="font-mono font-extrabold text-sm sm:text-base text-amber-300 tracking-wider">
@@ -160,13 +181,14 @@ export default function TeacherDashboardView() {
                 variant="ghost"
                 className="h-7 w-7 p-0 text-white hover:bg-white/20"
                 onClick={handleCopyCode}
-                title="Copy Code"
+                title={isCopied ? 'Copied' : 'Copy preview code'}
+                aria-label={isCopied ? 'Preview code copied' : 'Copy preview code'}
               >
                 <Copy className="h-4 w-4" />
               </Button>
             </div>
             <span className="text-[10px] text-slate-300 italic">
-              Share this code with your school principal to link your teacher account.
+              Teacher-to-school linking is not connected.
             </span>
           </div>
         </CardContent>
@@ -194,9 +216,7 @@ export default function TeacherDashboardView() {
               <p className="text-2xl font-extrabold text-[#11152B]">
                 {classes.reduce((acc, c) => acc + c.learnerCount, 0)} Learners
               </p>
-              <p className="text-[11px] text-emerald-600 font-semibold flex items-center gap-1">
-                <CheckCircle2 className="h-3 w-3" /> 98% attendance avg
-              </p>
+              <p className="text-[11px] text-slate-500 font-semibold">Attendance data unavailable</p>
             </div>
             <div className="p-3 bg-blue-50 rounded-xl text-blue-700">
               <Users className="h-6 w-6" />
@@ -208,7 +228,7 @@ export default function TeacherDashboardView() {
           <CardContent className="p-5 flex items-center justify-between">
             <div className="space-y-1">
               <p className="text-xs font-bold text-slate-500 uppercase">Pending Submissions</p>
-              <p className="text-2xl font-extrabold text-amber-700">18 Papers</p>
+              <p className="text-2xl font-extrabold text-amber-700">—</p>
               <p className="text-[11px] text-slate-600 font-semibold">Awaiting teacher grading</p>
             </div>
             <div className="p-3 bg-amber-50 rounded-xl text-amber-700">
@@ -221,8 +241,8 @@ export default function TeacherDashboardView() {
           <CardContent className="p-5 flex items-center justify-between">
             <div className="space-y-1">
               <p className="text-xs font-bold text-slate-500 uppercase">School Status</p>
-              <p className="text-xl font-extrabold text-emerald-700">Linked</p>
-              <p className="text-[11px] text-slate-600 font-semibold">Parktown Boys' High</p>
+              <p className="text-xl font-extrabold text-slate-600">{user?.school ? 'Unverified' : 'Not linked'}</p>
+              <p className="text-[11px] text-slate-600 font-semibold">{user?.school || 'School affiliation unavailable'}</p>
             </div>
             <div className="p-3 bg-emerald-50 rounded-xl text-emerald-700">
               <ShieldCheck className="h-6 w-6" />
@@ -231,8 +251,21 @@ export default function TeacherDashboardView() {
         </Card>
       </div>
 
+      <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950" role="status">
+        Preview data: classes and published items below are stored only in this page session. Nothing is persisted or delivered to learners.
+      </p>
+
       {/* Teacher Action Tabs */}
-      <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="space-y-6">
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (value === 'overview' || value === 'classes' || value === 'lessons' || value === 'assignments' || value === 'announcements') {
+            setActiveTab(value);
+            setSearchParams(value === 'overview' ? {} : { tab: value }, { replace: true });
+          }
+        }}
+        className="space-y-6"
+      >
         <TabsList className="bg-slate-100 p-1 rounded-xl border border-slate-200 grid grid-cols-2 md:grid-cols-5 gap-2">
           <TabsTrigger value="overview" className="data-[state=active]:bg-[#44208C] data-[state=active]:text-white font-bold text-xs py-2.5">Overview</TabsTrigger>
           <TabsTrigger value="classes" className="data-[state=active]:bg-[#44208C] data-[state=active]:text-white font-bold text-xs py-2.5">Classes & Roster</TabsTrigger>
@@ -246,7 +279,7 @@ export default function TeacherDashboardView() {
             <CardHeader className="border-b border-slate-100 pb-4 flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="text-lg font-extrabold text-[#11152B]">My Classes & Teaching Roster</CardTitle>
-                <CardDescription className="text-xs text-slate-500">Manage active subject classes, assignments, and learner gradebooks</CardDescription>
+                <CardDescription className="text-xs text-slate-500">Preview subject classes and learner rosters.</CardDescription>
               </div>
               <div className="flex gap-2">
                 <Button size="sm" onClick={() => setIsClassModalOpen(true)} className="bg-[#44208C] hover:bg-[#33186B] text-white font-bold text-xs">
@@ -266,7 +299,15 @@ export default function TeacherDashboardView() {
                       <h3 className="text-sm font-extrabold text-[#11152B]">{c.name}</h3>
                       <p className="text-xs text-slate-500">{c.learnerCount} Enrolled Learners • {c.subject}</p>
                     </div>
-                    <Button size="sm" variant="outline" className="border-slate-300 text-slate-700 text-xs font-bold">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setActiveTab('classes');
+                        setSearchParams({ tab: 'classes' }, { replace: true });
+                      }}
+                      className="border-slate-300 text-slate-700 text-xs font-bold"
+                    >
                       View Roster <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
                     </Button>
                   </div>
@@ -285,7 +326,7 @@ export default function TeacherDashboardView() {
                         </div>
                         <p className="text-[11px] text-slate-500 mt-1">{item.className} • {item.date}</p>
                       </div>
-                      <Badge className="bg-emerald-600 text-white text-[10px]">Delivered</Badge>
+                      <Badge variant="outline" className="text-[10px]">Preview only</Badge>
                     </div>
                   ))}
                 </div>
@@ -324,7 +365,7 @@ export default function TeacherDashboardView() {
           <Card className="bg-white border-slate-200 shadow-xs rounded-2xl p-6 space-y-4">
             <div>
               <h3 className="text-base font-extrabold text-[#11152B]">Publish Lesson to Learner Dashboards</h3>
-              <p className="text-xs text-slate-500">Create interactive lessons that instantly populate on assigned learners' accounts.</p>
+              <p className="text-xs text-slate-500">Create a local preview; content is not saved or delivered to learners.</p>
             </div>
             <Button onClick={() => { setPublishType('lesson'); setIsPublishModalOpen(true); }} className="bg-[#44208C] text-white text-xs font-bold">
               <Send className="h-4 w-4 mr-1.5" /> Publish New Lesson
@@ -396,7 +437,7 @@ export default function TeacherDashboardView() {
         <DialogContent className="max-w-md bg-white text-[#11152B]">
           <DialogHeader>
             <DialogTitle className="text-base font-extrabold capitalize">Publish {publishType} to Learners</DialogTitle>
-            <DialogDescription className="text-xs text-slate-600">This will be instantly delivered to participating learners' dashboards.</DialogDescription>
+            <DialogDescription className="text-xs text-slate-600">This only appears in this page session; it is not delivered to learner accounts.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 pt-2 text-xs">
             <div className="space-y-1">

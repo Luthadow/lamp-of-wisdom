@@ -50,7 +50,7 @@ export default function SchoolAdminPortal() {
     setStaff(prev => [created, ...prev]);
     setNewTeacherName('');
     setNewTeacherEmail('');
-    toast.success(`Educator ${created.name} registered and assigned to ${created.subject}!`);
+    toast.info(`${created.name} was added to this page preview only; the educator was not registered with the school.`);
   };
 
   return (
@@ -60,7 +60,7 @@ export default function SchoolAdminPortal() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <LampOfWisdomLogo height={40} />
-            <Badge className="bg-blue-700 text-white">School Command Centre</Badge>
+            <Badge className="bg-blue-700 text-white">School Command Centre • Preview</Badge>
             <Badge variant="outline" className="border-blue-400 text-blue-900 bg-blue-50 font-bold">
               Institutional Governance
             </Badge>
@@ -76,11 +76,15 @@ export default function SchoolAdminPortal() {
         <div className="flex items-center gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-xs">
           <Building2 className="h-5 w-5 text-blue-700 ml-2" />
           <div className="pr-2 text-right">
-            <span className="text-xs font-bold text-[#11152B] block">{user?.school || 'Parktown Boys\' High'}</span>
+            <span className="text-xs font-bold text-[#11152B] block">{user?.school || 'School profile not configured'}</span>
             <span className="text-[10px] text-slate-500">School Admin Portal</span>
           </div>
         </div>
       </div>
+
+      <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950" role="status">
+        Preview data: roster entries and statistics are examples. Staff registration is not connected to school records.
+      </p>
 
       {/* KPI Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -106,7 +110,7 @@ export default function SchoolAdminPortal() {
               </div>
               <Users className="h-8 w-8 text-[#44208C]" />
             </div>
-            <p className="text-[11px] text-slate-500 mt-2">Verified Educators</p>
+            <p className="text-[11px] text-slate-500 mt-2">Preview entries only</p>
           </CardContent>
         </Card>
 
@@ -169,6 +173,7 @@ export default function SchoolAdminPortal() {
                   <div className="space-y-1">
                     <label className="font-bold text-slate-700">Educator Full Name</label>
                     <Input
+                      type="email"
                       placeholder="e.g. Mrs. A. Naidoo"
                       value={newTeacherName}
                       onChange={e => setNewTeacherName(e.target.value)}
@@ -226,7 +231,7 @@ export default function SchoolAdminPortal() {
                         ))}
                       </div>
                     </div>
-                    <Badge className="bg-emerald-600 text-white font-bold text-[10px]">VERIFIED STAFF</Badge>
+                    <Badge variant="outline" className="font-bold text-[10px]">PREVIEW ONLY</Badge>
                   </div>
                 ))}
               </CardContent>
@@ -266,7 +271,7 @@ export default function SchoolAdminPortal() {
             <CardContent className="p-4 text-xs space-y-3">
               <p className="text-slate-600">Comprehensive school-wide performance report generated for Term 1.</p>
               <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-950 font-bold">
-                ✓ 100% Compliance with Provincial Education Department Standards.
+                Compliance status is unavailable; no authoritative determination is configured.
               </div>
             </CardContent>
           </Card>

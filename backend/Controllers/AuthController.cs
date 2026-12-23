@@ -76,6 +76,7 @@ public sealed class AuthController : ControllerBase
             Email = request.Email.Trim(),
             DisplayName = request.Name.Trim(),
             PlatformRole = "learner",
+            EmailConfirmed = false,
             Grade = request.Grade?.Trim(),
             School = request.School?.Trim(),
             SubjectsJson = JsonSerializer.Serialize(request.Subjects),
@@ -93,11 +94,9 @@ public sealed class AuthController : ControllerBase
             return ValidationProblem(ModelState);
         }
 
-        var accessToken = _accessTokens.Issue(user);
-        var refreshToken = await CreateRefreshTokenAsync(user);
-        SetRefreshCookie(refreshToken);
+        await IssueSecurityTokenAsync(user, "email-verification", TimeSpan.FromHours(24));
         return StatusCode(StatusCodes.Status201Created,
-            new LoginResponse(accessToken.Token, accessToken.ExpiresAtUtc, ToUserResponse(user)));
+            new RegistrationResponse(user.Id, "Registration received. Verify your email before signing in.", true));
     }
 
     [AllowAnonymous]
@@ -115,6 +114,16 @@ public sealed class AuthController : ControllerBase
         if (user is null)
         {
             return Unauthorized(new { message = "Invalid email or password." });
+        }
+
+        if (!user.EmailConfirmed)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Email verification is required before signing in." });
+        }
+
+        if (await _userManager.IsLockedOutAsync(user))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "This account is suspended." });
         }
 
         var result = await _signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
@@ -157,33 +166,154 @@ public sealed class AuthController : ControllerBase
             return Unauthorized(new { message = "The refresh session is invalid or expired." });
         }
 
-        await using var transaction = await _db.Database.BeginTransactionAsync();
-        var revoked = await _db.RefreshTokens
-            .Where(token => token.TokenHash == tokenHash &&
-                            token.RevokedAtUtc == null &&
-                            token.ExpiresAtUtc > now)
-            .ExecuteUpdateAsync(update => update.SetProperty(token => token.RevokedAtUtc, now));
-
-        if (revoked != 1)
+        if (storedToken.RevokedAtUtc is not null || storedToken.ExpiresAtUtc <= now)
         {
-            await transaction.RollbackAsync();
             ClearRefreshCookie();
             return Unauthorized(new { message = "The refresh session has already been used." });
         }
 
+        storedToken.RevokedAtUtc = now;
+        await _db.SaveChangesAsync();
+
         var user = await _userManager.FindByIdAsync(storedToken.UserId);
         if (user is null || await _userManager.IsLockedOutAsync(user))
         {
-            await transaction.CommitAsync();
             ClearRefreshCookie();
             return Unauthorized(new { message = "The account is unavailable." });
         }
 
         var accessToken = _accessTokens.Issue(user);
         var rotatedToken = await CreateRefreshTokenAsync(user);
-        await transaction.CommitAsync();
         SetRefreshCookie(rotatedToken);
         return Ok(new LoginResponse(accessToken.Token, accessToken.ExpiresAtUtc, ToUserResponse(user)));
+    }
+
+    [AllowAnonymous]
+    [HttpPost("email-verification/request")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    public async Task<IActionResult> RequestEmailVerification([FromBody] EmailVerificationRequest request)
+    {
+        if (!HasTrustedOrigin())
+        {
+            return Forbid();
+        }
+
+        var user = await _userManager.FindByEmailAsync(request.Email.Trim());
+        if (user is not null && !user.EmailConfirmed)
+        {
+            await IssueSecurityTokenAsync(user, "email-verification", TimeSpan.FromHours(24));
+        }
+
+        return Accepted(new { message = "If the account requires verification, instructions have been queued." });
+    }
+
+    [AllowAnonymous]
+    [HttpPost("email-verification/confirm")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ConfirmEmailVerification([FromBody] SecurityTokenRequest request)
+    {
+        if (!HasTrustedOrigin())
+        {
+            return Forbid();
+        }
+
+        var now = DateTime.UtcNow;
+        var tokenHash = HashToken(request.Token);
+        var securityToken = await _db.AccountSecurityTokens
+            .SingleOrDefaultAsync(token =>
+                token.TokenHash == tokenHash &&
+                token.Purpose == "email-verification" &&
+                token.UsedAtUtc == null &&
+                token.ExpiresAtUtc > now);
+
+        if (securityToken is null)
+        {
+            return BadRequest(new { message = "The verification token is invalid or expired." });
+        }
+
+        var user = await _userManager.FindByIdAsync(securityToken.UserId);
+        if (user is null)
+        {
+            return BadRequest(new { message = "The verification token is invalid or expired." });
+        }
+
+        securityToken.UsedAtUtc = now;
+        user.EmailConfirmed = true;
+        await _db.SaveChangesAsync();
+        await _userManager.UpdateAsync(user);
+        return Ok(new { message = "Email verified successfully." });
+    }
+
+    [AllowAnonymous]
+    [HttpPost("password-recovery/request")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    public async Task<IActionResult> RequestPasswordRecovery([FromBody] EmailVerificationRequest request)
+    {
+        if (!HasTrustedOrigin())
+        {
+            return Forbid();
+        }
+
+        var user = await _userManager.FindByEmailAsync(request.Email.Trim());
+        if (user is not null)
+        {
+            await IssueSecurityTokenAsync(user, "password-reset", TimeSpan.FromMinutes(30));
+        }
+
+        return Accepted(new { message = "If the account exists, password recovery instructions have been queued." });
+    }
+
+    [AllowAnonymous]
+    [HttpPost("password-recovery/confirm")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ConfirmPasswordRecovery([FromBody] PasswordRecoveryConfirmRequest request)
+    {
+        if (!HasTrustedOrigin())
+        {
+            return Forbid();
+        }
+
+        var now = DateTime.UtcNow;
+        var tokenHash = HashToken(request.Token);
+        var securityToken = await _db.AccountSecurityTokens
+            .SingleOrDefaultAsync(token =>
+                token.TokenHash == tokenHash &&
+                token.Purpose == "password-reset" &&
+                token.UsedAtUtc == null &&
+                token.ExpiresAtUtc > now);
+
+        if (securityToken is null)
+        {
+            return BadRequest(new { message = "The recovery token is invalid or expired." });
+        }
+
+        var user = await _userManager.FindByIdAsync(securityToken.UserId);
+        if (user is null)
+        {
+            return BadRequest(new { message = "The recovery token is invalid or expired." });
+        }
+
+        var resetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
+        var result = await _userManager.ResetPasswordAsync(user, resetToken, request.NewPassword);
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(error.Code, error.Description);
+            }
+            return ValidationProblem(ModelState);
+        }
+
+        securityToken.UsedAtUtc = now;
+        var activeRefreshTokens = await _db.RefreshTokens
+            .Where(token => token.UserId == user.Id && token.RevokedAtUtc == null)
+            .ToListAsync();
+        foreach (var refreshToken in activeRefreshTokens)
+        {
+            refreshToken.RevokedAtUtc = now;
+        }
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "Password reset successfully." });
     }
 
     [Authorize]
@@ -195,9 +325,13 @@ public sealed class AuthController : ControllerBase
         {
             var tokenHash = HashToken(presentedToken);
             var now = DateTime.UtcNow;
-            await _db.RefreshTokens
-                .Where(token => token.TokenHash == tokenHash && token.RevokedAtUtc == null)
-                .ExecuteUpdateAsync(update => update.SetProperty(token => token.RevokedAtUtc, now));
+            var refreshToken = await _db.RefreshTokens
+                .SingleOrDefaultAsync(token => token.TokenHash == tokenHash && token.RevokedAtUtc == null);
+            if (refreshToken is not null)
+            {
+                refreshToken.RevokedAtUtc = now;
+                await _db.SaveChangesAsync();
+            }
         }
 
         ClearRefreshCookie();
@@ -226,6 +360,46 @@ public sealed class AuthController : ControllerBase
         });
         await _db.SaveChangesAsync();
         return token;
+    }
+
+    private async Task IssueSecurityTokenAsync(LampUser user, string purpose, TimeSpan lifetime)
+    {
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+        var now = DateTime.UtcNow;
+        var existingTokens = await _db.AccountSecurityTokens
+            .Where(item =>
+                item.UserId == user.Id &&
+                item.Purpose == purpose &&
+                item.UsedAtUtc == null)
+            .ToListAsync();
+        foreach (var existingToken in existingTokens)
+        {
+            existingToken.UsedAtUtc = now;
+        }
+
+        _db.AccountSecurityTokens.Add(new AccountSecurityTokenEntity
+        {
+            TokenHash = HashToken(token),
+            UserId = user.Id,
+            Purpose = purpose,
+            CreatedAtUtc = now,
+            ExpiresAtUtc = now.Add(lifetime)
+        });
+        _db.OutboxEvents.Add(new OutboxEventEntity
+        {
+            EventType = purpose == "email-verification"
+                ? "account.email-verification.requested"
+                : "account.password-reset.requested",
+            CorrelationId = Guid.NewGuid().ToString("N"),
+            PayloadJson = JsonSerializer.Serialize(new
+            {
+                userId = user.Id,
+                email = user.Email,
+                purpose,
+                expiresAtUtc = now.Add(lifetime)
+            })
+        });
+        await _db.SaveChangesAsync();
     }
 
     private void SetRefreshCookie(string token) =>
@@ -314,3 +488,31 @@ public sealed record LoginResponse(
     string AccessToken,
     DateTime ExpiresAtUtc,
     AuthUserResponse User);
+
+public sealed record RegistrationResponse(
+    string UserId,
+    string Message,
+    bool EmailVerificationRequired);
+
+public sealed class EmailVerificationRequest
+{
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.EmailAddress]
+    public string Email { get; set; } = string.Empty;
+}
+
+public sealed class SecurityTokenRequest
+{
+    [System.ComponentModel.DataAnnotations.Required]
+    public string Token { get; set; } = string.Empty;
+}
+
+public sealed class PasswordRecoveryConfirmRequest
+{
+    [System.ComponentModel.DataAnnotations.Required]
+    public string Token { get; set; } = string.Empty;
+
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.StringLength(128, MinimumLength = 12)]
+    public string NewPassword { get; set; } = string.Empty;
+}

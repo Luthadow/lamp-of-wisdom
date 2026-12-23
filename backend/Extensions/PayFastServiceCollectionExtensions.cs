@@ -9,17 +9,14 @@ public static class PayFastServiceCollectionExtensions
 {
     public static IServiceCollection AddPayFastServices(
         this IServiceCollection services,
-        IConfiguration configuration,
-        bool isDevelopment = true)
+        IConfiguration configuration)
     {
         // 1. Bind Options
         services.Configure<PayFastOptions>(configuration.GetSection(PayFastOptions.SectionName));
         services.Configure<CommercialActivationSwitchesOptions>(configuration.GetSection(CommercialActivationSwitchesOptions.SectionName));
 
-        // 2. Register Startup Options Validator
-        services.AddSingleton<IValidateOptions<PayFastOptions>>(new PayFastOptionsValidator(isDevelopment));
-
-        // 3. Register PayFast Integration Service
+        // Payment execution is hard-blocked until durable processing is implemented, so missing
+        // provider credentials must not prevent unrelated authenticated backend features from starting.
         services.AddSingleton<IPayFastService, PayFastService>();
 
         return services;

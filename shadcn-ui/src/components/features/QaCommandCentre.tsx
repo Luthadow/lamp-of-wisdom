@@ -140,7 +140,15 @@ export default function QaCommandCentre() {
       </div>
 
       {/* Tabs View */}
-      <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="space-y-4">
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (value === 'overview' || value === 'success' || value === 'defects' || value === 'logs') {
+            setActiveTab(value);
+          }
+        }}
+        className="space-y-4"
+      >
         <TabsList className="bg-slate-100 p-1 rounded-xl border border-slate-200">
           <TabsTrigger value="overview" className="text-xs font-bold data-[state=active]:bg-[#44208C] data-[state=active]:text-white">Execution Overview</TabsTrigger>
           <TabsTrigger value="success" className="text-xs font-bold data-[state=active]:bg-[#44208C] data-[state=active]:text-white">Success Register</TabsTrigger>

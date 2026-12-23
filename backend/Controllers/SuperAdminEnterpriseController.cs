@@ -2,6 +2,7 @@ using LampOfWisdom.Backend.Models;
 using LampOfWisdom.Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Identity;
 using System.Reflection;
 
 namespace LampOfWisdom.Backend.Controllers;
@@ -13,13 +14,16 @@ public class SuperAdminEnterpriseController : ControllerBase
 {
     private readonly IPayFastService _payFastService;
     private readonly IHostEnvironment _environment;
+    private readonly UserManager<LampUser> _users;
 
     public SuperAdminEnterpriseController(
         IPayFastService payFastService,
-        IHostEnvironment environment)
+        IHostEnvironment environment,
+        UserManager<LampUser> users)
     {
         _payFastService = payFastService;
         _environment = environment;
+        _users = users;
     }
 
     /// <summary>
@@ -102,6 +106,54 @@ public class SuperAdminEnterpriseController : ControllerBase
             message = "Audit-log retrieval is unavailable until durable audit storage is configured."
         });
     }
+
+    [HttpPost("identity/users/{userId}/suspend")]
+    [ProducesResponseType(typeof(AccountGovernanceResultDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> SuspendUser(string userId, [FromBody] AccountSuspensionDto request)
+    {
+        var user = await _users.FindByIdAsync(userId);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        var result = await _users.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
+        if (!result.Succeeded)
+        {
+            return ValidationProblem();
+        }
+
+        return Ok(new AccountGovernanceResultDto
+        {
+            UserId = user.Id,
+            Status = "SUSPENDED",
+            Reason = request.Reason
+        });
+    }
+
+    [HttpPost("identity/users/{userId}/reinstate")]
+    [ProducesResponseType(typeof(AccountGovernanceResultDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ReinstateUser(string userId)
+    {
+        var user = await _users.FindByIdAsync(userId);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        var result = await _users.SetLockoutEndDateAsync(user, null);
+        if (!result.Succeeded)
+        {
+            return ValidationProblem();
+        }
+
+        return Ok(new AccountGovernanceResultDto
+        {
+            UserId = user.Id,
+            Status = "ACTIVE",
+            Reason = null
+        });
+    }
 }
 
 public class EnterpriseHealthResponseDto
@@ -142,4 +194,17 @@ public class SystemAuditLogEntryDto
     public string Details { get; set; } = string.Empty;
     public string IpAddress { get; set; } = string.Empty;
     public string Timestamp { get; set; } = string.Empty;
+}
+
+public class AccountSuspensionDto
+{
+    [System.ComponentModel.DataAnnotations.StringLength(500)]
+    public string? Reason { get; set; }
+}
+
+public class AccountGovernanceResultDto
+{
+    public string UserId { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public string? Reason { get; set; }
 }

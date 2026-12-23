@@ -13,7 +13,8 @@ public class PayFastIntegrationTests
         string merchantKey = "46f0cd694581a",
         string passphrase = "lamp_sandbox_passphrase_2026",
         string environment = "sandbox",
-        bool subscriptionPaymentActivation = false)
+        bool subscriptionPaymentActivation = false,
+        bool masterActivationEnabled = false)
     {
         var options = Microsoft.Extensions.Options.Options.Create(new PayFastOptions
         {
@@ -25,6 +26,7 @@ public class PayFastIntegrationTests
 
         var switches = Microsoft.Extensions.Options.Options.Create(new CommercialActivationSwitchesOptions
         {
+            MasterActivationEnabled = masterActivationEnabled,
             SubscriptionPaymentActivation = subscriptionPaymentActivation,
             RecurringBillingActivation = false,
             AddOnPurchaseActivation = false,
@@ -128,9 +130,9 @@ public class PayFastIntegrationTests
         var res10 = service9.ProcessItnNotification(validItnParams);
         Assert("Test 10", res10.IsValid && res10.IsDuplicate && res10.Status == "DUPLICATE_PROCESSED_OK", "Duplicate ITN handled idempotently without error.");
 
-        // Test 11: Database Persistence in PostgreSQL Transaction Store
+        // Test 11: In-memory transaction behavior is isolated from production API routes
         var record11 = service9.GetTransactionById("tx_test_001");
-        Assert("Test 11", record11 != null && record11.PaymentState == "SETTLED" && record11.AmountGrossZAR == 149.00m, "Transaction record persisted in PostgreSQL store with SETTLED state.");
+        Assert("Test 11", record11 != null && record11.PaymentState == "SETTLED" && record11.AmountGrossZAR == 149.00m, "Service-level ITN verification updates its in-memory test ledger.");
 
         // Test 12: Commercial Safety Launch Gate Enforcement (All 5 Switches BLOCKED)
         var service12 = CreateService(subscriptionPaymentActivation: false);
@@ -149,15 +151,22 @@ public class PayFastIntegrationTests
         bool hasRawPass = summaryStr.Contains("lamp_sandbox_passphrase_2026");
         Assert("Test 13", !hasRawKey && !hasRawPass && summaryStr.Contains("***REDACTED***"), "Redacted summary masks raw credentials completely.");
 
-        // Test 14: Unblocked Commercial Activation Route Execution (Sandbox Mode)
-        var service14 = CreateService(subscriptionPaymentActivation: true);
+        // Test 14: Payment remains blocked until production persistence is implemented
+        var service14 = CreateService(subscriptionPaymentActivation: true, masterActivationEnabled: true);
         var initResult14 = service14.InitiatePayment(new PaymentInitiationRequest
         {
             LearnerId = "learner_001",
             ItemName = "Lamp Essential Subscription",
             AmountZAR = 149.00m
         });
-        Assert("Test 14", initResult14.IsPermitted && initResult14.Status == "CREATED", "Unblocked commercial payment route executed successfully in PayFast Sandbox mode.");
+        Assert("Test 14", !initResult14.IsPermitted && initResult14.Status == "BLOCKED_BY_COMMERCIAL_SAFETY_RULE" &&
+                          initResult14.FormFields == null && initResult14.TransactionId == null,
+            "Payment remains blocked with no provider form or transaction when switches are enabled.");
+        Assert("Test 14c", !service14.ValidateCommercialGate("subscriptionPaymentActivation").IsPermitted, "Configured switches cannot bypass the server-side commercial safety lock.");
+        Assert("Test 14a", service14.GetLaunchGateDetails().Status == "BLOCKED", "Launch gate cannot report approval before durable requirements and audits exist.");
+        var preflight14 = service14.RunPreflightChecks();
+        Assert("Test 14b", !preflight14.Success && preflight14.Checks.All(check => check.Status != "HEALTHY"), "Unimplemented production dependency checks are never reported healthy.");
+        Assert("Test 14d", new PreflightCheckItemDto().Status == "NOT_VERIFIED", "Unconfigured pre-flight checks default to NOT_VERIFIED.");
 
         // Test 15: Custom Premium Reference Cart & VAT Calculation Reconciliation
         var service15 = CreateService();
@@ -170,7 +179,7 @@ public class PayFastIntegrationTests
 
         Assert("Test 15", validTotals15, $"Reconciled R1,184/mo Custom Premium Cart verified (Base: R349, Add-Ons: R835, Total: R{refCart15.FinalMonthlyPriceZAR}, VAT: R{refCart15.VatZAR}).");
 
-        // Test 16: Authenticated Server-Side Cart Persistence & Customer Isolation
+        // Test 16: In-memory cart behavior is only a service-level test, not production persistence
         var service16 = CreateService();
         service16.SaveCustomerCart("learner_alpha", new CartCalculationRequestDto
         {
@@ -188,7 +197,7 @@ public class PayFastIntegrationTests
                             alphaCart.CalculatedLineItems[0].LineTotalZAR == 60.00m &&
                             betaCart == null;
 
-        Assert("Test 16", test16Passed, "Authenticated cross-device server-side cart persistence & customer isolation verified.");
+        Assert("Test 16", test16Passed, "Service-level in-memory cart calculation and isolation behavior verified.");
 
         // Test 17: 5% Annual Discount Calculation across all 4 plans
         var service17 = CreateService();

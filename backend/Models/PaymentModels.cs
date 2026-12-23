@@ -4,6 +4,7 @@ public class CommercialActivationSwitchesOptions
 {
     public const string SectionName = "CommercialActivationSwitches";
 
+    public bool MasterActivationEnabled { get; set; } = false;
     public bool SubscriptionPaymentActivation { get; set; } = false;
     public bool RecurringBillingActivation { get; set; } = false;
     public bool AddOnPurchaseActivation { get; set; } = false;
@@ -11,11 +12,12 @@ public class CommercialActivationSwitchesOptions
     public bool BankTransferActivation { get; set; } = false;
 
     public bool AreAllBlocked =>
-        !SubscriptionPaymentActivation &&
-        !RecurringBillingActivation &&
-        !AddOnPurchaseActivation &&
-        !TutorPayoutActivation &&
-        !BankTransferActivation;
+        !MasterActivationEnabled ||
+        (!SubscriptionPaymentActivation &&
+         !RecurringBillingActivation &&
+         !AddOnPurchaseActivation &&
+         !TutorPayoutActivation &&
+         !BankTransferActivation);
 }
 
 public class PaymentInitiationRequest
@@ -147,7 +149,7 @@ public class PreflightCheckResultDto
 public class PreflightCheckItemDto
 {
     public string ServiceName { get; set; } = string.Empty;
-    public string Status { get; set; } = "HEALTHY";
+    public string Status { get; set; } = "NOT_VERIFIED";
     public int LatencyMs { get; set; }
     public string Details { get; set; } = string.Empty;
 }

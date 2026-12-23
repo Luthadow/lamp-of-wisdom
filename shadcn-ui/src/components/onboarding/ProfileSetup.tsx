@@ -67,11 +67,11 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({ onComplete }) => {
       return;
     }
     
-    const success = await register(email, password, name, grade, selectedSubjects);
-    if (success) {
+    try {
+      await register(email, password, name, grade, selectedSubjects);
       onComplete();
-    } else {
-      setError('Registration failed. Please try again.');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Registration failed. Please try again.');
     }
   };
 

@@ -3,13 +3,23 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/contexts/AuthContext';
-import { LogOut, User, Settings } from 'lucide-react';
+import { LogOut, User } from 'lucide-react';
 import Logo from '@/components/ui/logo';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 
 export const Navbar: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Server sign-out failed.');
+    } finally {
+      navigate('/login', { replace: true });
+    }
+  };
 
   return (
     <nav className="border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60">
@@ -39,7 +49,7 @@ export const Navbar: React.FC = () => {
                 <User className="mr-2 h-4 w-4" />
                 Profile & Settings
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={logout}>
+              <DropdownMenuItem onClick={handleLogout}>
                 <LogOut className="mr-2 h-4 w-4 text-red-500" />
                 <span className="text-red-600">Log out</span>
               </DropdownMenuItem>

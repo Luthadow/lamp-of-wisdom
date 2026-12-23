@@ -146,8 +146,8 @@ export class QuestionGenerator {
     const targetMarks = config.totalMarks || 100;
 
     if (config.learnerId) {
-      const entitlement = subscriptionEntitlementService.checkLearnerEntitlement(config.learnerId, 'EXAMINATION_PAPER');
-      if (!entitlement.hasAccess) {
+      const entitlement = subscriptionEntitlementService.authorizeFeatureAccess(config.learnerId, 'EXAMINATION_PAPER');
+      if (!entitlement.isAuthorized) {
         throw new Error(`Learner subscription does not permit examination generation: ${entitlement.reason}`);
       }
     }
@@ -156,8 +156,9 @@ export class QuestionGenerator {
     const sections = this.generateSectionsSync(questionBank, config, targetMarks);
 
     const usage = aiCostEngine.recordUsage({
+      requestId: `exam_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       learnerId: config.learnerId || 'teacher_system_01',
-      serviceType: 'EXAM_GENERATION',
+      serviceType: 'EXAMINATION_GENERATION',
       provider: 'OpenAI',
       modelId: 'gpt-4o',
       inputTokens: 1500,

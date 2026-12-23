@@ -20,7 +20,7 @@ export interface NervousSystemEvent {
   targetDepartment?: PlatformDepartmentId;
   correlationId: string;
   timestamp: string;
-  payload: Record<string, any>;
+  payload: Record<string, unknown>;
 }
 
 export interface PlatformServiceHealth {

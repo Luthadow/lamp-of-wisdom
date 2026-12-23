@@ -1,6 +1,7 @@
 // Lamp of Wisdom™ — Principal School Command Centre & Oversight Dashboard
 
 import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,7 +43,20 @@ interface AcademicIntervention {
 
 export default function PrincipalDashboardView() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<'overview' | 'teachers' | 'learners' | 'academic' | 'interventions'>('overview');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState<'overview' | 'teachers' | 'learners' | 'academic' | 'interventions'>(
+    requestedTab === 'teachers' || requestedTab === 'learners' || requestedTab === 'academic' || requestedTab === 'interventions'
+      ? requestedTab
+      : 'overview'
+  );
+
+  React.useEffect(() => {
+    if (requestedTab === 'overview' || requestedTab === 'teachers' || requestedTab === 'learners' ||
+        requestedTab === 'academic' || requestedTab === 'interventions') {
+      setActiveTab(requestedTab);
+    }
+  }, [requestedTab]);
 
   const [teacherCodeInput, setTeacherCodeInput] = useState('');
   const [learnerCodeInput, setLearnerCodeInput] = useState('');
@@ -94,7 +108,7 @@ export default function PrincipalDashboardView() {
         status: 'Verified'
       };
       setTeachers([newStaff, ...teachers]);
-      toast.success(`Teacher code ${code} linked to school successfully!`);
+      toast.info('Teacher was added to this preview only; no school relationship was created.');
     }, 600);
   };
 
@@ -118,7 +132,7 @@ export default function PrincipalDashboardView() {
         status: 'Active'
       };
       setLearners([newLearner, ...learners]);
-      toast.success(`Learner code ${code} enrolled and linked successfully!`);
+      toast.info('Learner was added to this preview only; no enrolment was recorded.');
     }, 600);
   };
 
@@ -138,7 +152,7 @@ export default function PrincipalDashboardView() {
     setInterventions([newInt, ...interventions]);
     setIsInterventionModalOpen(false);
     setIntTitle('');
-    toast.success('Successfully created academic intervention programme.');
+    toast.info('Intervention was added to this preview only; it was not saved.');
   };
 
   return (
@@ -153,7 +167,7 @@ export default function PrincipalDashboardView() {
                 Principal School Command Centre
               </Badge>
               <Badge variant="outline" className="border-purple-300 text-purple-100 text-xs">
-                Parktown Boys' High School
+                {user?.school || 'School profile not configured'}
               </Badge>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
@@ -169,11 +183,15 @@ export default function PrincipalDashboardView() {
               <Building2 className="h-3.5 w-3.5" /> School Tenant ID
             </span>
             <span className="font-mono font-extrabold text-sm text-white">
-              SCH-ZA-GP-PTB-001
+              School tenant ID unavailable
             </span>
           </div>
         </CardContent>
       </Card>
+
+      <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950" role="status">
+        Preview data: school rosters, statistics, and interventions are examples. Actions update this page session only and are not saved to school records.
+      </p>
 
       {/* Quick Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -233,7 +251,16 @@ export default function PrincipalDashboardView() {
       </div>
 
       {/* Principal Action Tabs */}
-      <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="space-y-6">
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (value === 'overview' || value === 'teachers' || value === 'learners' || value === 'academic' || value === 'interventions') {
+            setActiveTab(value);
+            setSearchParams(value === 'overview' ? {} : { tab: value }, { replace: true });
+          }
+        }}
+        className="space-y-6"
+      >
         <TabsList className="bg-slate-100 p-1 rounded-xl border border-slate-200 grid grid-cols-2 md:grid-cols-5 gap-2">
           <TabsTrigger value="overview" className="data-[state=active]:bg-[#44208C] data-[state=active]:text-white font-bold text-xs py-2.5">Overview</TabsTrigger>
           <TabsTrigger value="teachers" className="data-[state=active]:bg-[#44208C] data-[state=active]:text-white font-bold text-xs py-2.5">Teacher Directory</TabsTrigger>
@@ -307,7 +334,7 @@ export default function PrincipalDashboardView() {
             <div className="flex justify-between items-center">
               <div>
                 <h3 className="text-base font-extrabold text-[#11152B]">Verified Teacher Directory</h3>
-                <p className="text-xs text-slate-500">Manage SACE verified educators linked to Parktown Boys' High.</p>
+                <p className="text-xs text-slate-500">Manage educators in the local preview.</p>
               </div>
               <Button size="sm" onClick={() => setActiveTab('overview')} className="bg-[#44208C] text-white text-xs font-bold">
                 <UserPlus className="h-4 w-4 mr-1" /> Link New Teacher

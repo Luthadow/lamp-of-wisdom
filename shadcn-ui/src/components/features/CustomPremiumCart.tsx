@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 const CART_STORAGE_KEY = 'lampofwisdom_custom_cart';
 
 export default function CustomPremiumCart() {
-  const [selectedPlan, setSelectedPlan] = useState<SubscriptionTier>('premium');
+  const [selectedPlan, setSelectedPlan] = useState<SubscriptionTier | 'custom_premium'>('premium');
   const [quantities, setQuantities] = useState<CustomPremiumCartQuantities>(() => {
     try {
       const saved = localStorage.getItem(CART_STORAGE_KEY);
@@ -32,7 +32,8 @@ export default function CustomPremiumCart() {
     }
   }, [quantities]);
 
-  const cartSummary = customSubscriptionEngine.calculateCustomPremiumCart(quantities, selectedPlan);
+  const baseTier: SubscriptionTier = selectedPlan === 'custom_premium' ? 'premium' : selectedPlan;
+  const cartSummary = customSubscriptionEngine.calculateCustomPremiumCart(quantities, baseTier);
   const isEssential = selectedPlan === 'essential';
 
   // VAT calculations (15/115 rule for VAT-inclusive total)
@@ -80,7 +81,14 @@ export default function CustomPremiumCart() {
         <CardContent className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <label className="text-xs font-bold text-[#11152B] uppercase tracking-wider">Select Base Subscription Plan</label>
-            <Select value={selectedPlan} onValueChange={(val) => setSelectedPlan(val as SubscriptionTier)}>
+            <Select
+              value={selectedPlan}
+              onValueChange={(value) => {
+                if (value === 'essential' || value === 'plus' || value === 'premium' || value === 'custom_premium') {
+                  setSelectedPlan(value);
+                }
+              }}
+            >
               <SelectTrigger className="w-64 font-bold text-[#44208C]">
                 <SelectValue placeholder="Select Base Plan" />
               </SelectTrigger>

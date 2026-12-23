@@ -453,7 +453,7 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
     persistGroups(updated);
 
     // Add user as member
-    const newMember: GroupMember = {
+    const newMember: GroupStudyMember = {
       id: `mem-${Date.now()}`,
       groupId: created.id,
       name: user?.name || 'Learner',

@@ -3,7 +3,10 @@ import { StudySession, UserProgress } from '@/types';
 export interface AnalyticsData {
   totalStudyHours: number;
   completedTopics: number;
+  totalTopics: number;
   currentStreak: number;
+  longestStreak: number;
+  averageSessionMinutes: number;
   averageScore: number;
   weeklyProgress: { day: string; hours: number; score: number }[];
   topicStrengths: { topic: string; strength: number; sessions: number }[];
@@ -24,6 +27,10 @@ export function calculateAnalytics(sessions: StudySession[], progress: UserProgr
 
   // Calculate current streak (simplified)
   const currentStreak = calculateStreak(sessions);
+  const longestStreak = calculateLongestStreak(sessions);
+  const averageSessionMinutes = sessions.length > 0
+    ? sessions.reduce((total, session) => total + session.duration, 0) / sessions.length
+    : 0;
 
   // Calculate average score
   const averageScore = progress.length > 0 
@@ -51,7 +58,10 @@ export function calculateAnalytics(sessions: StudySession[], progress: UserProgr
   return {
     totalStudyHours: Math.round(totalStudyHours * 10) / 10,
     completedTopics,
+    totalTopics: progress.length,
     currentStreak,
+    longestStreak,
+    averageSessionMinutes: Math.round(averageSessionMinutes),
     averageScore,
     weeklyProgress,
     topicStrengths,
@@ -60,6 +70,26 @@ export function calculateAnalytics(sessions: StudySession[], progress: UserProgr
     performanceTrend,
     challenges
   };
+}
+
+function calculateLongestStreak(sessions: StudySession[]): number {
+  const dates = [...new Set(sessions.map(session => new Date(session.startTime).toDateString()))]
+    .map(date => new Date(date))
+    .sort((a, b) => a.getTime() - b.getTime());
+
+  let longest = 0;
+  let current = 0;
+  let previous: Date | undefined;
+
+  for (const date of dates) {
+    const consecutive = previous !== undefined
+      && date.getTime() - previous.getTime() === 24 * 60 * 60 * 1000;
+    current = consecutive ? current + 1 : 1;
+    longest = Math.max(longest, current);
+    previous = date;
+  }
+
+  return longest;
 }
 
 function calculateStreak(sessions: StudySession[]): number {

@@ -124,7 +124,7 @@ export default function StudyRoom() {
   const [isNotesSaved, setIsNotesSaved] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const timerRef = useRef<NodeJS.Timeout>();
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const subjects = ['Mathematics', 'Physical Sciences', 'Life Sciences', 'Accounting', 'English', 'Geography', 'History', 'Computer Science'];
   const grades = ['Grade 10', 'Grade 11', 'Grade 12', 'A-Level', 'IB DP'];
@@ -314,7 +314,14 @@ Welcome to your Socratic Study Room for **${selectedSubject}** using **"${opened
 
               <div className="space-y-1">
                 <label className="font-bold text-slate-700">AI Difficulty</label>
-                <Select value={difficulty} onValueChange={(v: any) => setDifficulty(v)}>
+                <Select
+                  value={difficulty}
+                  onValueChange={(value) => {
+                    if (value === 'adaptive' || value === 'easy' || value === 'medium' || value === 'hard') {
+                      setDifficulty(value);
+                    }
+                  }}
+                >
                   <SelectTrigger className="bg-slate-50 border-slate-200 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="adaptive">Adaptive AI (Recommended)</SelectItem>
@@ -363,7 +370,15 @@ Welcome to your Socratic Study Room for **${selectedSubject}** using **"${opened
                     Study Room: {openedBook.title} ({selectedSubject})
                   </CardTitle>
                 </div>
-                <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="bg-transparent">
+                <Tabs
+                  value={activeTab}
+                  onValueChange={(value) => {
+                    if (value === 'chat' || value === 'book' || value === 'notes') {
+                      setActiveTab(value);
+                    }
+                  }}
+                  className="bg-transparent"
+                >
                   <TabsList className="bg-slate-800 text-white h-7 text-[11px]">
                     <TabsTrigger value="chat" className="data-[state=active]:bg-[#44208C]">AI Chat</TabsTrigger>
                     <TabsTrigger value="book" className="data-[state=active]:bg-[#44208C]">Book Content</TabsTrigger>

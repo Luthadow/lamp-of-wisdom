@@ -3,36 +3,29 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { StudyAnalytics, Challenge } from '@/lib/analytics';
+import { AnalyticsData } from '@/lib/analytics';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 import { TrendingUp, TrendingDown, Clock, Target, Trophy, Calendar, Brain, Zap, Star, AlertCircle } from 'lucide-react';
 
 interface AnalyticsDashboardProps {
-  analytics: StudyAnalytics;
+  analytics: AnalyticsData;
   userName: string;
 }
 
 export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDashboardProps) {
-  const {
-    totalHoursThisWeek,
-    totalHoursAllTime,
-    averageSessionLength,
-    longestStreak,
-    currentStreak,
-    topicsCompleted,
-    totalTopics,
-    strongTopics,
-    weakTopics,
-    weeklyProgress,
-    upcomingChallenges
-  } = analytics;
+  const totalHoursThisWeek = analytics.weeklyProgress.reduce((total, day) => total + day.hours, 0);
+  const strongTopics = analytics.topicStrengths.filter(topic => topic.strength >= 80);
+  const weakTopics = analytics.topicStrengths.filter(topic => topic.strength < 60);
+  const averageTopics = Math.max(0, analytics.topicStrengths.length - strongTopics.length - weakTopics.length);
 
-  const completionPercentage = totalTopics > 0 ? (topicsCompleted / totalTopics) * 100 : 0;
+  const completionPercentage = analytics.totalTopics > 0
+    ? (analytics.completedTopics / analytics.totalTopics) * 100
+    : 0;
 
   const strengthData = [
     { name: 'Strong Topics', value: strongTopics.length, color: '#10B981' },
     { name: 'Weak Topics', value: weakTopics.length, color: '#EF4444' },
-    { name: 'Average Topics', value: Math.max(0, totalTopics - strongTopics.length - weakTopics.length), color: '#F59E0B' }
+    { name: 'Average Topics', value: averageTopics, color: '#F59E0B' }
   ];
 
   const getDifficultyColor = (difficulty: string) => {
@@ -64,7 +57,7 @@ export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDas
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-300">
             <Trophy className="h-3 w-3 mr-1" />
-            {currentStreak} Day Streak
+            {analytics.currentStreak} Day Streak
           </Badge>
         </div>
       </div>
@@ -80,9 +73,7 @@ export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDas
               </div>
               <Clock className="h-8 w-8 text-blue-500" />
             </div>
-            <p className="text-xs text-blue-600 mt-2">
-              {totalHoursThisWeek > 0 ? '+' : ''}{formatHours(totalHoursThisWeek - (weeklyProgress[weeklyProgress.length - 2]?.hoursStudied || 0))} from last week
-            </p>
+            <p className="text-xs text-blue-600 mt-2">Recorded over the last 7 days</p>
           </CardContent>
         </Card>
 
@@ -91,7 +82,7 @@ export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDas
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-green-600">Topics Completed</p>
-                <p className="text-2xl font-bold text-green-900">{topicsCompleted}/{totalTopics}</p>
+                <p className="text-2xl font-bold text-green-900">{analytics.completedTopics}/{analytics.totalTopics}</p>
               </div>
               <Target className="h-8 w-8 text-green-500" />
             </div>
@@ -105,12 +96,12 @@ export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDas
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-purple-600">Current Streak</p>
-                <p className="text-2xl font-bold text-purple-900">{currentStreak} days</p>
+                <p className="text-2xl font-bold text-purple-900">{analytics.currentStreak} days</p>
               </div>
               <Zap className="h-8 w-8 text-purple-500" />
             </div>
             <p className="text-xs text-purple-600 mt-2">
-              Longest: {longestStreak} days
+              Longest: {analytics.longestStreak} days
             </p>
           </CardContent>
         </Card>
@@ -120,12 +111,12 @@ export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDas
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-orange-600">Avg Session</p>
-                <p className="text-2xl font-bold text-orange-900">{Math.round(averageSessionLength)}m</p>
+                <p className="text-2xl font-bold text-orange-900">{analytics.averageSessionMinutes}m</p>
               </div>
               <Brain className="h-8 w-8 text-orange-500" />
             </div>
             <p className="text-xs text-orange-600 mt-2">
-              Total: {formatHours(totalHoursAllTime)}
+              Total: {formatHours(analytics.totalStudyHours)}
             </p>
           </CardContent>
         </Card>
@@ -142,21 +133,20 @@ export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDas
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={weeklyProgress}>
+              <BarChart data={analytics.weeklyProgress}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis 
-                  dataKey="week" 
-                  tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  dataKey="day"
                 />
                 <YAxis />
                 <Tooltip 
-                  labelFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}
+                  labelFormatter={(value) => value}
                   formatter={(value: number, name: string) => {
-                    if (name === 'hoursStudied') return [formatHours(value), 'Hours Studied'];
+                    if (name === 'hours') return [formatHours(value), 'Hours Studied'];
                     return [value, name];
                   }}
                 />
-                <Bar dataKey="hoursStudied" fill="#3B82F6" name="hoursStudied" />
+                <Bar dataKey="hours" fill="#3B82F6" name="hours" />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -215,20 +205,19 @@ export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDas
               strongTopics.map((topic, index) => (
                 <div key={index} className="flex items-center justify-between p-3 bg-green-50 rounded-lg border border-green-200">
                   <div className="flex-1">
-                    <h4 className="font-medium text-green-900">{topic.topicName}</h4>
-                    <p className="text-sm text-green-600">{topic.subject}</p>
+                    <h4 className="font-medium text-green-900">{topic.topic}</h4>
                     <div className="flex items-center gap-2 mt-1">
                       <Badge variant="outline" className="text-xs bg-green-100 text-green-700">
-                        {topic.score}% Score
+                        {topic.strength}% Score
                       </Badge>
                       <Badge variant="outline" className="text-xs bg-green-100 text-green-700">
-                        {Math.round(topic.timeSpent)}m studied
+                        {topic.sessions} sessions
                       </Badge>
                     </div>
                   </div>
                   <div className="text-right">
-                    <Progress value={topic.completionRate * 100} className="w-16 h-2" />
-                    <p className="text-xs text-green-600 mt-1">{Math.round(topic.completionRate * 100)}%</p>
+                    <Progress value={topic.strength} className="w-16 h-2" />
+                    <p className="text-xs text-green-600 mt-1">{topic.strength}%</p>
                   </div>
                 </div>
               ))
@@ -251,20 +240,19 @@ export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDas
               weakTopics.map((topic, index) => (
                 <div key={index} className="flex items-center justify-between p-3 bg-red-50 rounded-lg border border-red-200">
                   <div className="flex-1">
-                    <h4 className="font-medium text-red-900">{topic.topicName}</h4>
-                    <p className="text-sm text-red-600">{topic.subject}</p>
+                    <h4 className="font-medium text-red-900">{topic.topic}</h4>
                     <div className="flex items-center gap-2 mt-1">
                       <Badge variant="outline" className="text-xs bg-red-100 text-red-700">
-                        {topic.score}% Score
+                        {topic.strength}% Score
                       </Badge>
                       <Badge variant="outline" className="text-xs bg-red-100 text-red-700">
-                        {Math.round(topic.timeSpent)}m studied
+                        {topic.sessions} sessions
                       </Badge>
                     </div>
                   </div>
                   <div className="text-right">
-                    <Progress value={topic.completionRate * 100} className="w-16 h-2" />
-                    <p className="text-xs text-red-600 mt-1">{Math.round(topic.completionRate * 100)}%</p>
+                    <Progress value={topic.strength} className="w-16 h-2" />
+                    <p className="text-xs text-red-600 mt-1">{topic.strength}%</p>
                   </div>
                 </div>
               ))
@@ -285,7 +273,7 @@ export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDas
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {upcomingChallenges.map((challenge) => (
+            {analytics.challenges.map((challenge) => (
               <div key={challenge.id} className="p-4 border rounded-lg hover:shadow-md transition-shadow">
                 <div className="flex items-start justify-between mb-2">
                   <h4 className="font-medium text-gray-900">{challenge.title}</h4>
@@ -295,24 +283,15 @@ export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDas
                 </div>
                 <p className="text-sm text-gray-600 mb-3">{challenge.description}</p>
                 <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-xs text-gray-500">
-                    <Calendar className="h-3 w-3" />
-                    Due: {new Date(challenge.dueDate).toLocaleDateString()}
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-gray-500">
-                    <Clock className="h-3 w-3" />
-                    Est. {challenge.estimatedTime} minutes
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-green-600">
-                    <Trophy className="h-3 w-3" />
-                    {challenge.reward}
-                  </div>
                 </div>
                 <Button size="sm" className="w-full mt-3" variant="outline">
                   Start Challenge
                 </Button>
               </div>
             ))}
+            {analytics.challenges.length === 0 && (
+              <p className="text-sm text-gray-500">No personalized challenges are available yet.</p>
+            )}
           </div>
         </CardContent>
       </Card>

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { apiFetch, apiUrl } from '@/lib/api';
 
 import {
   Card,
@@ -58,10 +59,6 @@ import { toast } from 'sonner';
 | Connected to backend /api/v1/parent routes.
 |
 */
-
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || ''
-).replace(/\/$/, '');
 
 const API = {
   dashboard: (parentId: string) => `/api/v1/parent/children/${encodeURIComponent(parentId)}`,
@@ -132,6 +129,15 @@ interface LinkedChild {
   recentMessages: ParentMessage[];
 }
 
+interface ParentLinkRelationshipResponse {
+  learnerAccountNumber: string;
+  relationshipId: string;
+  learnerName: string;
+  grade: string;
+  school: string;
+  status: RelationshipStatus;
+}
+
 interface ParentDashboardResponse {
   parent: ParentProfile;
   linkedChildren: LinkedChild[];
@@ -150,7 +156,7 @@ async function apiRequest<T>(
   endpoint: string,
   options: RequestInit = {},
 ): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+  const response = await apiFetch(apiUrl(endpoint), {
     ...options,
     credentials: 'include',
     headers: {
@@ -234,65 +240,41 @@ export default function ParentConnectPortal() {
     setLoadError(null);
 
     try {
-      const rawChildren = await apiRequest<any[]>(API.dashboard(parentId));
+      const rawChildren = await apiRequest<ParentLinkRelationshipResponse[]>(API.dashboard(parentId));
 
       const linkedChildren: LinkedChild[] = (rawChildren || []).map((r) => ({
-        learnerId: r.learnerAccountNumber || r.learnerId,
+        learnerId: r.learnerAccountNumber,
         relationshipId: r.relationshipId,
         accountNumber: r.learnerAccountNumber,
         name: r.learnerName,
-        grade: r.grade || 'Grade 11',
-        school: r.school || 'Parktown Boys\' High School',
-        curriculum: 'CAPS / IEB',
-        academicYear: '2026',
-        avatarUrl: `https://api.dicebear.com/7.x/avataaars/svg?seed=${r.learnerAccountNumber}`,
-        relationshipStatus: r.status || 'ACTIVE',
-        overallAverage: 74,
-        studyHoursThisWeek: 8.5,
-        aiVoiceMinutesUsed: 22,
-        attendancePercentage: 98,
-        lastActiveAt: new Date().toISOString(),
-        upcomingActivities: [
-          {
-            id: 'act_1',
-            title: 'Term 1 Differential Calculus Assessment',
-            activityType: 'Mathematics',
-            dueAt: new Date(Date.now() + 86400000 * 2).toISOString(),
-            learnerName: r.learnerName,
-          }
-        ],
-        subjectPerformance: [
-          { id: 'sub_1', subjectName: 'Mathematics', average: 78, assessmentCount: 4, trend: 'improving' },
-          { id: 'sub_2', subjectName: 'Physical Sciences', average: 71, assessmentCount: 3, trend: 'stable' },
-          { id: 'sub_3', subjectName: 'Life Sciences', average: 76, assessmentCount: 4, trend: 'improving' },
-          { id: 'sub_4', subjectName: 'English Home Language', average: 72, assessmentCount: 3, trend: 'stable' },
-        ],
-        monthlyVoiceLimitMinutes: 60,
-        recentMessages: [
-          {
-            id: 'msg_1',
-            senderName: 'Mr. Dlamini',
-            senderRole: 'Mathematics Teacher',
-            subject: 'Term 1 Progress',
-            messagePreview: `${r.learnerName} performed excellently in the Term 1 Differential Calculus test!`,
-            sentAt: new Date(Date.now() - 86400000).toISOString(),
-            isRead: false,
-          }
-        ],
+        grade: r.grade || null,
+        school: r.school || null,
+        curriculum: null,
+        academicYear: null,
+        avatarUrl: null,
+        relationshipStatus: r.status,
+        overallAverage: null,
+        studyHoursThisWeek: null,
+        aiVoiceMinutesUsed: null,
+        attendancePercentage: null,
+        lastActiveAt: null,
+        upcomingActivities: [],
+        subjectPerformance: [],
+        monthlyVoiceLimitMinutes: null,
+        recentMessages: [],
       }));
 
       const dashboardResponse: ParentDashboardResponse = {
         parent: {
           id: parentId,
           name: user?.name || 'Parent Guardian',
-          accountNumber: 'PAR-2026-001',
-          email: user?.email || 'parent@lampofwisdom.co.za',
-          verificationStatus: 'verified',
+          email: user?.email || null,
+          verificationStatus: 'unverified',
           linkedLearnerCount: linkedChildren.length,
         },
         linkedChildren,
         familyActivities: linkedChildren.flatMap((c) => c.upcomingActivities),
-        unreadMessageCount: 1,
+        unreadMessageCount: 0,
         generatedAt: new Date().toISOString(),
       };
 
@@ -357,7 +339,7 @@ export default function ParentConnectPortal() {
 
       setLinkStep(2);
       setOtpCode('');
-      toast.success('Verification code sent to guardian/learner email.');
+      toast.info('Link request recorded. OTP delivery is not configured, so no verification code was sent.');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Unable to request verification.');
     } finally {
@@ -464,10 +446,10 @@ export default function ParentConnectPortal() {
           </Avatar>
           <div>
             <p className="text-sm font-bold">{parent?.name || user?.name || 'Parent Guardian'}</p>
-            <p className="text-xs text-slate-500">{parent?.accountNumber || 'PAR-2026-001'}</p>
+            <p className="text-xs text-slate-500">{parent?.email || 'Parent account'}</p>
             <div className="flex items-center gap-1 mt-1">
-              <ShieldCheck className="h-3 w-3 text-green-600" />
-              <span className="text-[10px] font-semibold text-green-700">Verified Guardian</span>
+                <ShieldCheck className="h-3 w-3 text-slate-500" />
+                <span className="text-[10px] font-semibold text-slate-600">Parent account</span>
             </div>
           </div>
           <Button variant="outline" size="sm" onClick={() => void loadDashboard()} disabled={isLoading} className="ml-2">
@@ -476,6 +458,18 @@ export default function ParentConnectPortal() {
           </Button>
         </div>
       </div>
+
+      {loadError && (
+        <div role="alert" className="flex flex-col gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>Unable to load linked learners: {loadError}</span>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={() => void loadDashboard()} disabled={isLoading}>
+            Retry
+          </Button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="space-y-6">
@@ -493,9 +487,9 @@ export default function ParentConnectPortal() {
               {linkStep === 1 ? (
                 <form onSubmit={handleRequestOtp} className="space-y-3">
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-700">Learner Account Number</label>
+                    <label className="text-xs font-bold text-slate-700">Learner Account ID</label>
                     <Input
-                      placeholder="e.g. LRN-2026-9981"
+                    placeholder="Paste the ID shown on the learner dashboard"
                       value={accountNumber}
                       onChange={(e) => setAccountNumber(e.target.value.toUpperCase())}
                       className="text-xs uppercase bg-slate-50"
@@ -504,15 +498,18 @@ export default function ParentConnectPortal() {
                   </div>
                   <Button type="submit" disabled={isLinking} className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs">
                     {isLinking ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-                    Request Verification OTP (Test: 123456)
+                    Request Verification OTP
                   </Button>
                 </form>
               ) : (
                 <form onSubmit={handleVerifyOtp} className="space-y-3">
+                  <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950" role="status">
+                    The request is recorded, but OTP delivery is not configured in this deployment. Verification cannot continue until a code is delivered to the learner.
+                  </p>
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-slate-700">6-Digit Verification Code</label>
                     <Input
-                      placeholder="Enter 123456"
+                      placeholder="Enter verification code"
                       value={otpCode}
                       onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                       maxLength={6}

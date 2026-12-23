@@ -43,8 +43,8 @@ export default function VoiceTutorView() {
       setSession(res);
       setIsSpeaking(true);
       toast.success(`Voice session started in ${selectedLanguage} (${selectedMode}).`);
-    } catch (e: any) {
-      toast.error(e.message || 'Failed to start AI Voice Tutor session.');
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : 'Failed to start AI Voice Tutor session.');
     }
   };
 

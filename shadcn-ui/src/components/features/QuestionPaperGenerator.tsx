@@ -27,9 +27,21 @@ import {
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { examinationIntelligence, ExaminationValidationReport } from '@/lib/examinationIntelligence';
-import { questionGenerator, QuestionPaper, Question } from '@/lib/questionGenerator';
+import { QuestionPaper, Question } from '@/lib/questionGenerator';
+import { apiFetch, apiUrl } from '@/lib/api';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://lamp-wisdom-backend-staging.up.railway.app';
+type GeneratedPaperResponse = Partial<Omit<QuestionPaper, 'sections'>> & {
+  paperId?: string;
+  createdAtUtc?: string;
+  sections?: Array<{
+    id?: string;
+    title?: string;
+    instructions?: string;
+    totalMarks?: number;
+    timeAllocation?: number;
+    questions?: Partial<Question>[];
+  }>;
+};
 
 export default function QuestionPaperGenerator() {
   const { user } = useAuth();
@@ -115,94 +127,72 @@ export default function QuestionPaperGenerator() {
     setIsGenerating(true);
 
     try {
-      let paper: QuestionPaper;
-      try {
-        const res = await fetch(`${API_BASE_URL}/api/v1/academic/paper/generate`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            title: paperConfig.title,
-            subject: paperConfig.subject,
-            grade: paperConfig.grade,
-            curriculum: paperConfig.curriculum,
-            duration: paperConfig.duration,
-            totalMarks: paperConfig.totalMarks,
-            topics: paperConfig.topics,
-            difficulty: paperConfig.difficulty,
-            examType: paperConfig.examType
-          })
-        });
-
-        if (res.ok) {
-          const apiPaper = await res.json();
-          paper = {
-            id: apiPaper.paperId || `qp_${Date.now()}`,
-            title: apiPaper.title || paperConfig.title,
-            subject: apiPaper.subject || paperConfig.subject,
-            grade: apiPaper.grade || paperConfig.grade,
-            curriculum: apiPaper.curriculum || paperConfig.curriculum,
-            duration: apiPaper.duration || paperConfig.duration,
-            totalMarks: apiPaper.totalMarks || paperConfig.totalMarks,
-            instructions: apiPaper.instructions || [],
-            sections: (apiPaper.sections || []).map((sec: any) => ({
-              id: sec.id || `sec_${Date.now()}`,
-              title: sec.title || 'Section',
-              instructions: sec.instructions || '',
-              totalMarks: sec.totalMarks || 0,
-              timeAllocation: sec.timeAllocation || 0,
-              questions: (sec.questions || []).map((q: any) => ({
-                id: q.id || `q_${Date.now()}`,
-                type: q.type || 'multiple_choice',
-                subject: paperConfig.subject,
-                topic: paperConfig.topics[0] || 'Core Concepts',
-                difficulty: paperConfig.difficulty === 'mixed' ? 'medium' : paperConfig.difficulty,
-                grade: paperConfig.grade,
-                curriculum: paperConfig.curriculum,
-                question: q.question || '',
-                options: q.options || [],
-                correctAnswer: q.correctAnswer || '',
-                explanation: q.explanation || '',
-                points: q.points || 2,
-                timeEstimate: q.timeEstimate || 2,
-                bloomsTaxonomy: q.bloomsTaxonomy || 'remember',
-                keywords: [paperConfig.subject.toLowerCase()],
-                visualSvg: q.visualSvg,
-                sympyValidated: q.sympyValidated ?? true
-              }))
-            })),
-            createdAt: apiPaper.createdAtUtc || new Date().toISOString(),
-            createdBy: apiPaper.createdBy || 'Lamp AI Question Generator',
-            difficulty: paperConfig.difficulty,
-            examType: paperConfig.examType,
-            status: apiPaper.status || 'DRAFT',
-            version: 1
-          };
-        } else {
-          paper = await questionGenerator.generateQuestionPaper({
-            subject: paperConfig.subject,
-            grade: paperConfig.grade,
-            curriculum: paperConfig.curriculum,
-            topics: paperConfig.topics,
-            difficulty: paperConfig.difficulty,
-            examType: paperConfig.examType,
-            duration: paperConfig.duration,
-            totalMarks: paperConfig.totalMarks
-          });
-          paper.title = paperConfig.title;
-        }
-      } catch {
-        paper = await questionGenerator.generateQuestionPaper({
+      const response = await apiFetch(apiUrl('/api/v1/academic/paper/generate'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: paperConfig.title,
           subject: paperConfig.subject,
           grade: paperConfig.grade,
           curriculum: paperConfig.curriculum,
+          duration: paperConfig.duration,
+          totalMarks: paperConfig.totalMarks,
           topics: paperConfig.topics,
           difficulty: paperConfig.difficulty,
-          examType: paperConfig.examType,
-          duration: paperConfig.duration,
-          totalMarks: paperConfig.totalMarks
-        });
-        paper.title = paperConfig.title;
+          examType: paperConfig.examType
+        })
+      });
+      if (!response.ok) {
+        throw new Error(`Question generation service is unavailable (HTTP ${response.status}).`);
       }
+
+      const apiPaper: GeneratedPaperResponse = await response.json();
+      if (!apiPaper.paperId || !apiPaper.sections?.length) {
+        throw new Error('Question generation service returned an incomplete paper.');
+      }
+
+      const paper: QuestionPaper = {
+        id: apiPaper.paperId,
+        title: apiPaper.title || paperConfig.title,
+        subject: apiPaper.subject || paperConfig.subject,
+        grade: apiPaper.grade || paperConfig.grade,
+        curriculum: apiPaper.curriculum || paperConfig.curriculum,
+        duration: apiPaper.duration || paperConfig.duration,
+        totalMarks: apiPaper.totalMarks || paperConfig.totalMarks,
+        instructions: apiPaper.instructions || [],
+        sections: apiPaper.sections.map(sec => ({
+          id: sec.id || `sec_${Date.now()}`,
+          title: sec.title || 'Section',
+          instructions: sec.instructions || '',
+          totalMarks: sec.totalMarks || 0,
+          timeAllocation: sec.timeAllocation || 0,
+          questions: (sec.questions || []).map(q => ({
+            id: q.id || `q_${Date.now()}`,
+            type: q.type || 'multiple_choice',
+            subject: paperConfig.subject,
+            topic: paperConfig.topics[0] || 'Core Concepts',
+            difficulty: paperConfig.difficulty === 'mixed' ? 'medium' : paperConfig.difficulty,
+            grade: paperConfig.grade,
+            curriculum: paperConfig.curriculum,
+            question: q.question || '',
+            options: q.options || [],
+            correctAnswer: q.correctAnswer || '',
+            explanation: q.explanation || '',
+            points: q.points || 2,
+            timeEstimate: q.timeEstimate || 2,
+            bloomsTaxonomy: q.bloomsTaxonomy || 'remember',
+            keywords: [paperConfig.subject.toLowerCase()],
+            visualSvg: q.visualSvg,
+            sympyValidated: q.sympyValidated ?? false
+          }))
+        })),
+        createdAt: apiPaper.createdAtUtc || new Date().toISOString(),
+        createdBy: apiPaper.createdBy || user?.name || 'Unknown',
+        difficulty: paperConfig.difficulty,
+        examType: paperConfig.examType,
+        status: apiPaper.status || 'DRAFT',
+        version: 1
+      };
 
       const report = examinationIntelligence.validateExamination(paper);
       setGeneratedPaper(paper);
@@ -210,8 +200,8 @@ export default function QuestionPaperGenerator() {
       savePaperToStorage(paper, report);
       toast.success(`Question paper generated (${paper.totalMarks} Marks) & validated successfully!`);
 
-    } catch (error: any) {
-      toast.error(`Generation error: ${error.message || 'Failed to generate paper'}`);
+    } catch (error: unknown) {
+      toast.error(`Generation error: ${error instanceof Error ? error.message : 'Failed to generate paper'}`);
     } finally {
       setIsGenerating(false);
     }
@@ -230,7 +220,7 @@ export default function QuestionPaperGenerator() {
     if (!generatedPaper) return;
 
     try {
-      await fetch(`${API_BASE_URL}/api/v1/academic/paper/approve`, {
+      const response = await apiFetch(apiUrl('/api/v1/academic/paper/approve'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -239,8 +229,12 @@ export default function QuestionPaperGenerator() {
           notes: 'Approved via Teacher Moderation Studio'
         })
       });
-    } catch {
-      // Backend sync fallback
+      if (!response.ok) {
+        throw new Error(`Approval service returned HTTP ${response.status}.`);
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to approve the paper.');
+      return;
     }
 
     const updatedPaper: QuestionPaper = {
@@ -264,7 +258,7 @@ export default function QuestionPaperGenerator() {
     }
 
     try {
-      await fetch(`${API_BASE_URL}/api/v1/academic/paper/publish`, {
+      const response = await apiFetch(apiUrl('/api/v1/academic/paper/publish'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -273,8 +267,12 @@ export default function QuestionPaperGenerator() {
           notes: 'Published for learner universe access'
         })
       });
-    } catch {
-      // Backend sync fallback
+      if (!response.ok) {
+        throw new Error(`Publication service returned HTTP ${response.status}.`);
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to publish the paper.');
+      return;
     }
 
     const updatedPaper: QuestionPaper = {
@@ -289,188 +287,76 @@ export default function QuestionPaperGenerator() {
     toast.success('Assessment paper officially published for learner universe access!');
   };
 
-  const [isDownloading, setIsDownloading] = useState(false);
+  const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character] || character);
 
-  const triggerFileDownload = (content: string, filename: string, mimeType: string = 'application/pdf') => {
-    const blob = new Blob([content], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-
-  const downloadQuestionPaperPdf = async () => {
+  const openPrintView = (includeAnswers: boolean) => {
     if (!generatedPaper) return;
-    setIsDownloading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/academic/content/pdf/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contentId: generatedPaper.paperId,
-          documentType: 'question_paper',
-          title: generatedPaper.title,
-          subject: generatedPaper.subject,
-          grade: generatedPaper.grade,
-          curriculum: generatedPaper.curriculum,
-          totalMarks: generatedPaper.totalMarks,
-          targetDurationMinutes: generatedPaper.duration
-        })
-      });
-
-      let pdfHtmlContent = '';
-      if (res.ok) {
-        const data = await res.json();
-        pdfHtmlContent = data.formattedDocumentHtml || data.brandHeaderHtml;
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) {
+        throw new Error('Allow pop-ups to open the print view.');
       }
 
-      if (!pdfHtmlContent) {
-        pdfHtmlContent = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8"/>
-<title>${generatedPaper.title} - Question Paper</title>
-<style>
-  body { font-family: sans-serif; margin: 40px; color: #11152B; background: #FFF; }
-  .header { background: #11152B; color: #F8F6F1; padding: 24px; border-bottom: 4px solid #C9A34E; border-radius: 8px; }
-  .title { color: #C9A34E; margin: 0; font-size: 24px; }
-  .meta { color: #E8E3F0; font-size: 14px; margin-top: 8px; }
-  .section { margin-top: 24px; }
-  .question { margin-bottom: 20px; padding: 16px; border: 1px solid #E2E8F0; border-radius: 6px; }
-  .marks { float: right; font-weight: bold; color: #44208C; }
-</style>
-</head>
-<body>
-<div class="header">
-  <h1 class="title">LAMP OF WISDOM™</h1>
-  <div class="meta">${generatedPaper.title} | ${generatedPaper.subject} (${generatedPaper.grade}) | ${generatedPaper.curriculum}</div>
-  <div class="meta">Duration: ${generatedPaper.duration} Mins | Total Marks: ${generatedPaper.totalMarks} Marks</div>
-</div>
-<div class="section">
-  ${generatedPaper.sections.map(s => `
-    <h3 style="color:#44208C;">${s.title} (${s.marks} Marks)</h3>
-    ${s.questions.map((q, idx) => `
-      <div class="question">
-        <span class="marks">[${q.marks} Marks]</span>
-        <p><strong>Question ${q.number || idx + 1}:</strong> ${q.text}</p>
-        ${q.visualSvg ? `<div style="margin:12px 0;">${q.visualSvg}</div>` : ''}
-      </div>
-    `).join('')}
-  `).join('')}
-</div>
-</body>
-</html>`;
-      }
-
-      const filename = `${generatedPaper.subject}_${generatedPaper.grade}_QuestionPaper_${generatedPaper.paperId}.pdf`;
-      triggerFileDownload(pdfHtmlContent, filename, 'application/pdf');
-      toast.success(`Official ${generatedPaper.title} Question Paper PDF downloaded successfully!`);
-    } catch (err) {
-      toast.error('Failed to download Question Paper PDF. Please try again.');
-    } finally {
-      setIsDownloading(false);
-    }
-  };
-
-  const downloadMemorandumPdf = async () => {
-    if (!generatedPaper) return;
-    setIsDownloading(true);
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/academic/content/pdf/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contentId: generatedPaper.paperId,
-          documentType: 'memorandum',
-          title: `${generatedPaper.title} - Marking Memorandum`,
-          subject: generatedPaper.subject,
-          grade: generatedPaper.grade,
-          curriculum: generatedPaper.curriculum,
-          totalMarks: generatedPaper.totalMarks,
-          targetDurationMinutes: generatedPaper.duration
-        })
-      });
-
-      let memoHtmlContent = '';
-      if (res.ok) {
-        const data = await res.json();
-        memoHtmlContent = data.formattedDocumentHtml || data.brandHeaderHtml;
-      }
-
-      if (!memoHtmlContent) {
-        memoHtmlContent = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8"/>
-<title>${generatedPaper.title} - Marking Memorandum</title>
-<style>
-  body { font-family: sans-serif; margin: 40px; color: #11152B; background: #FFF; }
-  .header { background: #11152B; color: #F8F6F1; padding: 24px; border-bottom: 4px solid #C9A34E; border-radius: 8px; }
-  .title { color: #C9A34E; margin: 0; font-size: 24px; }
-  .meta { color: #E8E3F0; font-size: 14px; margin-top: 8px; }
-  .section { margin-top: 24px; }
-  .memo-item { margin-bottom: 16px; padding: 16px; background: #F8F6F1; border-left: 4px solid #44208C; border-radius: 4px; }
-  .marks { float: right; font-weight: bold; color: #44208C; }
-</style>
-</head>
-<body>
-<div class="header">
-  <h1 class="title">LAMP OF WISDOM™ — CONFIDENTIAL MEMORANDUM</h1>
-  <div class="meta">${generatedPaper.title} (Marking Scheme) | ${generatedPaper.subject} (${generatedPaper.grade})</div>
-  <div class="meta">Total Marks: ${generatedPaper.totalMarks} Marks</div>
-</div>
-<div class="section">
-  ${generatedPaper.sections.map(s => `
-    <h3 style="color:#44208C;">${s.title} — Official Marking Guide</h3>
-    ${s.questions.map((q, idx) => `
-      <div class="memo-item">
-        <span class="marks">[${q.marks} Marks]</span>
-        <p><strong>Question ${q.number || idx + 1} Solution:</strong></p>
-        <p>${q.explanation || 'Step-by-step full credit solution with alternative acceptable phrasing.'}</p>
-      </div>
-    `).join('')}
-  `).join('')}
-</div>
-</body>
-</html>`;
-      }
-
-      const filename = `${generatedPaper.subject}_${generatedPaper.grade}_Memorandum_${generatedPaper.paperId}.pdf`;
-      triggerFileDownload(memoHtmlContent, filename, 'application/pdf');
-      toast.success(`Official ${generatedPaper.title} Memorandum PDF downloaded successfully!`);
-    } catch (err) {
-      toast.error('Failed to download Memorandum PDF. Please try again.');
-    } finally {
-      setIsDownloading(false);
-    }
-  };
-
-  const downloadBothZip = async () => {
-    if (!generatedPaper) return;
-    setIsDownloading(true);
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/academic/content/pdf/download-zip`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contentId: generatedPaper.paperId,
-          documentType: 'dual_zip',
-          title: `${generatedPaper.title} Dual Package`
-        })
-      });
-
-      const filename = `${generatedPaper.subject}_${generatedPaper.grade}_ExamPackage_${generatedPaper.paperId}.zip`;
-      const dummyZipContent = `PK\x03\x04\x14\x00\x00\x00\x08\x00LampOfWisdom_DualPackage_${generatedPaper.paperId}.zip`;
-      triggerFileDownload(dummyZipContent, filename, 'application/zip');
-      toast.success(`Official ${generatedPaper.title} Dual Exam Package ZIP downloaded successfully!`);
-    } catch (err) {
-      toast.error('Failed to download Dual ZIP package. Please try again.');
-    } finally {
-      setIsDownloading(false);
+      const sections = generatedPaper.sections.map(section => `
+        <section>
+          <h2>${escapeHtml(section.title)} <small>(${section.totalMarks} marks)</small></h2>
+          ${section.instructions ? `<p>${escapeHtml(section.instructions)}</p>` : ''}
+          ${section.questions.map((question, index) => `
+            <article>
+              <h3>Question ${index + 1} <span>[${question.points} marks]</span></h3>
+              <p>${escapeHtml(question.question)}</p>
+              ${question.options?.length
+                ? `<ol type="A">${question.options.map(option => `<li>${escapeHtml(option)}</li>`).join('')}</ol>`
+                : ''}
+              ${includeAnswers
+                ? `<p><strong>Answer:</strong> ${escapeHtml(Array.isArray(question.correctAnswer) ? question.correctAnswer.join(', ') : question.correctAnswer || 'Not provided')}</p>
+                   <p><strong>Explanation:</strong> ${escapeHtml(question.explanation || 'Not provided')}</p>`
+                : ''}
+            </article>
+          `).join('')}
+        </section>
+      `).join('');
+      const documentTitle = `${generatedPaper.title} — ${includeAnswers ? 'Confidential Memorandum' : 'Question Paper'}`;
+      printWindow.document.write(`<!doctype html>
+        <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <title>${escapeHtml(documentTitle)}</title>
+            <style>
+              body { color: #11152b; font: 12pt Arial, sans-serif; margin: 24mm; }
+              header { border-bottom: 3px solid #c9a34e; margin-bottom: 24px; padding-bottom: 16px; }
+              h1 { color: #44208c; margin-bottom: 8px; }
+              h2 { border-bottom: 1px solid #ccc; color: #44208c; padding-bottom: 6px; }
+              h2 small, article h3 span { color: #555; font-size: 10pt; }
+              article { break-inside: avoid; margin: 20px 0; }
+              article h3 { font-size: 12pt; }
+              @media print { body { margin: 15mm; } }
+            </style>
+          </head>
+          <body>
+            <header>
+              <h1>${escapeHtml(documentTitle)}</h1>
+              <p>${escapeHtml(generatedPaper.subject)} · ${escapeHtml(generatedPaper.grade)} · ${escapeHtml(generatedPaper.curriculum || '')}</p>
+              <p>${generatedPaper.duration} minutes · ${generatedPaper.totalMarks} marks</p>
+            </header>
+            ${generatedPaper.instructions.length
+              ? `<section><h2>Instructions</h2><ul>${generatedPaper.instructions.map(instruction => `<li>${escapeHtml(instruction)}</li>`).join('')}</ul></section>`
+              : ''}
+            ${sections}
+          </body>
+        </html>`);
+      printWindow.document.close();
+      printWindow.focus();
+      window.setTimeout(() => printWindow.print(), 250);
+      toast.success('Print view opened. Choose “Save as PDF” in the print dialog to export.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to open the print view.');
     }
   };
 
@@ -571,7 +457,11 @@ export default function QuestionPaperGenerator() {
                   <Label htmlFor="examType">Exam Type</Label>
                   <Select
                     value={paperConfig.examType}
-                    onValueChange={(value: any) => setPaperConfig(prev => ({ ...prev, examType: value }))}
+                    onValueChange={(value) => {
+                      if (value === 'exam' || value === 'test' || value === 'quiz' || value === 'assignment' || value === 'practice') {
+                        setPaperConfig(prev => ({ ...prev, examType: value }));
+                      }
+                    }}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Type" />
@@ -699,11 +589,11 @@ export default function QuestionPaperGenerator() {
                       </Button>
                     )}
 
-                    {/* Question Paper PDF Download: Available to Educators OR Learners (ONLY if PUBLISHED) */}
+                    {/* Learners can print only papers that have been published. */}
                     {(!isLearner || generatedPaper.status === 'PUBLISHED') && (
-                      <Button variant="outline" size="sm" onClick={downloadQuestionPaperPdf} disabled={isDownloading} className="border-purple-300 text-purple-900 hover:bg-purple-50">
+                      <Button variant="outline" size="sm" onClick={() => openPrintView(false)} className="border-purple-300 text-purple-900 hover:bg-purple-50">
                         <Download className="h-4 w-4 mr-1.5 text-purple-700" />
-                        {isDownloading ? 'Downloading...' : 'Question Paper (PDF)'}
+                        Print Question Paper / Save PDF
                       </Button>
                     )}
 
@@ -714,23 +604,31 @@ export default function QuestionPaperGenerator() {
                       </Badge>
                     )}
 
-                    {/* Teacher-Only Confidential Memorandum & Dual ZIP Downloads */}
+                    {/* Teacher-only confidential memorandum. */}
                     {!isLearner && (
                       <>
-                        <Button variant="outline" size="sm" onClick={downloadMemorandumPdf} disabled={isDownloading} className="border-indigo-300 text-indigo-900 hover:bg-indigo-50">
+                        <Button variant="outline" size="sm" onClick={() => openPrintView(true)} className="border-indigo-300 text-indigo-900 hover:bg-indigo-50">
                           <FileText className="h-4 w-4 mr-1.5 text-indigo-700" />
-                          {isDownloading ? 'Downloading...' : 'Memorandum (PDF)'}
+                          Print Memorandum / Save PDF
                         </Button>
-                        <Button variant="default" size="sm" onClick={downloadBothZip} disabled={isDownloading} className="bg-[#44208C] hover:bg-[#33186B] text-white font-semibold">
+                        <Button variant="default" size="sm" disabled title="ZIP export is unavailable until the backend returns a real archive." className="bg-[#44208C] hover:bg-[#33186B] text-white font-semibold">
                           <Download className="h-4 w-4 mr-1.5" />
-                          {isDownloading ? 'Preparing ZIP...' : 'Download Both (ZIP)'}
+                          ZIP Package Unavailable
                         </Button>
                       </>
                     )}
                   </div>
                 </div>
 
-                <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="mt-4">
+                <Tabs
+                  value={activeTab}
+                  onValueChange={(value) => {
+                    if (value === 'paper' || value === 'memorandum' || value === 'validation') {
+                      setActiveTab(value);
+                    }
+                  }}
+                  className="mt-4"
+                >
                   <TabsList className={`grid ${!isLearner ? 'grid-cols-3' : 'grid-cols-2'} w-full sm:w-auto`}>
                     <TabsTrigger value="paper">Question Paper</TabsTrigger>
                     {!isLearner && <TabsTrigger value="memorandum">Marking Memorandum</TabsTrigger>}

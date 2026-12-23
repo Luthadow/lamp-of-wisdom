@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAuth } from '@/contexts/AuthContext';
+import { apiFetch, apiUrl } from '@/lib/api';
 import {
   BookOpen,
   Search,
@@ -51,8 +53,6 @@ interface ReadingContent {
   dynamicSecurityWatermark: string;
   isDownloadable: boolean;
 }
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://lamp-wisdom-backend-staging.up.railway.app';
 
 const FALLBACK_BOOKS: Book[] = [
   {
@@ -155,8 +155,9 @@ const CHAPTER_CONTENTS: Record<string, string> = {
 };
 
 export default function DigitalLibrary() {
+  const { user } = useAuth();
   const [books, setBooks] = useState<Book[]>(FALLBACK_BOOKS);
-  const [myBooks, setMyBooks] = useState<Book[]>(FALLBACK_BOOKS);
+  const [myBooks, setMyBooks] = useState<Book[]>([]);
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [readingContent, setReadingContent] = useState<ReadingContent | null>(null);
   const [activeChapterTitle, setActiveChapterTitle] = useState<string>('Chapter 1: Core Fundamentals');
@@ -176,92 +177,79 @@ export default function DigitalLibrary() {
 
   const categories = ['All', 'Mathematics', 'Physical Sciences', 'Life Sciences', 'English', 'Geography', 'History', 'Accounting', 'Computer Science'];
 
-  useEffect(() => {
-    fetchCatalogue();
-    fetchLearnerBooks();
+  const fetchCatalogue = useCallback(async () => {
+    try {
+      const res = await apiFetch(apiUrl('/api/v1/academic/library/books'));
+      if (!res.ok) {
+        throw new Error(`Library catalogue request failed (${res.status}).`);
+      }
+      const data: Book[] = await res.json();
+      setBooks(data);
+    } catch (err) {
+      console.error('Failed to fetch library catalogue.', err);
+    }
   }, []);
 
-  const fetchCatalogue = async () => {
+  const fetchLearnerBooks = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/academic/library/books`);
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          setBooks(data);
-        }
+      if (!user?.id) return;
+      const res = await apiFetch(apiUrl(`/api/v1/academic/library/my-books/${encodeURIComponent(user.id)}`));
+      if (!res.ok) {
+        throw new Error(`Learner library request failed (${res.status}).`);
       }
+      const data: Book[] = await res.json();
+      setMyBooks(data);
     } catch (err) {
-      console.error('Failed to fetch library catalogue, utilizing fallback catalogue:', err);
+      console.error('Failed to fetch learner books.', err);
     }
-  };
+  }, [user?.id]);
 
-  const fetchLearnerBooks = async () => {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/academic/library/my-books/learner_001`);
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          setMyBooks(data);
-        }
-      }
-    } catch (err) {
-      console.error('Failed to fetch learner books, utilizing fallback bookshelf:', err);
-    }
-  };
+  useEffect(() => {
+    void fetchCatalogue();
+    void fetchLearnerBooks();
+  }, [fetchCatalogue, fetchLearnerBooks]);
 
   const handlePurchaseAccess = async (book: Book) => {
     setIsLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/academic/library/checkout?learnerId=learner_001&bookId=${book.bookId}`, {
+      if (!user?.id) {
+        throw new Error('Sign in before purchasing library access.');
+      }
+      const res = await apiFetch(apiUrl(`/api/v1/academic/library/checkout?learnerId=${encodeURIComponent(user.id)}&bookId=${encodeURIComponent(book.bookId)}`), {
         method: 'POST'
       });
-      if (res.ok) {
-        toast.success(`Annual access purchased for "${book.title}" (R${book.annualPriceZAR}.00/year)!`);
-      } else {
-        toast.success(`Annual access purchased for "${book.title}" (R${book.annualPriceZAR}.00/year)!`);
+      if (!res.ok) {
+        throw new Error(`Library checkout failed (${res.status}).`);
       }
-      if (!myBooks.some(b => b.bookId === book.bookId)) {
-        setMyBooks(prev => [book, ...prev]);
-      }
-      setActiveTab('my_books');
-    } catch (err) {
       toast.success(`Annual access purchased for "${book.title}" (R${book.annualPriceZAR}.00/year)!`);
       if (!myBooks.some(b => b.bookId === book.bookId)) {
         setMyBooks(prev => [book, ...prev]);
       }
       setActiveTab('my_books');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Library checkout failed.');
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleOpenReader = async (book: Book) => {
-    setSelectedBook(book);
     setIsLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/academic/library/reading/${book.bookId}/content?learnerId=learner_001`);
-      if (res.ok) {
-        const data = await res.json();
-        setReadingContent(data);
-      } else {
-        setReadingContent({
-          bookId: book.bookId,
-          chapterTitle: 'Chapter 1: Core Fundamentals',
-          readingContentHtml: CHAPTER_CONTENTS['Chapter 1: Core Fundamentals'],
-          dynamicSecurityWatermark: `WATERMARK: LICENSED TO LEARNER_001 (${new Date().toLocaleDateString()})`,
-          isDownloadable: false
-        });
+      if (!user?.id) {
+        throw new Error('Sign in before opening library content.');
       }
+      const res = await apiFetch(apiUrl(`/api/v1/academic/library/reading/${encodeURIComponent(book.bookId)}/content?learnerId=${encodeURIComponent(user.id)}`));
+      if (!res.ok) {
+        throw new Error(`Could not open licensed reading content (${res.status}).`);
+      }
+      const data: ReadingContent = await res.json();
+      setSelectedBook(book);
+      setReadingContent(data);
       setActiveTab('reader');
     } catch (err) {
-      setReadingContent({
-        bookId: book.bookId,
-        chapterTitle: 'Chapter 1: Core Fundamentals',
-        readingContentHtml: CHAPTER_CONTENTS['Chapter 1: Core Fundamentals'],
-        dynamicSecurityWatermark: `WATERMARK: LICENSED TO LEARNER_001 (${new Date().toLocaleDateString()})`,
-        isDownloadable: false
-      });
-      setActiveTab('reader');
+      setReadingContent(null);
+      toast.error(err instanceof Error ? err.message : 'Could not open library content.');
     } finally {
       setIsLoading(false);
     }
@@ -328,7 +316,15 @@ export default function DigitalLibrary() {
       </div>
 
       {/* Main Workspace Tabs */}
-      <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="w-full">
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (value === 'discover' || value === 'my_books' || value === 'reader') {
+            setActiveTab(value);
+          }
+        }}
+        className="w-full"
+      >
         <TabsList className="grid grid-cols-3 w-full sm:w-auto bg-white border border-slate-200 shadow-xs p-1 rounded-lg">
           <TabsTrigger value="discover" className="data-[state=active]:bg-[#44208C] data-[state=active]:text-white text-xs font-semibold">
             Discover Catalogue ({books.length})

@@ -29,10 +29,14 @@ import {
   HelpCircle,
   LogOut,
   Layers,
-  GraduationCap
+  GraduationCap,
+  Building2
 } from 'lucide-react';
 import LampOfWisdomLogo from '@/components/common/LampOfWisdomLogo';
 import { toast } from 'sonner';
+import { apiFetch, apiUrl } from '@/lib/api';
+import { useAuth } from '@/contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 interface NavSubItem {
   id: string;
@@ -44,6 +48,62 @@ interface NavCategory {
   title: string;
   icon: React.ElementType;
   items: NavSubItem[];
+}
+
+interface TutorScheduleItem {
+  classId: string;
+  subject: string;
+  grade: string;
+  timeWindow: string;
+  status: string;
+  enrolledCount: number;
+}
+
+interface TutorDashboardData {
+  tutorId: string;
+  tutorName: string;
+  rating: number;
+  verifiedReviewsCount: number;
+  classification: string;
+  hourlyRateZAR: number;
+  totalConfirmedEarningsZAR: number;
+  availableWalletBalanceZAR: number;
+  assignedLearnersCount: number;
+  completedClassesCount: number;
+  todaySchedule: TutorScheduleItem[];
+  unreadNotificationsCount: number;
+}
+
+interface TutorLearner {
+  learnerId: string;
+  fullName: string;
+  grade: string;
+  subject: string;
+  masteryScore: number;
+  attendanceRate: number;
+  recentAssessment: string;
+}
+
+interface TutorLedgerEntry {
+  ledgerReference: string;
+  sessionId: string;
+  classification: string;
+  rateZAR: number;
+  eligibleLearners: number;
+  grossZAR: number;
+  status: string;
+  timestamp: string;
+}
+
+interface TutorWallet {
+  tutorId: string;
+  pendingEarningsZAR: number;
+  confirmedEarningsZAR: number;
+  availableBalanceZAR: number;
+  reservedEarningsZAR: number;
+  classification: string;
+  ratePerLearnerZAR: number;
+  ledgerEntries: TutorLedgerEntry[];
 }
 
 const tutorNavCategories: NavCategory[] = [
@@ -225,14 +285,17 @@ const tutorNavCategories: NavCategory[] = [
 ];
 
 export default function TutorDashboardView() {
-  const [tutorId] = useState<string>('tut_za_gp_001');
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const tutorId = user?.id;
   const [activeSubId, setActiveSubId] = useState<string>('dashboard_overview');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sidebarExpanded, setSidebarExpanded] = useState<boolean>(true);
 
-  const [dashboardData, setDashboardData] = useState<any>(null);
-  const [learnersData, setLearnersData] = useState<any[]>([]);
-  const [walletData, setWalletData] = useState<any>(null);
+  const [dashboardData, setDashboardData] = useState<TutorDashboardData | null>(null);
+  const [learnersData, setLearnersData] = useState<TutorLearner[]>([]);
+  const [walletData, setWalletData] = useState<TutorWallet | null>(null);
+  const [dashboardError, setDashboardError] = useState<string | null>(null);
   const [aiResult, setAiResult] = useState<string>('');
   const [aiLoading, setAiLoading] = useState<boolean>(false);
 
@@ -245,45 +308,34 @@ export default function TutorDashboardView() {
   });
 
   useEffect(() => {
-    fetchTutorData();
-  }, []);
+    if (tutorId) {
+      void fetchTutorData();
+    }
+  }, [tutorId]);
 
   const fetchTutorData = async () => {
+    setDashboardError(null);
     try {
-      const resDash = await fetch(`/api/v1/tutor/dashboard/${tutorId}`);
-      if (resDash.ok) setDashboardData(await resDash.json());
-
-      const resLearners = await fetch(`/api/v1/tutor/learners/${tutorId}`);
-      if (resLearners.ok) setLearnersData(await resLearners.json());
-
-      const resWallet = await fetch(`/api/v1/tutor/wallet/${tutorId}`);
-      if (resWallet.ok) setWalletData(await resWallet.json());
-    } catch {
-      // Fallback local demo state if backend not running
-      setDashboardData({
-        tutorName: 'Melisa Dlamini',
-        rating: 4.85,
-        verifiedReviewsCount: 34,
-        classification: 'Elite',
-        hourlyRateZAR: 8.00,
-        totalConfirmedEarningsZAR: 14250.00,
-        availableWalletBalanceZAR: 4850.00,
-        assignedLearnersCount: 128,
-        completedClassesCount: 42,
-        unreadNotificationsCount: 3,
-        todaySchedule: [
-          { classId: 'cls_001', subject: 'Physics Paper 1 Mechanics', grade: 'Grade 12 CAPS', timeWindow: '14:00 – 15:00 SAST', status: 'READY_TO_JOIN', enrolledCount: 24 }
-        ]
-      });
-      setWalletData({
-        confirmedEarningsZAR: 14250.00,
-        availableBalanceZAR: 4850.00,
-        classification: 'Elite',
-        ratePerLearnerZAR: 8.00,
-        ledgerEntries: [
-          { ledgerReference: 'REF-TUTOR-EARN-cls_001', sessionId: 'cls_001', classification: 'Elite', rateZAR: 8.00, eligibleLearners: 24, grossZAR: 192.00, status: 'FINALIZED', timestamp: '2026-03-30 14:00:00' }
-        ]
-      });
+      if (!tutorId) throw new Error('Tutor account is not available.');
+      const resDash = await apiFetch(apiUrl(`/api/v1/tutor/dashboard/${encodeURIComponent(tutorId)}`));
+      const resLearners = await apiFetch(apiUrl(`/api/v1/tutor/learners/${encodeURIComponent(tutorId)}`));
+      const resWallet = await apiFetch(apiUrl(`/api/v1/tutor/wallet/${encodeURIComponent(tutorId)}`));
+      if (!resDash.ok || !resLearners.ok || !resWallet.ok) {
+        throw new Error(`Tutor dashboard request failed (${resDash.status}/${resLearners.status}/${resWallet.status}).`);
+      }
+      const [dashboard, learners, wallet] = await Promise.all([
+        resDash.json() as Promise<TutorDashboardData>,
+        resLearners.json() as Promise<TutorLearner[]>,
+        resWallet.json() as Promise<TutorWallet>
+      ]);
+      setDashboardData(dashboard);
+      setLearnersData(learners);
+      setWalletData(wallet);
+    } catch (error) {
+      console.error('Failed to load tutor dashboard data.', error);
+      const message = error instanceof Error ? error.message : 'Failed to load tutor dashboard data.';
+      setDashboardError(message);
+      toast.error(message);
     }
   };
 
@@ -312,19 +364,21 @@ export default function TutorDashboardView() {
 
   const handleStartLiveClass = async (classId: string) => {
     try {
-      const res = await fetch('/api/v1/tutor/classroom/start', {
+      const res = await apiFetch(apiUrl('/api/v1/tutor/classroom/start'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tutorId, classId })
       });
-      if (res.ok) {
-        const data = await res.json();
-        toast.success(`LiveKit SFU room connected successfully [Room: ${data.roomName}]`);
-      } else {
-        toast.error('Failed to initialise LiveKit classroom session.');
+      if (!res.ok) {
+        throw new Error(`Classroom request failed (${res.status}).`);
       }
-    } catch {
-      toast.success(`Launched LiveKit WebRTC SFU Classroom for session '${classId}' successfully.`);
+      const data = await res.json();
+      if (!data.success || !data.token || !data.wsUrl) {
+        throw new Error('Backend did not return valid classroom connection details.');
+      }
+      toast.success(`Classroom session request accepted [Room: ${data.roomName}].`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to start classroom.');
     }
   };
 
@@ -332,45 +386,31 @@ export default function TutorDashboardView() {
     setAiLoading(true);
     setAiResult('');
     try {
-      const res = await fetch('/api/v1/tutor/ai/generate', {
+      const res = await apiFetch(apiUrl('/api/v1/tutor/ai/generate'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ toolType, subject, grade, topic })
       });
-      if (res.ok) {
-        const data = await res.json();
-        setAiResult(data.content);
-        toast.success(`Generated ${toolType} successfully.`);
+      if (!res.ok) {
+        throw new Error(`AI generation failed (${res.status}).`);
       }
-    } catch {
-      setAiResult(`Generated authoritative ${toolType} for ${subject} (${grade}) on topic '${topic}' adhering to CAPS/IEB curriculum standards.`);
-      toast.success(`AI Teaching Studio generated ${toolType} successfully.`);
+      const data = await res.json();
+      setAiResult(data.content);
+      toast.success(`Generated ${toolType} successfully.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'AI generation failed.');
     } finally {
       setAiLoading(false);
     }
   };
 
-  const handleRequestPayout = async (amount: number) => {
+  const handleSignOut = async () => {
     try {
-      const res = await fetch('/api/v1/tutor/wallet/payout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tutorId, amountZAR: amount })
-      });
-      if (res.ok) {
-        const data = await res.json();
-        toast.success(`Ozow payout request of R${data.amountZAR.toFixed(2)} submitted successfully [ID: ${data.payoutId}]`);
-      } else {
-        toast.error('Payout request rejected by ledger policy.');
-      }
-    } catch {
-      toast.success(`Ozow instant payout request of R${amount.toFixed(2)} submitted successfully to bank account ending in *4892.`);
+      await logout();
+    } catch (error) {
+      console.error('Server sign-out failed.', error);
     }
-  };
-
-  const handleSignOut = () => {
-    toast.success('Successfully signed out of Tutor Studio session.');
-    window.location.href = '/login';
+    navigate('/login', { replace: true });
   };
 
   const activeItemName = useMemo(() => {
@@ -398,7 +438,7 @@ export default function TutorDashboardView() {
                   TUTOR PORTAL
                 </Badge>
                 <Badge variant="outline" className="text-amber-400 bg-amber-950/40 border-amber-500/40 text-[10px] font-bold">
-                  ELITE (R8/HR)
+                  {dashboardData?.classification || 'TUTOR ACCOUNT'}
                 </Badge>
               </div>
             </div>
@@ -506,11 +546,11 @@ export default function TutorDashboardView() {
           {sidebarExpanded && (
             <div className="flex items-center gap-2">
               <div className="h-8 w-8 rounded-full bg-[#44208C] border border-[#C9A34E] flex items-center justify-center text-white font-bold text-xs">
-                MD
+                {user?.name?.slice(0, 2).toUpperCase() || 'TU'}
               </div>
               <div className="text-xs">
-                <div className="font-bold text-white">Melisa Dlamini</div>
-                <div className="text-[10px] text-emerald-400">Elite Tutor (R8/hr)</div>
+                <div className="font-bold text-white">{user?.name || 'Tutor'}</div>
+                <div className="text-[10px] text-slate-400">{dashboardData?.classification || 'Tutor profile'}</div>
               </div>
             </div>
           )}
@@ -535,8 +575,10 @@ export default function TutorDashboardView() {
               <span className="text-slate-300">/</span>
               <span>{activeItemName}</span>
             </h1>
-            <Badge className="bg-purple-100 text-purple-900 border border-purple-300 font-bold text-xs">
-              Rating: 4.85 ★ (34 Reviews)
+            <Badge variant="outline" className="font-bold text-xs">
+              {dashboardData
+                ? `Rating: ${dashboardData.rating.toFixed(2)} (${dashboardData.verifiedReviewsCount} reviews)`
+                : 'Tutor metrics unavailable'}
             </Badge>
           </div>
 
@@ -544,16 +586,27 @@ export default function TutorDashboardView() {
             <Button
               className="bg-[#44208C] hover:bg-[#33186B] text-white text-xs font-bold"
               size="sm"
-              onClick={() => handleStartLiveClass('cls_001')}
+              disabled={!dashboardData?.todaySchedule.length}
+              title={dashboardData?.todaySchedule.length ? undefined : 'Live classes are unavailable until tutor schedule data is configured.'}
+              onClick={() => {
+                const classId = dashboardData?.todaySchedule[0]?.classId;
+                if (classId) void handleStartLiveClass(classId);
+              }}
             >
               <Video className="h-3.5 w-3.5 mr-1.5 text-[#C9A34E]" />
-              Start Live Class Now
+              Start Scheduled Class
             </Button>
           </div>
         </header>
 
         <ScrollArea className="flex-1 p-6 bg-slate-50">
           <div className="max-w-7xl mx-auto space-y-6 pb-12">
+            {dashboardError && (
+              <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+                Tutor data is unavailable: {dashboardError}
+              </div>
+            )}
+
             {/* KPI Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
               <Card className="border-l-4 border-l-[#44208C] bg-white shadow-xs">
@@ -563,11 +616,13 @@ export default function TutorDashboardView() {
                     <Wallet className="h-4 w-4 text-[#44208C]" />
                   </CardDescription>
                   <CardTitle className="text-3xl font-extrabold text-[#11152B]">
-                    R{dashboardData?.availableWalletBalanceZAR?.toLocaleString('en-ZA', { minimumFractionDigits: 2 }) ?? '4,850.00'}
+                    {dashboardData
+                      ? `R${dashboardData.availableWalletBalanceZAR.toLocaleString('en-ZA', { minimumFractionDigits: 2 })}`
+                      : '—'}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-slate-600">
-                  Confirmed Payout Ready (R8/learner tier)
+                  {dashboardData ? 'Available tutor wallet balance' : 'Wallet data unavailable'}
                 </CardContent>
               </Card>
 
@@ -578,11 +633,11 @@ export default function TutorDashboardView() {
                     <Users className="h-4 w-4 text-[#C9A34E]" />
                   </CardDescription>
                   <CardTitle className="text-3xl font-extrabold text-[#11152B]">
-                    {dashboardData?.assignedLearnersCount ?? 128}
+                    {dashboardData?.assignedLearnersCount ?? '—'}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-slate-600">
-                  Active CAPS & IEB Students
+                  Assigned learner records
                 </CardContent>
               </Card>
 
@@ -593,11 +648,11 @@ export default function TutorDashboardView() {
                     <Video className="h-4 w-4 text-emerald-600" />
                   </CardDescription>
                   <CardTitle className="text-3xl font-extrabold text-[#11152B]">
-                    {dashboardData?.completedClassesCount ?? 42}
+                    {dashboardData?.completedClassesCount ?? '—'}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-slate-600">
-                  WebRTC SFU Rooms Hosted
+                  Recorded tutor classes
                 </CardContent>
               </Card>
 
@@ -608,11 +663,11 @@ export default function TutorDashboardView() {
                     <Bell className="h-4 w-4 text-purple-600" />
                   </CardDescription>
                   <CardTitle className="text-3xl font-extrabold text-[#11152B]">
-                    {dashboardData?.unreadNotificationsCount ?? 3}
+                    {dashboardData?.unreadNotificationsCount ?? '—'}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-slate-600">
-                  Unread Messages & Bookings
+                  Unread tutor notifications
                 </CardContent>
               </Card>
             </div>
@@ -630,13 +685,14 @@ export default function TutorDashboardView() {
                       <Button
                         size="sm"
                         className="bg-emerald-600 text-white hover:bg-emerald-700 font-bold"
-                        onClick={() => handleRequestPayout(walletData?.availableBalanceZAR || 4850.00)}
+                        disabled
+                        title="Payout provider integration is not configured."
                       >
-                        Request Ozow Instant Payout
+                        Payouts unavailable
                       </Button>
                     </CardTitle>
                     <CardDescription className="text-xs text-slate-500">
-                      Authoritative compensation ledger calculated per learner attendance.
+                      Authoritative compensation ledger calculated per learner attendance. Payout requests are disabled until a verified payout provider is connected.
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
@@ -654,7 +710,7 @@ export default function TutorDashboardView() {
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {walletData?.ledgerEntries?.map((entry: any, idx: number) => (
+                          {walletData?.ledgerEntries?.map((entry, idx) => (
                             <TableRow key={idx}>
                               <TableCell className="font-mono text-xs">{entry.ledgerReference}</TableCell>
                               <TableCell className="font-mono text-xs">{entry.sessionId}</TableCell>
@@ -736,7 +792,7 @@ export default function TutorDashboardView() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {learnersData.map((lrn: any, idx: number) => (
+                        {learnersData.map((lrn, idx) => (
                           <TableRow key={idx}>
                             <TableCell className="font-bold text-[#11152B]">{lrn.fullName}</TableCell>
                             <TableCell>{lrn.grade}</TableCell>
@@ -758,22 +814,23 @@ export default function TutorDashboardView() {
                       Workspace: {activeItemName}
                     </CardTitle>
                     <CardDescription className="text-xs text-slate-500">
-                      Authoritative teaching workspace for {activeItemName} under Lamp of Wisdom™ Tutor Command Centre.
+                      {activeItemName} is not connected to a live tutor service yet.
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4 text-xs">
                     <div className="p-4 border rounded-xl bg-slate-50 space-y-2">
                       <div className="font-bold text-[#11152B] text-sm">Active Tutoring Scope</div>
                       <p className="text-slate-600">
-                        This module is fully integrated with the Lamp of Wisdom™ live learning and AI orchestration engine.
+                        No live data or actions are available for this module yet.
                       </p>
                       <div className="pt-2 flex items-center gap-3">
                         <Button
                           size="sm"
-                          className="bg-[#44208C] text-white hover:bg-[#33186B]"
-                          onClick={() => toast.success(`Synchronised ${activeItemName} successfully.`)}
+                          disabled
+                          title="This module is not connected to a backend service."
+                          className="bg-slate-200 text-slate-600"
                         >
-                          Synchronise Module Data
+                          Module unavailable
                         </Button>
                       </div>
                     </div>

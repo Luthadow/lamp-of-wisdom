@@ -17,10 +17,14 @@ public class LampDbContext : IdentityDbContext<LampUser>
     public DbSet<AiReconciliationExceptionEntity> AiReconciliationExceptions => Set<AiReconciliationExceptionEntity>();
     public DbSet<SavedCartEntity> SavedCarts => Set<SavedCartEntity>();
     public DbSet<TutorQualificationEntity> TutorQualifications => Set<TutorQualificationEntity>();
+    public DbSet<TutorApplicationEntity> TutorApplications => Set<TutorApplicationEntity>();
+    public DbSet<TutorApplicationReviewEntity> TutorApplicationReviews => Set<TutorApplicationReviewEntity>();
     public DbSet<OutboxEventEntity> OutboxEvents => Set<OutboxEventEntity>();
     public DbSet<PlatformNotificationEntity> PlatformNotifications => Set<PlatformNotificationEntity>();
     public DbSet<InboxReceiptEntity> InboxReceipts => Set<InboxReceiptEntity>();
     public DbSet<RefreshTokenEntity> RefreshTokens => Set<RefreshTokenEntity>();
+    public DbSet<AccountSecurityTokenEntity> AccountSecurityTokens => Set<AccountSecurityTokenEntity>();
+    public DbSet<ParentLearnerLinkEntity> ParentLearnerLinks => Set<ParentLearnerLinkEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -33,6 +37,27 @@ public class LampDbContext : IdentityDbContext<LampUser>
             entity.Property(e => e.TokenHash).HasMaxLength(64);
             entity.Property(e => e.UserId).IsRequired();
             entity.HasIndex(e => new { e.UserId, e.ExpiresAtUtc });
+        });
+
+        modelBuilder.Entity<AccountSecurityTokenEntity>(entity =>
+        {
+            entity.ToTable("account_security_tokens");
+            entity.HasKey(e => e.TokenHash);
+            entity.Property(e => e.TokenHash).HasMaxLength(64);
+            entity.Property(e => e.UserId).IsRequired();
+            entity.Property(e => e.Purpose).HasMaxLength(32);
+            entity.HasIndex(e => new { e.UserId, e.Purpose, e.ExpiresAtUtc });
+        });
+
+        modelBuilder.Entity<ParentLearnerLinkEntity>(entity =>
+        {
+            entity.ToTable("parent_learner_links");
+            entity.HasKey(e => e.LinkId);
+            entity.Property(e => e.ParentId).IsRequired();
+            entity.Property(e => e.LearnerId).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(32);
+            entity.HasIndex(e => new { e.ParentId, e.Status });
+            entity.HasIndex(e => new { e.LearnerId, e.Status });
         });
 
         // 0. AI Budget Accounts Entity Configuration (NUMERIC 12,6 Precision)
@@ -95,6 +120,69 @@ public class LampDbContext : IdentityDbContext<LampUser>
             entity.ToTable("tutor_qualifications");
             entity.HasKey(e => e.QualificationId);
             entity.Property(e => e.ScorePercentage).HasColumnType("decimal(12, 6)");
+        });
+
+        modelBuilder.Entity<TutorApplicationEntity>(entity =>
+        {
+            entity.ToTable("tutor_applications", table =>
+            {
+                table.HasCheckConstraint(
+                    "ck_tutor_applications_status",
+                    "\"Status\" IN ('DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'VERIFICATION_PENDING', 'MORE_INFORMATION_REQUIRED', 'APPROVED', 'REJECTED')");
+                table.HasCheckConstraint("ck_tutor_applications_experience_years", "\"ExperienceYears\" BETWEEN 0 AND 60");
+                table.HasCheckConstraint(
+                    "ck_tutor_applications_verification_status",
+                    "\"IdentityVerificationStatus\" IN ('PENDING', 'VERIFIED', 'FAILED') AND \"QualificationVerificationStatus\" IN ('PENDING', 'VERIFIED', 'FAILED') AND \"SafeguardingVerificationStatus\" IN ('PENDING', 'VERIFIED', 'FAILED')");
+                table.HasCheckConstraint("ck_tutor_applications_revision", "\"Revision\" >= 1");
+            });
+            entity.HasKey(e => e.ApplicationId);
+            entity.Property(e => e.UserId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.Revision).IsConcurrencyToken();
+            entity.Property(e => e.Status).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.PhoneNumber).HasMaxLength(30).IsRequired();
+            entity.Property(e => e.Country).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.Region).HasMaxLength(120).IsRequired();
+            entity.Property(e => e.PreferredLanguage).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.QualificationsText).HasMaxLength(4000).IsRequired();
+            entity.Property(e => e.SubjectsJson).IsRequired();
+            entity.Property(e => e.GradeLevelsJson).IsRequired();
+            entity.Property(e => e.CurriculaJson).IsRequired();
+            entity.Property(e => e.TeachingLanguagesJson).IsRequired();
+            entity.Property(e => e.TeachingStyle).HasMaxLength(500).IsRequired();
+            entity.Property(e => e.ProfessionalIntroduction).HasMaxLength(4000).IsRequired();
+            entity.Property(e => e.IntroductionVideoUrl).HasMaxLength(2048);
+            entity.Property(e => e.IdentityVerificationStatus).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.QualificationVerificationStatus).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.SafeguardingVerificationStatus).HasMaxLength(32).IsRequired();
+            entity.HasIndex(e => e.UserId).IsUnique().HasDatabaseName("ux_tutor_applications_user");
+            entity.HasIndex(e => new { e.Status, e.SubmittedAtUtc }).HasDatabaseName("idx_tutor_applications_review_queue");
+            entity.HasOne<LampUser>()
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<TutorApplicationReviewEntity>(entity =>
+        {
+            entity.ToTable("tutor_application_reviews");
+            entity.HasKey(e => e.ReviewId);
+            entity.Property(e => e.ReviewedByUserId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.PreviousStatus).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.Decision).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.IdentityVerificationStatus).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.QualificationVerificationStatus).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.SafeguardingVerificationStatus).HasMaxLength(32).IsRequired();
+            entity.Property(e => e.Notes).HasMaxLength(2000).IsRequired();
+            entity.Property(e => e.CorrelationId).HasMaxLength(128).IsRequired();
+            entity.HasIndex(e => new { e.ApplicationId, e.CreatedAtUtc }).HasDatabaseName("idx_tutor_application_reviews_history");
+            entity.HasOne<TutorApplicationEntity>()
+                .WithMany()
+                .HasForeignKey(e => e.ApplicationId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LampUser>()
+                .WithMany()
+                .HasForeignKey(e => e.ReviewedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         // 7. Outbox Events Entity Configuration
@@ -244,4 +332,26 @@ public class InboxReceiptEntity
     public string EventType { get; set; } = string.Empty;
     public string Status { get; set; } = "PROCESSED";
     public DateTime ReceivedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class AccountSecurityTokenEntity
+{
+    public string TokenHash { get; set; } = string.Empty;
+    public string UserId { get; set; } = string.Empty;
+    public string Purpose { get; set; } = string.Empty;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime ExpiresAtUtc { get; set; } = DateTime.UtcNow.AddHours(24);
+    public DateTime? UsedAtUtc { get; set; }
+}
+
+public class ParentLearnerLinkEntity
+{
+    public string LinkId { get; set; } = Guid.NewGuid().ToString("N");
+    public string ParentId { get; set; } = string.Empty;
+    public string LearnerId { get; set; } = string.Empty;
+    public string OtpCodeHash { get; set; } = string.Empty;
+    public string Status { get; set; } = "PENDING_VERIFICATION";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? VerifiedAtUtc { get; set; }
+    public DateTime? RevokedAtUtc { get; set; }
 }

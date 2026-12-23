@@ -338,7 +338,11 @@ export default function StudyScheduleView() {
               <label className="font-bold text-slate-700 block mb-1">Day of Week</label>
               <select
                 value={sessionDay}
-                onChange={e => setSessionDay(e.target.value as any)}
+                onChange={e => {
+                  if (daysOfWeek.some(day => day === e.target.value)) {
+                    setSessionDay(e.target.value as ScheduledStudySession['day']);
+                  }
+                }}
                 className="w-full text-xs p-2 border rounded-md bg-white border-slate-200 font-medium"
               >
                 {daysOfWeek.map(d => <option key={d} value={d}>{d}</option>)}

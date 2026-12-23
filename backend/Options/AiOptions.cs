@@ -21,7 +21,7 @@ public class AiOptions
     {
         return new AiRedactedSummary
         {
-            ApiKeyRedacted = RedactValue(OpenAiApiKey, 7, 4),
+            ApiKeyRedacted = string.IsNullOrWhiteSpace(OpenAiApiKey) ? "[NOT_CONFIGURED]" : "***REDACTED***",
             DefaultModel = DefaultModel,
             TimeoutSeconds = TimeoutSeconds,
             MaxRetries = MaxRetries,
@@ -30,14 +30,6 @@ public class AiOptions
         };
     }
 
-    private static string RedactValue(string value, int prefixLen, int suffixLen)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return "[EMPTY]";
-        if (value.Length <= prefixLen + suffixLen) return "***REDACTED***";
-        var prefix = value.Substring(0, prefixLen);
-        var suffix = value.Substring(value.Length - suffixLen);
-        return $"{prefix}***REDACTED***{suffix}";
-    }
 }
 
 public class AiRedactedSummary

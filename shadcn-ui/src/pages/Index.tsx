@@ -18,23 +18,10 @@ import {
 import { useNavigate } from 'react-router-dom';
 import Logo from '@/components/ui/logo';
 import LampOfWisdomLogo from '@/components/common/LampOfWisdomLogo';
-import { useAuth } from '@/contexts/AuthContext';
-import { toast } from 'sonner';
 import CinematicHeroBackground from '@/components/common/CinematicHeroBackground';
 
 export default function LandingPage() {
   const navigate = useNavigate();
-  const { login } = useAuth();
-
-  const handleDemo = async () => {
-    try {
-      const destination = await login('demo.learner@lampofwisdom.com', 'Rluthando@1234');
-      toast.success('Welcome to the Lamp of Wisdom™ demonstration session!');
-      navigate(destination || '/learner/dashboard', { replace: true });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Demo sign in failed.');
-    }
-  };
 
   const workspaces = [
     {
@@ -182,10 +169,10 @@ export default function LandingPage() {
             <Button
               size="lg"
               variant="outline"
-              onClick={handleDemo}
+              onClick={() => navigate('/login')}
               className="border-white/40 bg-white/10 hover:bg-white/20 text-white font-bold w-full sm:w-auto px-6 sm:px-8 py-5 sm:py-6 text-sm sm:text-base backdrop-blur-sm"
             >
-              Explore Interactive Demo
+              Sign In
             </Button>
           </div>
         </div>

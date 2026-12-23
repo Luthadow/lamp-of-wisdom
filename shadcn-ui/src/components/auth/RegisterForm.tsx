@@ -37,9 +37,11 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) =
       return;
     }
     
-    const success = await register(email, password, name);
-    if (!success) {
-      setError('Email already exists');
+    try {
+      await register(email, password, name);
+      onSwitchToLogin();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Registration failed.');
     }
   };
 

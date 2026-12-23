@@ -67,7 +67,9 @@ public class AiIntegrationTests
         // Test 3: Redacted Summary Masking
         var (costGov3, openAi3) = CreateServices("sk-proj-1234567890abcdef");
         var summary3 = openAi3.GetRedactedSummary();
-        Assert("Test 03", summary3.ApiKeyRedacted.Contains("***REDACTED***") && !summary3.ApiKeyRedacted.Contains("1234567890abcdef"), "Redacted summary masks raw API key.");
+        Assert("Test 03", summary3.ApiKeyRedacted == "***REDACTED***" &&
+            !summary3.ApiKeyRedacted.Contains("sk-proj") &&
+            !summary3.ApiKeyRedacted.Contains("cdef"), "Redacted summary exposes no API key fragments.");
 
         // Test 4: Decimal Cost Calculation Accuracy
         var (costGov4, _) = CreateServices();

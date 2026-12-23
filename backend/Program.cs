@@ -13,8 +13,16 @@ using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using System.Text;
 
+if (args.Contains("--test-tutor-applications"))
+{
+    TutorApplicationWorkflowTests.RunAllTests();
+    return;
+}
+
 if (args.Contains("--test"))
 {
+    TutorApplicationWorkflowTests.RunAllTests();
+    Console.WriteLine();
     PayFastIntegrationTests.RunAllTests();
     Console.WriteLine();
     LiveKitIntegrationTests.RunAllTests();
@@ -34,10 +42,11 @@ if (args.Contains("--test"))
 var builder = WebApplication.CreateBuilder(args);
 var isDevelopment = builder.Environment.IsDevelopment();
 var databaseUrl = builder.Configuration["DATABASE_URL"] ?? builder.Configuration.GetConnectionString("DefaultConnection");
-if (string.IsNullOrWhiteSpace(databaseUrl) && !isDevelopment)
+if (string.IsNullOrWhiteSpace(databaseUrl))
 {
-    throw new InvalidOperationException("DATABASE_URL or ConnectionStrings__DefaultConnection must be configured before the backend can serve production traffic.");
+    throw new InvalidOperationException("DATABASE_URL or ConnectionStrings__DefaultConnection must be configured before the backend can start.");
 }
+var connectionString = DatabaseConnectionString.FromEnvironment(databaseUrl);
 
 var jwtOptions = new JwtAuthOptions
 {
@@ -71,14 +80,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSingleton(jwtOptions);
 builder.Services.AddDbContext<LampDbContext>(options =>
 {
-    if (!string.IsNullOrWhiteSpace(databaseUrl))
-    {
-        options.UseNpgsql(DatabaseConnectionString.FromEnvironment(databaseUrl));
-    }
-    else
-    {
-        options.UseInMemoryDatabase("LampOfWisdomDevelopment");
-    }
+    options.UseNpgsql(connectionString);
 });
 builder.Services
     .AddIdentityCore<LampUser>(options =>

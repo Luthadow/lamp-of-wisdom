@@ -18,6 +18,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import LampOfWisdomLogo from '@/components/common/LampOfWisdomLogo';
+import { apiFetch, apiUrl } from '@/lib/api';
 
 interface Message {
   id: string;
@@ -67,7 +68,6 @@ type SpeechWindow = Window & {
   SpeechRecognition?: SpeechRecognitionConstructor;
 };
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
 export default function VoiceChat() {
   const { user } = useAuth();
@@ -216,7 +216,7 @@ export default function VoiceChat() {
 
     try {
       // Call Authoritative ASP.NET Core Backend API for Unscripted OpenAI LLM Completion
-      const res = await fetch(`${API_BASE_URL}/api/v1/ai/completion`, {
+      const res = await apiFetch(apiUrl('/api/v1/ai/completion'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

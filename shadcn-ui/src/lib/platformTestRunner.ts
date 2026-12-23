@@ -28,6 +28,10 @@ export interface TestResult {
   message: string;
 }
 
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export class PlatformTestRunner {
   private static instance: PlatformTestRunner;
 
@@ -50,8 +54,8 @@ export class PlatformTestRunner {
         passed: blueprint.totalMarks === 100 && blueprint.sections.length > 0,
         message: `Successfully generated blueprint with ${blueprint.sections.length} sections.`
       });
-    } catch (e: any) {
-      results.push({ suiteName: 'Examination Intelligence', testName: 'Blueprint Generation', passed: false, message: e.message });
+    } catch (e: unknown) {
+      results.push({ suiteName: 'Examination Intelligence', testName: 'Blueprint Generation', passed: false, message: getErrorMessage(e) });
     }
 
     // 2. Commercial & Contribution Margin Tests
@@ -63,8 +67,8 @@ export class PlatformTestRunner {
         passed: contribution.netContribution >= 50,
         message: `Plus tier net contribution is R${contribution.netContribution} (Target >= R50).`
       });
-    } catch (e: any) {
-      results.push({ suiteName: 'Commercial System', testName: 'Contribution Margin', passed: false, message: e.message });
+    } catch (e: unknown) {
+      results.push({ suiteName: 'Commercial System', testName: 'Contribution Margin', passed: false, message: getErrorMessage(e) });
     }
 
     // 3. Central Entitlement Tests
@@ -76,13 +80,14 @@ export class PlatformTestRunner {
         passed: profile.activeTier === 'plus' && profile.balances.EXAMINATION_PAPER.totalAllowance === 30,
         message: `Resolved Plus profile successfully with ${profile.activeSubjects.length} subjects.`
       });
-    } catch (e: any) {
-      results.push({ suiteName: 'Entitlement Engine', testName: 'Resolve Entitlements', passed: false, message: e.message });
+    } catch (e: unknown) {
+      results.push({ suiteName: 'Entitlement Engine', testName: 'Resolve Entitlements', passed: false, message: getErrorMessage(e) });
     }
 
     // 4. AI Cost Intelligence Tests
     try {
       const usage = aiCostEngine.recordUsage({
+        requestId: `test_ai_${Date.now()}`,
         learnerId: 'learner_test_01',
         serviceType: 'AI_TUTOR',
         provider: 'OpenAI',
@@ -98,8 +103,8 @@ export class PlatformTestRunner {
         passed: usage.usageRecord.calculatedCostZAR > 0 && usage.budgetStatus === 'normal',
         message: `Recorded AI usage. Calculated cost: R${usage.usageRecord.calculatedCostZAR}`
       });
-    } catch (e: any) {
-      results.push({ suiteName: 'AI Cost Intelligence', testName: 'Record AI Usage', passed: false, message: e.message });
+    } catch (e: unknown) {
+      results.push({ suiteName: 'AI Cost Intelligence', testName: 'Record AI Usage', passed: false, message: getErrorMessage(e) });
     }
 
     // 5. Tutor Compensation Tests
@@ -111,8 +116,8 @@ export class PlatformTestRunner {
         passed: comp.ledgerEntry.classification === 'Elite' && comp.grossEarningsZAR === 800,
         message: `Elite tutor compensation calculated correctly: R${comp.grossEarningsZAR} (100 attendees @ R8).`
       });
-    } catch (e: any) {
-      results.push({ suiteName: 'Tutor Compensation', testName: 'Tutor Compensation Calculation', passed: false, message: e.message });
+    } catch (e: unknown) {
+      results.push({ suiteName: 'Tutor Compensation', testName: 'Tutor Compensation Calculation', passed: false, message: getErrorMessage(e) });
     }
 
     // 6. Financial Governance & Readiness Tests
@@ -124,8 +129,8 @@ export class PlatformTestRunner {
         passed: readiness.length === 11 && readiness.find(d => d.domainId === 'dom_11')?.status === 'BLOCKED',
         message: `Initialized ${readiness.length} readiness domains with global launch gate securely blocked.`
       });
-    } catch (e: any) {
-      results.push({ suiteName: 'Financial Governance', testName: 'Commercial Readiness Gate', passed: false, message: e.message });
+    } catch (e: unknown) {
+      results.push({ suiteName: 'Financial Governance', testName: 'Commercial Readiness Gate', passed: false, message: getErrorMessage(e) });
     }
 
     // 7. Live Video & Orchestrator Tests
@@ -138,8 +143,8 @@ export class PlatformTestRunner {
         passed: session.success && admission.success && !!admission.token,
         message: `Successfully started live session and admitted learner with secure token.`
       });
-    } catch (e: any) {
-      results.push({ suiteName: 'Live Classroom Engine', testName: 'Live Session & Admission', passed: false, message: e.message });
+    } catch (e: unknown) {
+      results.push({ suiteName: 'Live Classroom Engine', testName: 'Live Session & Admission', passed: false, message: getErrorMessage(e) });
     }
 
     // 8. Interactive & Mastery Intelligence Tests
@@ -169,8 +174,8 @@ export class PlatformTestRunner {
         passed: !!stroke.id && !!evidence.evidenceId,
         message: `Whiteboard stroke synced and mastery evidence ingested successfully.`
       });
-    } catch (e: any) {
-      results.push({ suiteName: 'Interactive & Mastery Intelligence', testName: 'Whiteboard & Mastery', passed: false, message: e.message });
+    } catch (e: unknown) {
+      results.push({ suiteName: 'Interactive & Mastery Intelligence', testName: 'Whiteboard & Mastery', passed: false, message: getErrorMessage(e) });
     }
 
     // 9. Unified Academic Integration Tests
@@ -194,8 +199,8 @@ export class PlatformTestRunner {
         passed: wf.status === 'initialized' && advanced,
         message: `Unified academic workflow initialized and advanced successfully.`
       });
-    } catch (e: any) {
-      results.push({ suiteName: 'Unified Academic Integration', testName: 'Workflow Orchestration', passed: false, message: e.message });
+    } catch (e: unknown) {
+      results.push({ suiteName: 'Unified Academic Integration', testName: 'Workflow Orchestration', passed: false, message: getErrorMessage(e) });
     }
 
     // 10. Student Career Guidance & APS Engine Tests
@@ -215,8 +220,8 @@ export class PlatformTestRunner {
         passed: apsEval.totalApsScore === 41 && apsEval.evaluations.length >= 4,
         message: `Calculated total APS score of ${apsEval.totalApsScore} points; mapped ${apsEval.evaluations.length} university degree programs.`
       });
-    } catch (e: any) {
-      results.push({ suiteName: 'Career Guidance & APS Engine', testName: 'APS Calculation & Qualification Mapping', passed: false, message: e.message });
+    } catch (e: unknown) {
+      results.push({ suiteName: 'Career Guidance & APS Engine', testName: 'APS Calculation & Qualification Mapping', passed: false, message: getErrorMessage(e) });
     }
 
     // 11. NEW FEATURE TEST: Photo Solver & Vision OCR Analysis Engine
@@ -248,8 +253,8 @@ export class PlatformTestRunner {
         passed: solverRes.confidenceScore > 0.90 && solverRes.solutionSteps.length >= 3 && solverRes.costIncurredZAR > 0,
         message: `Processed image scan '${solverRes.scanId}'; solved with ${solverRes.confidenceScore * 100}% confidence; cost ZAR: R${solverRes.costIncurredZAR}.`
       });
-    } catch (e: any) {
-      results.push({ suiteName: 'Photo Solver & Vision OCR Engine', testName: 'OCR Image Scan Processing', passed: false, message: e.message });
+    } catch (e: unknown) {
+      results.push({ suiteName: 'Photo Solver & Vision OCR Engine', testName: 'OCR Image Scan Processing', passed: false, message: getErrorMessage(e) });
     }
 
     // 12. NEW FEATURE TEST: AI Question Generator & Examination Intelligence Engine (Phase II-H)
@@ -273,8 +278,8 @@ export class PlatformTestRunner {
         passed: generatedExam.totalMarks === 100 && validationReport.marksBalanced && sympyCheck.isVerified && validationReport.qualityScore >= 80,
         message: `Generated ${generatedExam.curriculum} ${generatedExam.totalMarks}-mark paper '${generatedExam.title}'; SymPy verified (${validationReport.sympyValidatedCount} questions); QA Quality Score = ${validationReport.qualityScore}%.`
       });
-    } catch (e: any) {
-      results.push({ suiteName: 'AI Question Generator & Examination Intelligence', testName: 'Question Generation & Validation QA', passed: false, message: e.message });
+    } catch (e: unknown) {
+      results.push({ suiteName: 'AI Question Generator & Examination Intelligence', testName: 'Question Generation & Validation QA', passed: false, message: getErrorMessage(e) });
     }
 
     // 13. PayFast Credential Configuration & Security Verification Suite
@@ -287,8 +292,8 @@ export class PlatformTestRunner {
         passed: allPassed,
         message: `Ran ${payfastTests.length} automated PayFast configuration checks. Passed: ${allPassed}. Secrets Leaked: false.`
       });
-    } catch (e: any) {
-      results.push({ suiteName: 'PayFast Integration Security', testName: 'PayFast Credential Configuration Suite', passed: false, message: e.message });
+    } catch (e: unknown) {
+      results.push({ suiteName: 'PayFast Integration Security', testName: 'PayFast Credential Configuration Suite', passed: false, message: getErrorMessage(e) });
     }
 
     // 14. Commercial Acceptance Test Scenarios A through J
@@ -301,8 +306,8 @@ export class PlatformTestRunner {
         passed: allScenariosPassed,
         message: `Executed ${acceptanceTests.length} commercial end-to-end scenarios. All passed verification: ${allScenariosPassed}.`
       });
-    } catch (e: any) {
-      results.push({ suiteName: 'Commercial Acceptance Suite', testName: 'Scenarios A through J', passed: false, message: e.message });
+    } catch (e: unknown) {
+      results.push({ suiteName: 'Commercial Acceptance Suite', testName: 'Scenarios A through J', passed: false, message: getErrorMessage(e) });
     }
 
     return results;

@@ -5,20 +5,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Eye, EyeOff, Mail, Lock, User, ArrowLeft, GraduationCap, School, ShieldCheck, Heart, BookOpen, Building2 } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, User, ArrowLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import Logo from '@/components/ui/logo';
-
-const ROLES = [
-  { id: 'learner', title: 'Learner / Student', description: 'Access AI Voice Tutors, Exams, Photo Solver & Study Rooms', icon: GraduationCap },
-  { id: 'parent', title: 'Parent / Guardian', description: 'Monitor children academic progress, attendance & mastery', icon: Heart },
-  { id: 'teacher', title: 'Teacher', description: 'Class management, lesson plans & AI material approval', icon: BookOpen },
-  { id: 'tutor', title: 'Independent Tutor', description: 'LiveKit live classrooms & professional session tutoring', icon: ShieldCheck },
-  { id: 'principal', title: 'School Principal / Admin', description: 'Institutional management, staff & grade enrolment', icon: Building2 },
-  { id: 'district_user', title: 'District & Governance User', description: 'School performance analytics & district oversight', icon: School },
-];
 
 const GRADES = [
   'Grade 4', 'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8', 'Grade 9',
@@ -35,7 +26,6 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedRole, setSelectedRole] = useState('learner');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -43,8 +33,6 @@ export default function Register() {
     confirmPassword: '',
     grade: 'Grade 11',
     school: '',
-    childAccountNumber: '',
-    institutionName: '',
     subjects: [] as string[],
     agreeToTerms: false
   });
@@ -74,8 +62,8 @@ export default function Register() {
       return;
     }
 
-    if (formData.password.length < 6) {
-      toast.error('Password must be at least 6 characters');
+    if (formData.password.length < 12) {
+      toast.error('Password must be at least 12 characters');
       return;
     }
 
@@ -92,27 +80,12 @@ export default function Register() {
         email: formData.email,
         password: formData.password,
         grade: formData.grade,
-        school: formData.school || formData.institutionName,
-        subjects: formData.subjects,
-        role: selectedRole
+        school: formData.school,
+        subjects: formData.subjects
       });
 
       toast.success(`Welcome to Lamp of Wisdom™, ${formData.name}!`);
-
-      // Role-aware redirect
-      if (selectedRole === 'parent') {
-        navigate('/parent-connect', { replace: true });
-      } else if (selectedRole === 'teacher') {
-        navigate('/content-manager', { replace: true });
-      } else if (selectedRole === 'tutor') {
-        navigate('/study-room', { replace: true });
-      } else if (selectedRole === 'principal') {
-        navigate('/school-admin', { replace: true });
-      } else if (selectedRole === 'district_user') {
-        navigate('/governance', { replace: true });
-      } else {
-        navigate('/dashboard', { replace: true });
-      }
+      navigate('/learner/dashboard', { replace: true });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Registration failed. Please try again.');
     } finally {
@@ -138,42 +111,15 @@ export default function Register() {
               <Logo size="lg" />
             </div>
             <CardTitle className="text-2xl font-extrabold text-[#11152B]">
-              Multi-Role Identity & Account Registration
+              Create a learner account
             </CardTitle>
             <p className="text-xs text-slate-500 mt-1">
-              Select your role to join the Lamp of Wisdom™ Unified Education Ecosystem
+              New public accounts are learner accounts. Additional roles require platform approval.
             </p>
           </CardHeader>
 
           <CardContent className="space-y-6 pt-6">
             <form onSubmit={handleSubmit} className="space-y-5">
-              {/* Role Selection Grid */}
-              <div className="space-y-2">
-                <Label className="font-bold text-[#11152B]">Select Account Role *</Label>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {ROLES.map((role) => (
-                    <div
-                      key={role.id}
-                      onClick={() => setSelectedRole(role.id)}
-                      className={`p-3 rounded-lg border-2 cursor-pointer transition-all flex items-start gap-3 ${
-                        selectedRole === role.id
-                          ? 'border-[#44208C] bg-purple-50/60 shadow-sm'
-                          : 'border-slate-200 hover:border-slate-300 bg-white'
-                      }`}
-                    >
-                      <div className={`p-2 rounded-lg ${selectedRole === role.id ? 'bg-[#44208C] text-white' : 'bg-slate-100 text-slate-600'}`}>
-                        <role.icon className="h-5 w-5" />
-                      </div>
-                      <div className="space-y-0.5">
-                        <p className="font-bold text-sm text-[#11152B]">{role.title}</p>
-                        <p className="text-[11px] text-slate-500 leading-tight">{role.description}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Standard Credentials */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="name">Full Name *</Label>
@@ -216,7 +162,7 @@ export default function Register() {
                     <Input
                       id="password"
                       type={showPassword ? 'text' : 'password'}
-                      placeholder="Create password"
+                      placeholder="At least 12 characters"
                       className="pl-10 pr-10"
                       value={formData.password}
                       onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
@@ -268,9 +214,7 @@ export default function Register() {
                 </div>
               </div>
 
-              {/* Role Specific Fields */}
-              {selectedRole === 'learner' && (
-                <div className="space-y-4 p-4 bg-purple-50/50 border border-purple-100 rounded-lg">
+              <div className="space-y-4 p-4 bg-purple-50/50 border border-purple-100 rounded-lg">
                   <h4 className="font-bold text-xs text-[#44208C] uppercase tracking-wider">Learner Academic Setup</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
@@ -315,56 +259,7 @@ export default function Register() {
                       ))}
                     </div>
                   </div>
-                </div>
-              )}
-
-              {selectedRole === 'tutor' && (
-                <div className="space-y-3 p-4 bg-amber-50/70 border border-amber-300 rounded-lg text-xs text-[#11152B]">
-                  <div className="flex items-center gap-2 font-bold text-amber-900 border-b border-amber-200 pb-2">
-                    <ShieldCheck className="h-4 w-4 text-amber-700" />
-                    Nkanyezi Tech Solutions — Tutor Tax Responsibility & Statutory Compliance Disclosure
-                  </div>
-                  <p className="text-slate-700 leading-relaxed text-[11px]">
-                    <strong>Independent Tax Obligations:</strong> Each tutor is independently responsible for their own tax affairs and statutory compliance (Income Tax, VAT, Provisional Tax) arising from income earned through Lamp of Wisdom™, a product of Nkanyezi Tech Solutions.
-                  </p>
-                  <p className="text-slate-700 leading-relaxed text-[11px]">
-                    Nkanyezi Tech Solutions does not manage, administer, or pay tutors' personal or business taxes on their behalf unless required by applicable law.
-                  </p>
-                </div>
-              )}
-
-              {selectedRole === 'parent' && (
-                <div className="space-y-3 p-4 bg-amber-50/50 border border-amber-200 rounded-lg">
-                  <h4 className="font-bold text-xs text-amber-900 uppercase tracking-wider">Parent / Guardian Learner Linking</h4>
-                  <div className="space-y-2">
-                    <Label htmlFor="childAccountNumber">Child's Lamp Account Number (Optional)</Label>
-                    <Input
-                      id="childAccountNumber"
-                      placeholder="e.g. LRN-2026-9981"
-                      value={formData.childAccountNumber}
-                      onChange={(e) => setFormData(prev => ({ ...prev, childAccountNumber: e.target.value }))}
-                    />
-                    <p className="text-[11px] text-slate-500">
-                      Enter your child's Lamp Account Number to link accounts immediately. You can also link children anytime from Parent Connect.
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {(selectedRole === 'teacher' || selectedRole === 'principal' || selectedRole === 'tutor' || selectedRole === 'district_user') && (
-                <div className="space-y-3 p-4 bg-blue-50/50 border border-blue-200 rounded-lg">
-                  <h4 className="font-bold text-xs text-blue-900 uppercase tracking-wider">Institutional & Professional Details</h4>
-                  <div className="space-y-2">
-                    <Label htmlFor="institutionName">School / Institution / District Name *</Label>
-                    <Input
-                      id="institutionName"
-                      placeholder="Enter institution or school name"
-                      value={formData.institutionName}
-                      onChange={(e) => setFormData(prev => ({ ...prev, institutionName: e.target.value }))}
-                    />
-                  </div>
-                </div>
-              )}
+              </div>
 
               <div className="flex items-center space-x-2 pt-2">
                 <Checkbox
@@ -389,7 +284,7 @@ export default function Register() {
                 className="w-full bg-[#44208C] hover:bg-[#33186B] text-white font-bold py-3 shadow-md"
                 disabled={isLoading}
               >
-                {isLoading ? 'Creating Account...' : `Register as ${ROLES.find(r => r.id === selectedRole)?.title}`}
+                {isLoading ? 'Creating Account...' : 'Create learner account'}
               </Button>
             </form>
 

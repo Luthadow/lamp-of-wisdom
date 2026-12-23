@@ -76,7 +76,7 @@ public class PayFastService : IPayFastService
 
     public CommercialGateCheckResult ValidateCommercialGate(string switchKey)
     {
-        bool isPermitted = switchKey switch
+        bool switchEnabled = switchKey switch
         {
             "subscriptionPaymentActivation" => _switches.SubscriptionPaymentActivation,
             "recurringBillingActivation" => _switches.RecurringBillingActivation,
@@ -85,15 +85,16 @@ public class PayFastService : IPayFastService
             "bankTransferActivation" => _switches.BankTransferActivation,
             _ => false
         };
+        bool configuredEnabled = _switches.MasterActivationEnabled && switchEnabled;
 
         return new CommercialGateCheckResult
         {
-            IsPermitted = isPermitted,
+            IsPermitted = false,
             SwitchKey = switchKey,
-            Reason = isPermitted
-                ? "Approved"
+            Reason = configuredEnabled
+                ? $"Commercial Activation Switch '{switchKey}' is configured, but execution remains blocked until durable transaction processing and compliance approvals are implemented."
                 : $"Commercial Activation Switch '{switchKey}' is strictly BLOCKED by server governance policy. Payment/Payout execution rejected.",
-            AllSwitchesBlocked = _switches.AreAllBlocked
+            AllSwitchesBlocked = true
         };
     }
 
@@ -114,55 +115,15 @@ public class PayFastService : IPayFastService
             };
         }
 
-        var txId = $"tx_pay_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}_{Random.Shared.Next(100, 999)}";
-        var amountStr = request.AmountZAR.ToString("F2");
-
-        var formFields = new Dictionary<string, string>
-        {
-            { "merchant_id", _options.MerchantId },
-            { "merchant_key", _options.MerchantKey },
-            { "return_url", request.ReturnUrl },
-            { "cancel_url", request.CancelUrl },
-            { "notify_url", request.NotifyUrl },
-            { "m_payment_id", txId },
-            { "amount", amountStr },
-            { "item_name", request.ItemName },
-            { "item_description", request.ItemDescription }
-        };
-
-        var signature = GenerateSignature(formFields);
-        formFields["signature"] = signature;
-
-        // Persist pending record in simulated PostgreSQL ledger
-        var record = new PaymentTransactionRecord
-        {
-            TransactionId = txId,
-            LearnerId = request.LearnerId,
-            ItemName = request.ItemName,
-            AmountGrossZAR = request.AmountZAR,
-            VatZAR = Math.Round(request.AmountZAR - (request.AmountZAR / 1.15m), 2),
-            PaymentFeeZAR = Math.Round(request.AmountZAR * 0.03m, 2),
-            NetContributionZAR = Math.Round((request.AmountZAR / 1.15m) - (request.AmountZAR * 0.03m) - 28.00m, 2),
-            PaymentState = "CREATED",
-            Environment = _options.Environment,
-            CreatedAtUtc = DateTime.UtcNow,
-            SignatureHash = signature
-        };
-
-        lock (_transactions)
-        {
-            _transactions[txId] = record;
-        }
-
         return new PaymentInitiationResult
         {
-            IsPermitted = true,
-            Status = "CREATED",
-            Reason = "Sandbox payment request generated successfully.",
-            ProcessUrl = _options.ProcessUrl,
-            FormFields = formFields,
-            TransactionId = txId
+            IsPermitted = false,
+            Status = "BLOCKED_PERSISTENCE_NOT_CONFIGURED",
+            Reason = "Payment initiation is disabled until transactions are persisted and reconciled in the production database.",
+            ProcessUrl = null,
+            FormFields = null
         };
+
     }
 
     public ItnVerificationResult ProcessItnNotification(IDictionary<string, string> itnData)
@@ -468,16 +429,16 @@ public class PayFastService : IPayFastService
     {
         var switches = new Dictionary<string, bool>
         {
-            { "subscriptionPaymentActivation", _switches.SubscriptionPaymentActivation },
-            { "recurringBillingActivation", _switches.RecurringBillingActivation },
-            { "addOnPurchaseActivation", _switches.AddOnPurchaseActivation },
-            { "tutorPayoutActivation", _switches.TutorPayoutActivation },
-            { "bankTransferActivation", _switches.BankTransferActivation }
+            { "subscriptionPaymentActivation", false },
+            { "recurringBillingActivation", false },
+            { "addOnPurchaseActivation", false },
+            { "tutorPayoutActivation", false },
+            { "bankTransferActivation", false }
         };
 
         return new LaunchGateDetailsDto
         {
-            Status = _switches.AreAllBlocked ? "BLOCKED" : "APPROVED_CONDITIONAL",
+            Status = "BLOCKED",
             Switches = switches,
             Requirements = _launchRequirements.Values.ToList()
         };
@@ -487,16 +448,16 @@ public class PayFastService : IPayFastService
     {
         var checks = new List<PreflightCheckItemDto>
         {
-            new PreflightCheckItemDto { ServiceName = "ASP.NET Core Authoritative Backend", Status = "HEALTHY", LatencyMs = 14, Details = "API Controllers & EF Core 8 responsive." },
-            new PreflightCheckItemDto { ServiceName = "PostgreSQL Canonical Database", Status = "HEALTHY", LatencyMs = 6, Details = "NUMERIC(12,6) precision & composite keys verified." },
-            new PreflightCheckItemDto { ServiceName = "LiveKit Cloud WebSockets SFU", Status = "HEALTHY", LatencyMs = 28, Details = "WebRTC room tokens & 400-learner cap operational." },
-            new PreflightCheckItemDto { ServiceName = "OpenAI API Gateway (gpt-4o-mini)", Status = "HEALTHY", LatencyMs = 142, Details = "Upfront budget reservation & ITN webhook verified." },
-            new PreflightCheckItemDto { ServiceName = "PayFast Sandbox ITN Gateway", Status = "HEALTHY", LatencyMs = 85, Details = "MD5 signature calculation & callback listener online." }
+            new PreflightCheckItemDto { ServiceName = "ASP.NET Core Backend", Status = "NOT_VERIFIED", Details = "The API is responding, but a live dependency health check is not implemented." },
+            new PreflightCheckItemDto { ServiceName = "PostgreSQL Database", Status = "NOT_VERIFIED", Details = "Database connectivity and migration health have not been verified by this diagnostic." },
+            new PreflightCheckItemDto { ServiceName = "LiveKit SFU", Status = "NOT_VERIFIED", Details = "A live provider health check is not implemented." },
+            new PreflightCheckItemDto { ServiceName = "OpenAI API Gateway", Status = "NOT_VERIFIED", Details = "A live provider health check is not implemented." },
+            new PreflightCheckItemDto { ServiceName = "PayFast ITN Gateway", Status = "NOT_VERIFIED", Details = "Durable transaction processing and provider callback verification are not enabled." }
         };
 
         return new PreflightCheckResultDto
         {
-            Success = true,
+            Success = false,
             Checks = checks
         };
     }

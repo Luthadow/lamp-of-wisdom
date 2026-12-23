@@ -9,6 +9,7 @@ export type EmailTemplateOutcomeState =
   | 'CANCELLED'
   | 'SUSPENDED'
   | 'REINSTATED'
+  | 'REVOKED'
   | 'ISSUED';
 
 export interface EmailTemplateDefinition {

@@ -26,6 +26,7 @@ import { useStudy } from '@/contexts/StudyContext';
 import { useNavigate } from 'react-router-dom';
 import AnalyticsDashboard from '@/components/dashboard/AnalyticsDashboard';
 import LampOfWisdomLogo from '@/components/common/LampOfWisdomLogo';
+import { calculateAnalytics } from '@/lib/analytics';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -37,10 +38,11 @@ export default function Dashboard() {
   const lastSession = getLastStudySession();
 
   // Simple analytics calculation
-  const totalHours = studySessions.reduce((total, session) => total + (session.duration || 0), 0) / 60;
-  const completedTopics = progress.filter(p => p.progressPercentage >= 100).length;
-  const currentStreak = Math.floor(Math.random() * 7) + 1;
-  const avgSession = studySessions.length > 0 ? (totalHours / studySessions.length) * 60 : 0;
+  const analytics = calculateAnalytics(studySessions, progress);
+  const totalHours = analytics.totalStudyHours;
+  const completedTopics = analytics.completedTopics;
+  const currentStreak = analytics.currentStreak;
+  const avgSession = analytics.averageSessionMinutes;
 
   const quickActions = [
     {
@@ -85,42 +87,6 @@ export default function Dashboard() {
     }
   ];
 
-  const mockAnalyticsData = {
-    totalHoursThisWeek: totalHours,
-    totalHoursAllTime: totalHours,
-    averageSessionLength: avgSession,
-    longestStreak: 7,
-    currentStreak: currentStreak,
-    topicsCompleted: completedTopics,
-    totalTopics: Math.max(10, completedTopics + 5),
-    strongTopics: progress.filter(p => p.progressPercentage >= 80).map(p => ({
-      topicId: p.topicId,
-      topicName: p.topicId,
-      subject: p.subjectId,
-      score: p.progressPercentage,
-      timeSpent: 120,
-      completionRate: p.progressPercentage / 100,
-      lastStudied: new Date().toISOString()
-    })),
-    weakTopics: progress.filter(p => p.progressPercentage < 80).map(p => ({
-      topicId: p.topicId,
-      topicName: p.topicId,
-      subject: p.subjectId,
-      score: p.progressPercentage,
-      timeSpent: 60,
-      completionRate: p.progressPercentage / 100,
-      lastStudied: new Date().toISOString()
-    })),
-    weeklyProgress: [
-      { week: '2026-02-01', hoursStudied: 4.5, topicsLearned: 3 },
-      { week: '2026-02-08', hoursStudied: 6.0, topicsLearned: 5 },
-      { week: '2026-02-15', hoursStudied: totalHours, topicsLearned: completedTopics }
-    ],
-    upcomingChallenges: [
-      { id: 'ch_1', title: 'Calculus Optimization Sprint', description: 'Solve 5 calculus optimization problems', subject: 'Mathematics', difficulty: 'hard' as const, dueDate: new Date(Date.now() + 86400000 * 2).toISOString(), reward: '100 XP + Calculus Badge', estimatedTime: 30 }
-    ]
-  };
-
   if (showAnalytics) {
     return (
       <div className="space-y-6 text-[#11152B] font-sans">
@@ -135,7 +101,7 @@ export default function Dashboard() {
             Back to Dashboard
           </Button>
         </div>
-        <AnalyticsDashboard analytics={mockAnalyticsData} userName={user?.name || 'Learner'} />
+        <AnalyticsDashboard analytics={analytics} userName={user?.name || 'Learner'} />
       </div>
     );
   }
@@ -177,6 +143,15 @@ export default function Dashboard() {
               key={index} 
               className="group hover:shadow-md transition-all duration-200 cursor-pointer border border-slate-200 bg-white"
               onClick={action.action}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  action.action();
+                }
+              }}
+              role="button"
+              tabIndex={0}
+              aria-label={`Open ${action.title}`}
             >
               <CardContent className="p-5 flex flex-col justify-between h-full space-y-3">
                 <div className="flex items-center justify-between">
@@ -266,14 +241,15 @@ export default function Dashboard() {
               {todayReminders.length > 0 ? (
                 <div className="space-y-3">
                   {todayReminders.slice(0, 3).map((reminder) => (
-                    <div
+                    <button
+                      type="button"
                       key={reminder.id}
                       onClick={() => navigate('/study-room')}
-                      className="p-3 bg-purple-50 hover:bg-purple-100 cursor-pointer transition-colors rounded-lg border-l-4 border-[#44208C]"
+                      className="w-full p-3 bg-purple-50 hover:bg-purple-100 text-left transition-colors rounded-lg border-l-4 border-[#44208C]"
                     >
                       <p className="font-semibold text-sm text-[#11152B]">{reminder.title}</p>
                       <p className="text-xs text-slate-600 mt-1">{reminder.message}</p>
-                    </div>
+                    </button>
                   ))}
                   {todayReminders.length > 3 && (
                     <p className="text-xs text-slate-500 text-center">

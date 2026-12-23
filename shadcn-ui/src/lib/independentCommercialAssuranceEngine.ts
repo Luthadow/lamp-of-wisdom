@@ -120,7 +120,13 @@ export class IndependentCommercialAssuranceEngine {
 
     return {
       allSwitchesBlocked: allBlocked,
-      details: switches
+      details: {
+        subscriptionPaymentActivation: switches.subscriptionPaymentActivation,
+        recurringBillingActivation: switches.recurringBillingActivation,
+        addOnPurchaseActivation: switches.addOnPurchaseActivation,
+        tutorPayoutActivation: switches.tutorPayoutActivation,
+        bankTransferActivation: switches.bankTransferActivation
+      }
     };
   }
 

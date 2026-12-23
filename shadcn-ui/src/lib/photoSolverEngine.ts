@@ -74,6 +74,7 @@ export class PhotoSolverEngine {
 
     // 3. Record AI Vision OCR usage via central cost engine (R3.00 per scan)
     const usage = aiCostEngine.recordUsage({
+      requestId: `photo_${scanId}`,
       learnerId: payload.learnerId,
       serviceType: 'PHOTO_SOLVER',
       provider: 'OpenAI',

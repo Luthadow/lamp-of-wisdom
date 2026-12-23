@@ -16,6 +16,8 @@ RUN if [ -d "shadcn-ui" ]; then \
 
 RUN npm install -g pnpm && pnpm install --frozen-lockfile
 
+ARG VITE_API_BASE_URL
+ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 RUN pnpm build
 
 # Serve stage with nginx

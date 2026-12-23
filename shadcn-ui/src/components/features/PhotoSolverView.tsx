@@ -45,9 +45,9 @@ export default function PhotoSolverView() {
         setIsProcessing(false);
         toast.success(`Image scanned successfully! Solved with ${res.confidenceScore * 100}% OCR confidence.`);
       }, 600);
-    } catch (e: any) {
+    } catch (e: unknown) {
       setIsProcessing(false);
-      toast.error(e.message || 'Failed to process image scan.');
+      toast.error(e instanceof Error ? e.message : 'Failed to process image scan.');
     }
   };
 

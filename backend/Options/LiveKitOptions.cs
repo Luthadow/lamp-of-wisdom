@@ -22,23 +22,14 @@ public class LiveKitOptions
     {
         return new LiveKitRedactedSummary
         {
-            ApiKeyRedacted = RedactValue(ApiKey, 3, 2),
-            ApiSecretRedacted = "***REDACTED***",
+            ApiKeyRedacted = string.IsNullOrWhiteSpace(ApiKey) ? "[NOT_CONFIGURED]" : "***REDACTED***",
+            ApiSecretRedacted = string.IsNullOrWhiteSpace(ApiSecret) ? "[NOT_CONFIGURED]" : "***REDACTED***",
             Url = Url,
             IsCloud = IsCloud,
             IsValid = !string.IsNullOrWhiteSpace(ApiKey) && !string.IsNullOrWhiteSpace(ApiSecret)
         };
     }
 
-    private static string RedactValue(string value, int prefixLen, int suffixLen)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return "[EMPTY]";
-        if (value.Length <= prefixLen + suffixLen) return "***REDACTED***";
-        var prefix = value.Substring(0, prefixLen);
-        var suffix = value.Substring(value.Length - suffixLen);
-        var mask = new string('*', Math.Max(4, value.Length - prefixLen - suffixLen));
-        return $"{prefix}{mask}{suffix}";
-    }
 }
 
 public class LiveKitRedactedSummary

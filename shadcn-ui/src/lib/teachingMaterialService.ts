@@ -63,6 +63,7 @@ export class TeachingMaterialService {
 
     // Track AI generation usage via central cost engine
     aiCostEngine.recordUsage({
+      requestId: `material_${materialId}`,
       learnerId: learnerIdForCostTracking,
       serviceType: 'STUDY_RESOURCES',
       provider: 'OpenAI',

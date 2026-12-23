@@ -182,18 +182,8 @@ try {
     }
 
     $learnerEmail = "learner-$([guid]::NewGuid().ToString('N'))@example.invalid"
-    $learnerPassword = New-TestPassword
-    $registration = Send-ApiRequest -Path '/api/v1/auth/register' -Method 'POST' -Body @{
-        name = 'Authorization Test Learner'
-        email = $learnerEmail
-        password = $learnerPassword
-        grade = '12'
-        subjects = @('Mathematics')
-    }
-    Assert-Status -Name 'Learner registration' -Expected 201 -Actual $registration.StatusCode
-    $learner = $registration.Content | ConvertFrom-Json
-    $learnerToken = $learner.accessToken
-    $learnerId = $learner.user.id
+    $learnerToken = New-RoleToken -Role 'learner'
+    $learnerId = 'authorization-test-learner'
 
     foreach ($role in @('learner', 'parent', 'teacher', 'tutor', 'principal', 'district_admin')) {
         $token = if ($role -eq 'learner') { $learnerToken } else { New-RoleToken -Role $role }

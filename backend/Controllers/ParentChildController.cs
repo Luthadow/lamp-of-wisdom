@@ -1,5 +1,13 @@
+using LampOfWisdom.Backend.Data;
+using LampOfWisdom.Backend.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 
 namespace LampOfWisdom.Backend.Controllers;
 
@@ -33,44 +41,179 @@ public class ParentLinkRelationshipDto
 [Route("api/v1/parent")]
 public class ParentChildController : ControllerBase
 {
+    private readonly LampDbContext _db;
+    private readonly UserManager<LampUser> _users;
+
+    public ParentChildController(LampDbContext db, UserManager<LampUser> users)
+    {
+        _db = db;
+        _users = users;
+    }
+
     /// <summary>Parent linking is unavailable until identity verification and durable relationship storage are configured.</summary>
     [HttpPost("link/request")]
-    public IActionResult RequestLink([FromBody] ParentLinkRequestDto request)
+    public async Task<IActionResult> RequestLink([FromBody] ParentLinkRequestDto request)
     {
-        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        var parentId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(parentId) ||
+            !string.Equals(parentId, request.ParentId, StringComparison.Ordinal))
         {
-            message = "Parent linking is unavailable until identity verification and durable relationship storage are configured."
+            return Forbid();
+        }
+
+        var learner = await _users.FindByIdAsync(request.LearnerAccountNumber);
+        if (learner is null || learner.PlatformRole != "learner")
+        {
+            return NotFound();
+        }
+
+        var activeOrPending = await _db.ParentLearnerLinks
+            .AnyAsync(link =>
+                link.ParentId == parentId &&
+                link.LearnerId == learner.Id &&
+                link.Status != "REVOKED");
+        if (activeOrPending)
+        {
+            return Conflict(new { message = "A pending or active relationship already exists." });
+        }
+
+        var otp = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+        var link = new ParentLearnerLinkEntity
+        {
+            ParentId = parentId,
+            LearnerId = learner.Id,
+            OtpCodeHash = HashOtp(otp),
+            Status = "PENDING_VERIFICATION"
+        };
+        _db.ParentLearnerLinks.Add(link);
+        _db.OutboxEvents.Add(new OutboxEventEntity
+        {
+            EventType = "guardian.link-verification.requested",
+            CorrelationId = Guid.NewGuid().ToString("N"),
+            PayloadJson = JsonSerializer.Serialize(new
+            {
+                linkId = link.LinkId,
+                parentId,
+                learnerId = learner.Id
+            })
+        });
+        await _db.SaveChangesAsync();
+
+        return Accepted(new
+        {
+            relationshipId = link.LinkId,
+            status = link.Status,
+            message = "Link requested. The learner must verify the OTP."
         });
     }
 
     /// <summary>Parent linking is unavailable until identity verification and durable relationship storage are configured.</summary>
     [HttpPost("link/verify")]
-    public IActionResult VerifyLink([FromBody] ParentLinkVerifyDto request)
+    public async Task<IActionResult> VerifyLink([FromBody] ParentLinkVerifyDto request)
     {
-        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        var parentId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(parentId) ||
+            !string.Equals(parentId, request.ParentId, StringComparison.Ordinal))
         {
-            message = "Parent linking is unavailable until identity verification and durable relationship storage are configured."
+            return Forbid();
+        }
+
+        var learner = await _users.FindByIdAsync(request.LearnerAccountNumber);
+        if (learner is null)
+        {
+            return NotFound();
+        }
+
+        var link = await _db.ParentLearnerLinks
+            .SingleOrDefaultAsync(item =>
+                item.ParentId == parentId &&
+                item.LearnerId == learner.Id &&
+                item.Status == "PENDING_VERIFICATION");
+        if (link is null ||
+            !CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(link.OtpCodeHash),
+                Encoding.UTF8.GetBytes(HashOtp(request.OtpCode))))
+        {
+            return BadRequest(new { message = "The verification code is invalid." });
+        }
+
+        link.Status = "ACTIVE";
+        link.VerifiedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+        return Ok(new
+        {
+            relationshipId = link.LinkId,
+            status = link.Status,
+            learnerId = learner.Id
         });
     }
 
     /// <summary>Relationship management is unavailable until durable relationship storage is configured.</summary>
     [HttpPost("link/revoke")]
-    public IActionResult RevokeLink([FromBody] ParentLinkRequestDto request)
+    public async Task<IActionResult> RevokeLink([FromBody] ParentLinkRequestDto request)
     {
-        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        var parentId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(parentId) ||
+            !string.Equals(parentId, request.ParentId, StringComparison.Ordinal))
         {
-            message = "Parent relationship management is unavailable until durable relationship storage is configured."
-        });
+            return Forbid();
+        }
+
+        var links = await _db.ParentLearnerLinks
+            .Where(item => item.ParentId == parentId && item.Status != "REVOKED")
+            .ToListAsync();
+        var learner = await _users.FindByIdAsync(request.LearnerAccountNumber);
+        var link = learner is null
+            ? null
+            : links.SingleOrDefault(item => item.LearnerId == learner.Id);
+        if (link is null)
+        {
+            return NotFound();
+        }
+
+        link.Status = "REVOKED";
+        link.RevokedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+        return Ok(new { relationshipId = link.LinkId, status = link.Status });
     }
 
     /// <summary>Linked children are unavailable until identity verification and durable relationship storage are configured.</summary>
     [HttpGet("children/{parentId}")]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
-    public IActionResult GetLinkedChildren(string parentId)
+    public async Task<IActionResult> GetLinkedChildren(string parentId)
     {
-        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        var callerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(callerId) ||
+            (!User.IsInRole("owner") && !string.Equals(callerId, parentId, StringComparison.Ordinal)))
         {
-            message = "Linked children are unavailable until identity verification and durable relationship storage are configured."
-        });
+            return Forbid();
+        }
+
+        var links = await _db.ParentLearnerLinks
+            .Where(item => item.ParentId == parentId && item.Status == "ACTIVE")
+            .ToListAsync();
+        var learners = new List<ParentLinkRelationshipDto>();
+        foreach (var link in links)
+        {
+            var learner = await _users.FindByIdAsync(link.LearnerId);
+            if (learner is not null)
+            {
+                learners.Add(new ParentLinkRelationshipDto
+                {
+                    RelationshipId = link.LinkId,
+                    ParentId = link.ParentId,
+                    LearnerAccountNumber = learner.Id,
+                    LearnerName = learner.DisplayName,
+                    Grade = learner.Grade ?? string.Empty,
+                    School = learner.School ?? string.Empty,
+                    Status = link.Status,
+                    LinkedAtUtc = link.VerifiedAtUtc ?? link.CreatedAtUtc
+                });
+            }
+        }
+        return Ok(learners);
     }
+
+    private static string HashOtp(string otp) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(otp)));
 }
