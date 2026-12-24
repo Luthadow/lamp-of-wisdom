@@ -14,7 +14,7 @@ RUN if [ -d "shadcn-ui" ]; then \
       rm -rf shadcn-ui backend ai_fastapi .artifacts; \
     fi
 
-RUN npm install -g pnpm && pnpm install --frozen-lockfile
+RUN npm install -g pnpm@9.15.9 && pnpm install --frozen-lockfile
 
 ARG VITE_API_BASE_URL
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
