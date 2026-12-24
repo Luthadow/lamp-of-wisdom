@@ -1,4 +1,5 @@
 using LampOfWisdom.Backend.Data;
+using LampOfWisdom.Backend.Models;
 using LampOfWisdom.Backend.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -12,6 +13,7 @@ public static class CurriculumCatalogueTests
         VerifyGradeCoverageAndVerificationGuardrails();
         VerifyProvisionalSubjectsCannotBeEnrolled();
         VerifyApprovedSelectionRequiresAndUsesActiveRules();
+        VerifyLearnerSubjectContextIsApprovedCurrentAndSelfScoped();
         VerifyLibraryDoesNotGrantDefaultEntitlements();
     }
 
@@ -118,6 +120,100 @@ public static class CurriculumCatalogueTests
         }
 
         throw new InvalidOperationException("Reading content must require an active library entitlement.");
+    }
+
+    private static void VerifyLearnerSubjectContextIsApprovedCurrentAndSelfScoped()
+    {
+        var options = new DbContextOptionsBuilder<LampDbContext>()
+            .UseInMemoryDatabase($"learner-subject-context-tests-{Guid.NewGuid():N}")
+            .Options;
+
+        using var db = new LampDbContext(options);
+        var academicYear = DateTime.UtcNow.Year;
+        var learnerId = $"learner-{Guid.NewGuid():N}";
+        var otherLearnerId = $"learner-{Guid.NewGuid():N}";
+        db.Users.AddRange(
+            new LampUser { Id = learnerId, UserName = learnerId, Email = $"{learnerId}@example.test" },
+            new LampUser { Id = otherLearnerId, UserName = otherLearnerId, Email = $"{otherLearnerId}@example.test" });
+
+        var source = CapsCurriculumSeed.Subjects.Single(record =>
+            record.Grade == 10 &&
+            record.CanonicalSubjectId == "caps.za.ncs.mathematics");
+        var approvedSubject = new CurriculumSubjectRecordEntity
+        {
+            SubjectId = source.SubjectId,
+            CanonicalSubjectId = source.CanonicalSubjectId,
+            SubjectName = source.SubjectName,
+            Country = source.Country,
+            EducationSystem = source.EducationSystem,
+            Curriculum = source.Curriculum,
+            CurriculumVersion = "verified-test-version",
+            PolicyVersion = "verified-test-policy",
+            Phase = source.Phase,
+            Grade = source.Grade,
+            VerificationStatus = "APPROVED_FOR_USE",
+            ApprovedForSelection = true,
+            IsSelectable = true
+        };
+        var pendingSource = CapsCurriculumSeed.Subjects.Single(record =>
+            record.Grade == 10 &&
+            record.CanonicalSubjectId == "caps.za.ncs.mathematical_literacy");
+        var pendingSubject = new CurriculumSubjectRecordEntity
+        {
+            SubjectId = pendingSource.SubjectId,
+            CanonicalSubjectId = pendingSource.CanonicalSubjectId,
+            SubjectName = pendingSource.SubjectName,
+            Country = pendingSource.Country,
+            EducationSystem = pendingSource.EducationSystem,
+            Curriculum = pendingSource.Curriculum,
+            CurriculumVersion = "pending-test-version",
+            PolicyVersion = "pending-test-policy",
+            Phase = pendingSource.Phase,
+            Grade = pendingSource.Grade,
+            VerificationStatus = "PENDING_VERIFICATION",
+            ApprovedForSelection = false
+        };
+        db.CurriculumSubjectRecords.AddRange(approvedSubject, pendingSubject);
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        db.LearnerSubjectEnrollments.AddRange(
+            new LearnerSubjectEnrollmentEntity
+            {
+                LearnerId = learnerId,
+                SubjectId = approvedSubject.SubjectId,
+                AcademicYear = academicYear,
+                Status = "ACTIVE",
+                EffectiveFrom = today.AddDays(-1)
+            },
+            new LearnerSubjectEnrollmentEntity
+            {
+                LearnerId = learnerId,
+                SubjectId = pendingSubject.SubjectId,
+                AcademicYear = academicYear,
+                Status = "ACTIVE",
+                EffectiveFrom = today.AddDays(-1)
+            },
+            new LearnerSubjectEnrollmentEntity
+            {
+                LearnerId = otherLearnerId,
+                SubjectId = approvedSubject.SubjectId,
+                AcademicYear = academicYear,
+                Status = "ACTIVE",
+                EffectiveFrom = today.AddDays(-1)
+            });
+        db.SaveChanges();
+
+        var service = new CurriculumCatalogueService(db, TimeProvider.System);
+        var subjects = service.GetLearnerOfficialSubjectRecordsAsync(learnerId, academicYear)
+            .GetAwaiter()
+            .GetResult();
+
+        Assert(subjects.Count == 1 &&
+               subjects[0].SubjectId == approvedSubject.SubjectId &&
+               subjects[0].CanonicalSubjectId == approvedSubject.CanonicalSubjectId &&
+               subjects[0].AcademicYear == academicYear &&
+               subjects[0].CurriculumVersion == approvedSubject.CurriculumVersion,
+            "The learner subject context must include only the learner's active, effective, approved current-year enrolments with full curriculum context.");
     }
 
     private static void VerifyApprovedSelectionRequiresAndUsesActiveRules()

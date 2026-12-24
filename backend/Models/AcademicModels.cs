@@ -1,5 +1,19 @@
 namespace LampOfWisdom.Backend.Models;
 
+public sealed record LearnerOfficialSubjectDto(
+    string SubjectId,
+    string CanonicalSubjectId,
+    string SubjectName,
+    string Country,
+    string EducationSystem,
+    string Curriculum,
+    string CurriculumVersion,
+    string PolicyVersion,
+    string Phase,
+    int Grade,
+    string? LanguageLevel,
+    int AcademicYear);
+
 public class GlobalAcademicCalendarDto
 {
     public string Country { get; set; } = "South Africa";

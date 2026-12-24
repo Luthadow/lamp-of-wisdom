@@ -1,0 +1,126 @@
+@baseUrl = http://localhost:8080
+@tutorToken = replace-with-tutor-access-token
+@learnerToken = replace-with-learner-access-token
+@ownerToken = replace-with-platform-owner-access-token
+@invitationId = replace-with-invitation-guid
+@assignmentId = replace-with-assignment-guid
+@sessionId = replace-with-session-guid
+
+### LiveKit configuration summary (credentials are redacted)
+GET {{baseUrl}}/api/v1/classroom/livekit/config
+Authorization: Bearer {{learnerToken}}
+
+### Create an invitation (requires approved tutor, official subject, and learner enrolment)
+POST {{baseUrl}}/api/v1/classroom/invitations
+Authorization: Bearer {{tutorToken}}
+Content-Type: application/json
+
+{
+  "learnerId": "replace-with-learner-user-id",
+  "subjectId": "replace-with-canonical-subject-id",
+  "academicYear": 2026
+}
+
+### List the authenticated learner's pending invitations
+GET {{baseUrl}}/api/v1/classroom/invitations/pending
+Authorization: Bearer {{learnerToken}}
+
+### List the authenticated tutor's invitations
+GET {{baseUrl}}/api/v1/classroom/invitations/mine
+Authorization: Bearer {{tutorToken}}
+
+### Read an invitation as its tutor or recipient
+GET {{baseUrl}}/api/v1/classroom/invitations/{{invitationId}}
+Authorization: Bearer {{learnerToken}}
+
+### Accept a pending invitation and activate the academic assignment
+POST {{baseUrl}}/api/v1/classroom/invitations/{{invitationId}}/accept
+Authorization: Bearer {{learnerToken}}
+
+### Decline a pending invitation (use a separate pending invitation)
+POST {{baseUrl}}/api/v1/classroom/invitations/{{invitationId}}/decline
+Authorization: Bearer {{learnerToken}}
+
+### Revoke a pending invitation (tutor only)
+DELETE {{baseUrl}}/api/v1/classroom/invitations/{{invitationId}}
+Authorization: Bearer {{tutorToken}}
+
+### Suspend or otherwise transition an assignment
+PUT {{baseUrl}}/api/v1/classroom/assignments/{{assignmentId}}/status
+Authorization: Bearer {{tutorToken}}
+Content-Type: application/json
+
+{
+  "status": "SUSPENDED",
+  "reason": "Temporary academic pause"
+}
+
+### Schedule a curriculum-authorized classroom
+POST {{baseUrl}}/api/v1/classroom/sessions
+Authorization: Bearer {{tutorToken}}
+Content-Type: application/json
+
+{
+  "title": "Grade 9 Mathematics",
+  "subjectId": "replace-with-canonical-subject-id",
+  "academicYear": 2026,
+  "startsAtUtc": "{{$datetime iso8601 1 d}}",
+  "durationMinutes": 60,
+  "maxLearners": 20
+}
+
+### List subjects and grades the authenticated tutor is eligible to teach
+GET {{baseUrl}}/api/v1/classroom/tutor/eligible-subjects?academicYear=2026
+Authorization: Bearer {{tutorToken}}
+
+### List the authenticated tutor's learner assignments
+GET {{baseUrl}}/api/v1/classroom/assignments/mine
+Authorization: Bearer {{tutorToken}}
+
+### List scheduled and live sessions (platform owner only)
+GET {{baseUrl}}/api/v1/classroom/sessions
+Authorization: Bearer {{ownerToken}}
+
+### List the authenticated tutor's sessions and classroom history
+GET {{baseUrl}}/api/v1/classroom/sessions/mine
+Authorization: Bearer {{tutorToken}}
+
+### List scheduled or live sessions matching the learner's current assignment and enrolment
+GET {{baseUrl}}/api/v1/classroom/sessions/eligible
+Authorization: Bearer {{learnerToken}}
+
+### Read a classroom as its tutor, assigned learner, or platform owner
+GET {{baseUrl}}/api/v1/classroom/sessions/{{sessionId}}
+Authorization: Bearer {{tutorToken}}
+
+### Start a scheduled classroom
+POST {{baseUrl}}/api/v1/classroom/sessions/{{sessionId}}/start
+Authorization: Bearer {{tutorToken}}
+
+### End a live classroom
+POST {{baseUrl}}/api/v1/classroom/sessions/{{sessionId}}/end
+Authorization: Bearer {{tutorToken}}
+
+### Cancel a scheduled classroom
+POST {{baseUrl}}/api/v1/classroom/sessions/{{sessionId}}/cancel
+Authorization: Bearer {{tutorToken}}
+
+### List persisted admission grants for this tutor's classroom (not attendance)
+GET {{baseUrl}}/api/v1/classroom/sessions/{{sessionId}}/participants
+Authorization: Bearer {{tutorToken}}
+
+### Read attendance derived from signed LiveKit participant events
+GET {{baseUrl}}/api/v1/classroom/sessions/{{sessionId}}/attendance
+Authorization: Bearer {{tutorToken}}
+
+### Revoke an admitted learner (disconnects/removes tokens through LiveKit)
+POST {{baseUrl}}/api/v1/classroom/sessions/{{sessionId}}/participants/replace-with-learner-user-id/revoke
+Authorization: Bearer {{tutorToken}}
+
+### Request short-lived admission (rechecks assignment and official enrolment)
+POST {{baseUrl}}/api/v1/classroom/sessions/{{sessionId}}/admission
+Authorization: Bearer {{learnerToken}}
+
+### LiveKit sends signed raw-body events to this anonymous receiver
+### Configure the LiveKit webhook URL as {{baseUrl}}/api/v1/classroom/livekit/webhook.
+### The request must retain application/webhook+json bytes and the LiveKit Authorization header.

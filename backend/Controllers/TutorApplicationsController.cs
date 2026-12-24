@@ -27,15 +27,18 @@ public sealed class TutorApplicationsController : ControllerBase
     private readonly LampDbContext _db;
     private readonly UserManager<LampUser> _users;
     private readonly IRoleAssignmentService _roleAssignments;
+    private readonly IPlatformNervousSystemBroker _platformEvents;
 
     public TutorApplicationsController(
         LampDbContext db,
         UserManager<LampUser> users,
-        IRoleAssignmentService roleAssignments)
+        IRoleAssignmentService roleAssignments,
+        IPlatformNervousSystemBroker platformEvents)
     {
         _db = db;
         _users = users;
         _roleAssignments = roleAssignments;
+        _platformEvents = platformEvents;
     }
 
     [Authorize]
@@ -115,7 +118,9 @@ public sealed class TutorApplicationsController : ControllerBase
         application.UpdatedAtUtc = DateTime.UtcNow;
         AddOutboxEvent(
             "TutorApplicationSubmitted",
-            new { applicationId = application.ApplicationId, applicantUserId = application.UserId });
+            new { applicationId = application.ApplicationId, applicantUserId = application.UserId },
+            application.ApplicationId.ToString(),
+            application.Revision);
         await _db.SaveChangesAsync(cancellationToken);
 
         var user = await _users.FindByIdAsync(application.UserId);
@@ -270,48 +275,74 @@ public sealed class TutorApplicationsController : ControllerBase
             return Conflict(new { message = "The applicant account no longer exists." });
         }
 
-        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
-        var previousStatus = application.Status;
-        application.Status = decision;
-        application.Revision++;
-        application.IdentityVerificationStatus = identityStatus;
-        application.QualificationVerificationStatus = qualificationStatus;
-        application.SafeguardingVerificationStatus = safeguardingStatus;
-        application.UpdatedAtUtc = DateTime.UtcNow;
-        application.ReviewedAtUtc = application.UpdatedAtUtc;
-
-        if (decision == TutorApplicationStatuses.Approved)
-        {
-            await _roleAssignments.GrantTutorRoleAsync(application.UserId, reviewerId, cancellationToken);
-        }
-
-        _db.TutorApplicationReviews.Add(new TutorApplicationReviewEntity
-        {
-            ApplicationId = application.ApplicationId,
-            ReviewedByUserId = reviewerId,
-            PreviousStatus = previousStatus,
-            Decision = decision,
-            IdentityVerificationStatus = identityStatus,
-            QualificationVerificationStatus = qualificationStatus,
-            SafeguardingVerificationStatus = safeguardingStatus,
-            Notes = request.Notes.Trim(),
-            CorrelationId = Activity.Current?.TraceId.ToString() ?? HttpContext.TraceIdentifier,
-            CreatedAtUtc = DateTime.UtcNow
-        });
-        AddOutboxEvent(
-            "TutorApplicationReviewed",
-            new { applicationId = application.ApplicationId, applicantUserId = application.UserId, decision, reviewerId });
-
+        var expectedRevision = application.Revision;
+        var reviewId = Guid.NewGuid();
+        var reviewedAtUtc = DateTime.UtcNow;
+        var correlationId = Activity.Current?.TraceId.ToString() ?? HttpContext.TraceIdentifier;
+        var strategy = _db.Database.CreateExecutionStrategy();
         try
         {
-            await _db.SaveChangesAsync(cancellationToken);
+            await strategy.ExecuteInTransactionAsync(
+                _db,
+                operation: async (context, token) =>
+                {
+                    context.ChangeTracker.Clear();
+                    application = await context.TutorApplications
+                        .SingleOrDefaultAsync(item => item.ApplicationId == applicationId, token)
+                        ?? throw new DbUpdateConcurrencyException("The tutor application no longer exists.");
+                    if (application.Revision != expectedRevision)
+                    {
+                        throw new DbUpdateConcurrencyException("The tutor application changed during review.");
+                    }
+
+                    applicant = await _users.FindByIdAsync(application.UserId)
+                        ?? throw new DbUpdateConcurrencyException("The applicant account no longer exists.");
+                    var previousStatus = application.Status;
+                    application.Status = decision;
+                    application.Revision++;
+                    application.IdentityVerificationStatus = identityStatus;
+                    application.QualificationVerificationStatus = qualificationStatus;
+                    application.SafeguardingVerificationStatus = safeguardingStatus;
+                    application.UpdatedAtUtc = reviewedAtUtc;
+                    application.ReviewedAtUtc = reviewedAtUtc;
+
+                    if (decision == TutorApplicationStatuses.Approved)
+                    {
+                        await _roleAssignments.GrantTutorRoleAsync(application.UserId, reviewerId, token);
+                    }
+
+                    context.TutorApplicationReviews.Add(new TutorApplicationReviewEntity
+                    {
+                        ReviewId = reviewId,
+                        ApplicationId = application.ApplicationId,
+                        ReviewedByUserId = reviewerId,
+                        PreviousStatus = previousStatus,
+                        Decision = decision,
+                        IdentityVerificationStatus = identityStatus,
+                        QualificationVerificationStatus = qualificationStatus,
+                        SafeguardingVerificationStatus = safeguardingStatus,
+                        Notes = request.Notes.Trim(),
+                        CorrelationId = correlationId,
+                        CreatedAtUtc = reviewedAtUtc
+                    });
+                    AddOutboxEvent(
+                        "TutorApplicationReviewed",
+                        new { applicationId = application.ApplicationId, applicantUserId = application.UserId, decision, reviewerId },
+                        application.ApplicationId.ToString(),
+                        application.Revision);
+
+                    await context.SaveChangesAsync(acceptAllChangesOnSuccess: false, token);
+                },
+                verifySucceeded: (context, token) => context.TutorApplicationReviews
+                    .AsNoTracking()
+                    .AnyAsync(item => item.ReviewId == reviewId, token),
+                cancellationToken: cancellationToken);
+            _db.ChangeTracker.AcceptAllChanges();
         }
         catch (DbUpdateConcurrencyException)
         {
-            await transaction.RollbackAsync(cancellationToken);
             return Conflict(new { message = "Another owner updated this application. Refresh the review queue and try again." });
         }
-        await transaction.CommitAsync(cancellationToken);
 
         var reviews = await _db.TutorApplicationReviews
             .AsNoTracking()
@@ -482,15 +513,18 @@ public sealed class TutorApplicationsController : ControllerBase
         return normalized;
     }
 
-    private void AddOutboxEvent(string eventType, object payload)
+    private void AddOutboxEvent(
+        string eventType,
+        object payload,
+        string aggregateId,
+        long aggregateSequence)
     {
-        _db.OutboxEvents.Add(new OutboxEventEntity
-        {
-            EventType = eventType,
-            CorrelationId = Activity.Current?.TraceId.ToString() ?? HttpContext.TraceIdentifier,
-            PayloadJson = JsonSerializer.Serialize(payload),
-            CreatedAtUtc = DateTime.UtcNow
-        });
+        _platformEvents.EnqueueEvent(
+            eventType,
+            payload,
+            Activity.Current?.TraceId.ToString() ?? HttpContext.TraceIdentifier,
+            aggregateId,
+            aggregateSequence);
     }
 
     private static bool IsKnownStatus(string status) =>

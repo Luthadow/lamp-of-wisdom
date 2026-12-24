@@ -1,9 +1,10 @@
 import React, { useState, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { 
   Camera, 
   Upload, 
@@ -11,40 +12,48 @@ import {
   Zap, 
   Brain, 
   CheckCircle,
-  AlertCircle,
   Loader2,
   Download,
-  Copy,
-  Sparkles,
-  RefreshCw
 } from 'lucide-react';
-import { photoSolverEngine, PhotoSolverMode, PhotoSolverResponseResult } from '@/lib/photoSolverEngine';
+import { useAuth } from '@/contexts/AuthContext';
+import { useCurrentLearnerSubject } from '@/hooks/useLearnerOfficialSubjects';
+import { apiFetch, apiUrl } from '@/lib/api';
 import { toast } from 'sonner';
+
+type PhotoSolverMode = 'DIRECT_ANSWER' | 'GUIDED_LEARNING' | 'PRACTICE';
 
 interface PhotoSolution {
   id: string;
   problem: string;
   subject: string;
-  difficulty: 'Easy' | 'Medium' | 'Hard';
   steps: {
     step: number;
     description: string;
     formula?: string;
     explanation: string;
   }[];
-  finalAnswer: string;
-  confidence: number;
   timestamp: Date;
   mode: PhotoSolverMode;
 }
 
+interface PhotoSolverApiResponse {
+  success: boolean;
+  scanId: string;
+  extractedText: string;
+  solutionSteps: string[];
+  error?: string;
+}
+
 export default function PhotoSolver() {
+  const { user } = useAuth();
+  const { subject, isLoading: isLoadingSubject, error: subjectError, hasContextParameters } = useCurrentLearnerSubject();
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState<string>('math_problem_scan.png');
-  const [selectedMode, setSelectedMode] = useState<PhotoSolverMode>('DIRECT_ANSWER');
+  const [selectedMode, setSelectedMode] = useState<PhotoSolverMode>('GUIDED_LEARNING');
   const [isProcessing, setIsProcessing] = useState(false);
   const [solution, setSolution] = useState<PhotoSolution | null>(null);
   const [recentSolutions, setRecentSolutions] = useState<PhotoSolution[]>([]);
+  const [requestError, setRequestError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
@@ -65,54 +74,67 @@ export default function PhotoSolver() {
     setUploadedFileName(file.name);
     const reader = new FileReader();
     reader.onload = (e) => {
-      const imageUrl = e.target?.result as string;
+      const imageUrl = typeof e.target?.result === 'string' ? e.target.result : null;
+      if (!imageUrl) {
+        toast.error('The selected image could not be read.');
+        return;
+      }
       setUploadedImage(imageUrl);
-      processMathProblem(file.name);
+      void processMathProblem(file.name, imageUrl);
     };
+    reader.onerror = () => toast.error('The selected image could not be read.');
     reader.readAsDataURL(file);
   };
 
-  const processMathProblem = (fileName: string) => {
+  const processMathProblem = async (fileName: string, imageDataBase64: string) => {
+    if (!subject || !user?.id) {
+      toast.error('Open Photo Solver from one of your approved subject workspaces.');
+      return;
+    }
+
     setIsProcessing(true);
     setSolution(null);
-
-    setTimeout(() => {
-      try {
-        const engineRes: PhotoSolverResponseResult = photoSolverEngine.processImageScan({
-          learnerId: 'learner_001',
-          imageFileName: fileName,
-          imageSizeBytes: 500 * 1024,
-          mimeType: 'image/png',
-          subjectContext: 'Mathematics',
-          selectedMode
-        });
-
-        const formattedSolution: PhotoSolution = {
-          id: engineRes.scanId,
-          problem: engineRes.extractedText,
-          subject: engineRes.detectedSubject,
-          difficulty: 'Medium',
-          steps: engineRes.solutionSteps.map(s => ({
-            step: s.stepNumber,
-            description: s.stepTitle,
-            formula: s.mathematicalExpression,
-            explanation: s.explanation
-          })),
-          finalAnswer: engineRes.finalAnswer,
-          confidence: Math.round(engineRes.confidenceScore * 100),
-          timestamp: new Date(),
-          mode: selectedMode
-        };
-
-        setSolution(formattedSolution);
-        setRecentSolutions(prev => [formattedSolution, ...prev.slice(0, 4)]);
-        toast.success(`Problem processed with ${formattedSolution.confidence}% OCR confidence!`);
-      } catch (err) {
-        toast.error('Failed to process image scan.');
-      } finally {
-        setIsProcessing(false);
+    setRequestError(null);
+    try {
+      const response = await apiFetch(apiUrl('/api/v1/ai/photosolver'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          learnerId: user.id,
+          subjectId: subject.subjectId,
+          canonicalSubjectId: subject.canonicalSubjectId,
+          academicYear: subject.academicYear,
+          subjectContext: subject.subjectName,
+          mode: selectedMode,
+          imageDataBase64
+        })
+      });
+      const result = await response.json() as PhotoSolverApiResponse;
+      if (!response.ok || !result.success) {
+        throw new Error(result.error ?? `Photo Solver request failed (${response.status}).`);
       }
-    }, 1200);
+
+      const formattedSolution: PhotoSolution = {
+        id: result.scanId,
+        problem: result.extractedText,
+        subject: subject.subjectName,
+        steps: result.solutionSteps.map((step, index) => ({
+          step: index + 1,
+          description: `AI response ${index + 1}`,
+          explanation: step
+        })),
+        timestamp: new Date(),
+        mode: selectedMode
+      };
+      setSolution(formattedSolution);
+      setRecentSolutions((previous) => [formattedSolution, ...previous.slice(0, 4)]);
+    } catch (cause: unknown) {
+      const message = cause instanceof Error ? cause.message : 'Photo Solver request failed.';
+      setRequestError(message);
+      toast.error(message);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const handleCameraCapture = () => {
@@ -123,24 +145,15 @@ export default function PhotoSolver() {
     }
   };
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    toast.success('Copied to clipboard!');
-  };
-
   const saveSolutionFile = () => {
     if (!solution) return;
-    const content = `LAMP OF WISDOM™ — AI PHOTO SOLVER VERIFIED SOLUTION
+    const content = `LAMP OF WISDOM — AI PHOTO SOLVER RESPONSE
 Problem: ${solution.problem}
 Subject: ${solution.subject}
-OCR Confidence: ${solution.confidence}%
 Mode: ${solution.mode}
 
-STEP-BY-STEP REASONING:
+AI-GENERATED RESPONSE (review before relying on it):
 ${solution.steps.map(s => `Step ${s.step}: ${s.description}\nFormula: ${s.formula || 'N/A'}\nExplanation: ${s.explanation}`).join('\n\n')}
-
-FINAL VERIFIED ANSWER:
-${solution.finalAnswer}
 `;
 
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
@@ -155,6 +168,19 @@ ${solution.finalAnswer}
     toast.success('Solution file saved successfully!');
   };
 
+  if (isLoadingSubject) return <main className="p-6 text-slate-600" role="status">Checking approved subject context…</main>;
+  if (subjectError || !subject) {
+    return (
+      <main className="mx-auto max-w-3xl space-y-4 p-6">
+        <Alert variant="destructive">
+          <AlertTitle>{hasContextParameters ? 'Subject context could not be verified' : 'Choose an enrolled subject first'}</AlertTitle>
+          <AlertDescription>{subjectError ?? 'Open Photo Solver from an approved subject workspace. Subject IDs in a URL are not authorization.'}</AlertDescription>
+        </Alert>
+        <Button asChild variant="outline"><Link to="/learner/dashboard">My enrolled subjects</Link></Button>
+      </main>
+    );
+  }
+
   return (
     <div className="space-y-6 text-[#11152B] font-sans">
       {/* Header */}
@@ -163,14 +189,14 @@ ${solution.finalAnswer}
           📸 AI Photo Solver & Vision OCR Engine
         </h1>
         <p className="text-slate-600 text-xs sm:text-sm max-w-xl mx-auto">
-          Upload or capture any mathematical equation, science graph, or handwritten problem to receive verified step-by-step Socratic solutions.
+          Upload a problem image for an AI-generated explanation in your verified {subject.subjectName} context. Review the response before relying on it.
         </p>
       </div>
 
       {/* Mode Selection Chips */}
       <Card className="bg-white border border-slate-200">
         <CardContent className="p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="text-xs font-bold text-[#11152B]">Select Learning Mode:</div>
+          <div className="text-xs font-bold text-[#11152B]">Response style:</div>
           <div className="flex gap-2">
             <Button
               size="sm"
@@ -270,10 +296,11 @@ ${solution.finalAnswer}
             <div className="flex items-center justify-center gap-3 p-4 bg-purple-50 rounded-lg border border-purple-200">
               <Loader2 className="h-5 w-5 animate-spin text-[#44208C]" />
               <span className="text-[#44208C] font-bold text-xs">
-                🧠 Vision OCR Engine is extracting equations and computing step-by-step proof...
+                Sending the image to the configured AI provider…
               </span>
             </div>
           )}
+          {requestError && <p className="text-sm text-red-700" role="alert">{requestError}</p>}
         </CardContent>
       </Card>
 
@@ -284,20 +311,18 @@ ${solution.finalAnswer}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <CardTitle className="flex items-center gap-2 text-base font-bold text-[#C9A34E]">
                 <Zap className="h-5 w-5 text-[#C9A34E]" />
-                Verified Socratic Solution
+                AI-generated response
               </CardTitle>
               <div className="flex items-center gap-2 flex-wrap">
                 <Badge className="bg-[#44208C] text-white text-xs">{solution.subject}</Badge>
-                <Badge className="bg-emerald-600 text-white text-xs font-bold">
-                  {solution.confidence}% OCR Confidence
-                </Badge>
+                <Badge variant="outline">Review before relying</Badge>
               </div>
             </div>
           </CardHeader>
           <CardContent className="space-y-6 p-6 text-xs">
             {/* Extracted Problem */}
             <div className="p-4 bg-purple-50/70 rounded-lg border border-purple-100">
-              <h3 className="font-bold text-[#44208C] mb-1">📝 Extracted Problem Statement:</h3>
+              <h3 className="font-bold text-[#44208C] mb-1">📝 Image processing note:</h3>
               <p className="text-base font-bold text-[#11152B] font-mono">{solution.problem}</p>
             </div>
 
@@ -305,7 +330,7 @@ ${solution.finalAnswer}
             <div className="space-y-4">
               <h3 className="font-bold text-[#11152B] text-sm flex items-center gap-2">
                 <CheckCircle className="h-5 w-5 text-green-600" />
-                Step-by-Step Mathematical Solution:
+                AI response:
               </h3>
               <div className="space-y-3">
                 {solution.steps.map((step) => (
@@ -325,23 +350,6 @@ ${solution.finalAnswer}
                   </div>
                 ))}
               </div>
-            </div>
-
-            {/* Final Answer */}
-            <div className="p-4 bg-emerald-50 rounded-xl border-2 border-emerald-300 flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-emerald-950 text-xs">🎯 Final Verified Answer:</h3>
-                <p className="text-xl font-extrabold text-emerald-900 font-mono mt-1">{solution.finalAnswer}</p>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => copyToClipboard(solution.finalAnswer)}
-                className="border-emerald-300 text-emerald-900 font-bold text-xs"
-              >
-                <Copy className="h-4 w-4 mr-1.5" />
-                Copy
-              </Button>
             </div>
 
             {/* Action Buttons */}

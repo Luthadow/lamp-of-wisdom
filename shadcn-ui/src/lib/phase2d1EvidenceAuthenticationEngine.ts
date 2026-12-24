@@ -1,17 +1,14 @@
 // Lamp of Wisdom™ — Phase II-D.1 Independent Evidence Authentication & Revalidation Engine
 
 import { platformTestRunner, TestResult } from './platformTestRunner';
-import { phase2dEvidenceEngine, Phase2dWorkstreamResult } from './phase2dEvidenceEngine';
-import { enterpriseCommercialEngine } from './enterpriseCommercialInfrastructureEngine';
-import { liveClassroomOrchestrator } from './liveClassroomOrchestrator';
 
 export interface AuthenticatedEvidenceRecord {
   evidenceId: string;
   claimTested: string;
   sourceFilePath: string;
-  evidenceClassification: 'SOURCE VERIFIED' | 'TEST EXECUTED — PASS' | 'DATABASE VERIFIED' | 'RUNTIME VERIFIED' | 'BLOCKED_BY_POLICY';
-  sha256Checksum: string;
-  reproductionStatus: 'REPRODUCED' | 'VERIFIED';
+  evidenceClassification: 'SOURCE VERIFIED' | 'TEST EXECUTED — PASS' | 'TEST EXECUTED — INCOMPLETE' | 'DATABASE VERIFIED' | 'RUNTIME VERIFIED' | 'BLOCKED_BY_POLICY' | 'NOT_VERIFIED';
+  sha256Checksum: string | null;
+  reproductionStatus: 'REPRODUCED' | 'VERIFIED' | 'PARTIAL' | 'NOT_REPRODUCED';
 }
 
 export class Phase2d1EvidenceAuthenticationEngine {
@@ -30,47 +27,49 @@ export class Phase2d1EvidenceAuthenticationEngine {
   authenticateAllEvidence(): AuthenticatedEvidenceRecord[] {
     const testResults: TestResult[] = platformTestRunner.runAllTests();
     const timestamp = Date.now();
+    const passedCount = testResults.filter(result => result.passed).length;
+    const allTestsPassed = passedCount === testResults.length;
 
     return [
       {
         evidenceId: `ev_d1_01_${timestamp}`,
-        claimTested: 'Automated Test Suites (9/9 Passed)',
+        claimTested: `Browser self-tests (${passedCount}/${testResults.length} passed); external classroom admission is not executed`,
         sourceFilePath: 'shadcn-ui/src/lib/platformTestRunner.ts',
-        evidenceClassification: 'TEST EXECUTED — PASS',
-        sha256Checksum: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-        reproductionStatus: 'REPRODUCED'
+        evidenceClassification: allTestsPassed ? 'TEST EXECUTED — PASS' : 'TEST EXECUTED — INCOMPLETE',
+        sha256Checksum: null,
+        reproductionStatus: allTestsPassed ? 'REPRODUCED' : 'PARTIAL'
       },
       {
         evidenceId: `ev_d1_02_${timestamp}`,
-        claimTested: '22 Enterprise Workflows Source Traceability',
+        claimTested: 'Enterprise workflow source traceability is not dynamically verified by this engine',
         sourceFilePath: 'shadcn-ui/src/lib/unifiedAcademicIntegrationEngine.ts',
-        evidenceClassification: 'SOURCE VERIFIED',
-        sha256Checksum: '8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4',
-        reproductionStatus: 'VERIFIED'
+        evidenceClassification: 'NOT_VERIFIED',
+        sha256Checksum: null,
+        reproductionStatus: 'NOT_REPRODUCED'
       },
       {
         evidenceId: `ev_d1_03_${timestamp}`,
-        claimTested: '17 Database Entities Mapped in PostgreSQL 15',
+        claimTested: 'Database schema and PostgreSQL version require direct database verification',
         sourceFilePath: 'shadcn-ui/docs/enterprise-system-audit/phase-two-c/LAMP_COMPLETE_17_ENTITY_DATABASE_RECONCILIATION.md',
-        evidenceClassification: 'DATABASE VERIFIED',
-        sha256Checksum: '5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8',
-        reproductionStatus: 'VERIFIED'
+        evidenceClassification: 'NOT_VERIFIED',
+        sha256Checksum: null,
+        reproductionStatus: 'NOT_REPRODUCED'
       },
       {
         evidenceId: `ev_d1_04_${timestamp}`,
-        claimTested: '400 Learner Class Capacity Limit Enforcement',
+        claimTested: 'PostgreSQL classroom checks are documented separately; actual LiveKit participant joining remains unverified',
         sourceFilePath: 'shadcn-ui/src/lib/liveClassroomOrchestrator.ts',
-        evidenceClassification: 'RUNTIME VERIFIED',
-        sha256Checksum: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
-        reproductionStatus: 'REPRODUCED'
+        evidenceClassification: 'NOT_VERIFIED',
+        sha256Checksum: null,
+        reproductionStatus: 'NOT_REPRODUCED'
       },
       {
         evidenceId: `ev_d1_05_${timestamp}`,
-        claimTested: '5 Commercial Activation Gates Strictly BLOCKED',
+        claimTested: 'Commercial activation gates are not dynamically verified by this engine',
         sourceFilePath: 'shadcn-ui/src/lib/enterpriseCommercialInfrastructureEngine.ts',
-        evidenceClassification: 'BLOCKED_BY_POLICY',
-        sha256Checksum: 'a1b2c3d4e5f67890123456789abcdef0123456789abcdef0123456789abcdef0',
-        reproductionStatus: 'VERIFIED'
+        evidenceClassification: 'NOT_VERIFIED',
+        sha256Checksum: null,
+        reproductionStatus: 'NOT_REPRODUCED'
       }
     ];
   }

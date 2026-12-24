@@ -1,51 +1,91 @@
 using System.Text.Json;
 using LampOfWisdom.Backend.Data;
-using Microsoft.EntityFrameworkCore;
 
 namespace LampOfWisdom.Backend.Services;
 
 public interface IPlatformNervousSystemBroker
 {
+    void EnqueueEvent(
+        string eventType,
+        object payload,
+        string correlationId,
+        string? aggregateId = null,
+        long? aggregateSequence = null,
+        string? causationId = null,
+        int schemaVersion = 1);
     Task PublishEventAsync(string eventType, object payload, string correlationId);
     Task SendNotificationAsync(string recipientId, string category, string title, string description, string? relatedEntityId = null);
 }
 
 public class PlatformNervousSystemBroker : IPlatformNervousSystemBroker
 {
-    private readonly IServiceProvider _serviceProvider;
+    private readonly LampDbContext _db;
     private readonly ILogger<PlatformNervousSystemBroker> _logger;
 
-    public PlatformNervousSystemBroker(IServiceProvider serviceProvider, ILogger<PlatformNervousSystemBroker> logger)
+    public PlatformNervousSystemBroker(LampDbContext db, ILogger<PlatformNervousSystemBroker> logger)
     {
-        _serviceProvider = serviceProvider;
+        _db = db;
         _logger = logger;
+    }
+
+    public void EnqueueEvent(
+        string eventType,
+        object payload,
+        string correlationId,
+        string? aggregateId = null,
+        long? aggregateSequence = null,
+        string? causationId = null,
+        int schemaVersion = 1)
+    {
+        if (string.IsNullOrWhiteSpace(eventType) || eventType.Length > 200)
+        {
+            throw new ArgumentException("Event type must contain 1 to 200 characters.", nameof(eventType));
+        }
+
+        if (string.IsNullOrWhiteSpace(correlationId) || correlationId.Length > 128)
+        {
+            throw new ArgumentException("Correlation ID must contain 1 to 128 characters.", nameof(correlationId));
+        }
+
+        if (schemaVersion < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(schemaVersion), "Event schema version must be positive.");
+        }
+
+        if (aggregateSequence is not null && string.IsNullOrWhiteSpace(aggregateId))
+        {
+            throw new ArgumentException("An aggregate ID is required when an aggregate sequence is supplied.", nameof(aggregateId));
+        }
+
+        _db.OutboxEvents.Add(new OutboxEventEntity
+        {
+            EventId = Guid.NewGuid().ToString("N"),
+            EventType = eventType,
+            CorrelationId = correlationId,
+            CausationId = causationId,
+            AggregateId = aggregateId,
+            AggregateSequence = aggregateSequence,
+            SchemaVersion = schemaVersion,
+            PayloadJson = JsonSerializer.Serialize(payload),
+            Status = OutboxEventStatuses.Pending,
+            Processed = false,
+            CreatedAtUtc = DateTime.UtcNow,
+            NextAttemptAtUtc = DateTime.UtcNow
+        });
     }
 
     public async Task PublishEventAsync(string eventType, object payload, string correlationId)
     {
         try
         {
-            using var scope = _serviceProvider.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<LampDbContext>();
-
-            var outbox = new OutboxEventEntity
-            {
-                EventId = Guid.NewGuid().ToString(),
-                EventType = eventType,
-                CorrelationId = correlationId,
-                PayloadJson = JsonSerializer.Serialize(payload),
-                Processed = true, // Immediate transactional delivery for staging
-                CreatedAtUtc = DateTime.UtcNow,
-                ProcessedAtUtc = DateTime.UtcNow
-            };
-
-            db.OutboxEvents.Add(outbox);
-            await db.SaveChangesAsync();
+            EnqueueEvent(eventType, payload, correlationId);
+            await _db.SaveChangesAsync();
             _logger.LogInformation("PlatformNervousSystem published event {EventType} with correlation {CorrelationId}", eventType, correlationId);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to publish outbox event {EventType}", eventType);
+            throw;
         }
     }
 
@@ -53,9 +93,6 @@ public class PlatformNervousSystemBroker : IPlatformNervousSystemBroker
     {
         try
         {
-            using var scope = _serviceProvider.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<LampDbContext>();
-
             var notif = new PlatformNotificationEntity
             {
                 NotificationId = Guid.NewGuid().ToString(),
@@ -65,16 +102,18 @@ public class PlatformNervousSystemBroker : IPlatformNervousSystemBroker
                 Description = description,
                 RelatedEntityId = relatedEntityId,
                 IsRead = false,
-                CreatedAtUtc = DateTime.UtcNow
+                CreatedAtUtc = DateTime.UtcNow,
+                DeliveryStatus = "PENDING"
             };
 
-            db.PlatformNotifications.Add(notif);
-            await db.SaveChangesAsync();
-            _logger.LogInformation("Persistent notification dispatched to recipient {RecipientId}: {Title}", recipientId, title);
+            _db.PlatformNotifications.Add(notif);
+            await _db.SaveChangesAsync();
+            _logger.LogInformation("Persistent notification queued for recipient {RecipientId}: {Title}", recipientId, title);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to dispatch notification to {RecipientId}", recipientId);
+            throw;
         }
     }
 }

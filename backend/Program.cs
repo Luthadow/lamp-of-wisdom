@@ -27,11 +27,39 @@ if (args.Contains("--test-curriculum-catalogue"))
     return;
 }
 
+if (args.Contains("--test-platform-nervous-system"))
+{
+    PlatformNervousSystemBrokerTests.RunAllTests();
+    return;
+}
+
+if (args.Contains("--test-classroom-workflow"))
+{
+    ClassroomWorkflowTests.RunAllTests();
+    return;
+}
+
+if (args.Contains("--test-classroom-postgres"))
+{
+    await ClassroomPostgresIntegrationTests.RunAllTestsAsync();
+    return;
+}
+
+if (args.Contains("--test-livekit"))
+{
+    LiveKitIntegrationTests.RunAllTests();
+    return;
+}
+
 if (args.Contains("--test"))
 {
     TutorApplicationWorkflowTests.RunAllTests();
     Console.WriteLine();
     CurriculumCatalogueTests.RunAllTests();
+    Console.WriteLine();
+    PlatformNervousSystemBrokerTests.RunAllTests();
+    Console.WriteLine();
+    ClassroomWorkflowTests.RunAllTests();
     Console.WriteLine();
     PayFastIntegrationTests.RunAllTests();
     Console.WriteLine();
@@ -107,9 +135,15 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IRoleAssignmentService, RoleAssignmentService>();
 builder.Services.AddScoped<ISecurityAuditService, SecurityAuditService>();
 builder.Services.AddScoped<ICurriculumCatalogueService, CurriculumCatalogueService>();
+builder.Services.Configure<PlatformEventDispatcherOptions>(
+    builder.Configuration.GetSection("PlatformEvents"));
 builder.Services.AddDbContext<LampDbContext>(options =>
 {
-    options.UseNpgsql(connectionString);
+    options.UseNpgsql(connectionString, npgsqlOptions =>
+    {
+        npgsqlOptions.EnableRetryOnFailure(3, TimeSpan.FromSeconds(5), null);
+        npgsqlOptions.CommandTimeout(30);
+    });
 });
 builder.Services
     .AddIdentityCore<LampUser>(options =>
@@ -201,7 +235,8 @@ builder.Services.AddAiServices(builder.Configuration);
 builder.Services.AddSingleton<IAcademicIntelligenceService, AcademicIntelligenceService>();
 
 // Register Platform Nervous System Communication Broker
-builder.Services.AddSingleton<IPlatformNervousSystemBroker, PlatformNervousSystemBroker>();
+builder.Services.AddScoped<IPlatformNervousSystemBroker, PlatformNervousSystemBroker>();
+builder.Services.AddHostedService<PlatformEventDispatcher>();
 
 var app = builder.Build();
 
@@ -331,5 +366,54 @@ app.MapGet("/", () => Results.Ok(new
     timestamp = DateTime.UtcNow,
     swagger = "/swagger/index.html"
 })).AllowAnonymous();
+
+app.MapGet("/health/live", () => Results.Ok(new
+{
+    status = "alive",
+    timestamp = DateTime.UtcNow
+})).AllowAnonymous();
+
+app.MapGet("/health/ready", async (
+    LampDbContext db,
+    IConfiguration configuration,
+    ILogger<Program> logger,
+    CancellationToken cancellationToken) =>
+{
+    try
+    {
+        var canConnect = await db.Database.CanConnectAsync(cancellationToken);
+        if (!canConnect)
+        {
+            return Results.Json(new
+            {
+                status = "unready",
+                database = "unreachable",
+                timestamp = DateTime.UtcNow
+            }, statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+
+        var pendingMigrationCount = configuration.GetValue<bool>("APPLY_DATABASE_MIGRATIONS")
+            ? 0
+            : (await db.Database.GetPendingMigrationsAsync(cancellationToken)).Count();
+
+        return Results.Ok(new
+        {
+            status = "ready",
+            database = "reachable",
+            pendingMigrationCount,
+            timestamp = DateTime.UtcNow
+        });
+    }
+    catch (Exception exception)
+    {
+        logger.LogWarning(exception, "Database readiness check failed.");
+        return Results.Json(new
+        {
+            status = "unready",
+            database = "unreachable",
+            timestamp = DateTime.UtcNow
+        }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+}).AllowAnonymous();
 
 app.Run();

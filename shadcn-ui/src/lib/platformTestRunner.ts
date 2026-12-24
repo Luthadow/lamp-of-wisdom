@@ -7,8 +7,6 @@ import { aiCostEngine } from './aiCostEngine';
 import { liveCompetitionEngine } from './liveCompetitionEngine';
 import { tutorCompensationEngine } from './tutorCompensationEngine';
 import { financialGovernanceEngine } from './financialGovernanceEngine';
-import { liveVideoEngine } from './liveVideoEngine';
-import { liveClassroomOrchestrator } from './liveClassroomOrchestrator';
 import { liveInteractiveEngine } from './liveInteractiveEngine';
 import { liveClassroomIntelligence } from './liveClassroomIntelligence';
 import { globalCurriculumEngine } from './globalCurriculumIntegrationEngine';
@@ -26,6 +24,7 @@ export interface TestResult {
   testName: string;
   passed: boolean;
   message: string;
+  status?: 'blocked';
 }
 
 function getErrorMessage(error: unknown): string {
@@ -133,19 +132,15 @@ export class PlatformTestRunner {
       results.push({ suiteName: 'Financial Governance', testName: 'Commercial Readiness Gate', passed: false, message: getErrorMessage(e) });
     }
 
-    // 7. Live Video & Orchestrator Tests
-    try {
-      const session = liveClassroomOrchestrator.startSession('sess_test_01', 'Calculus Live', 'Mathematics', 'tutor_01', 'Dr. Smith');
-      const admission = liveClassroomOrchestrator.admitParticipant('sess_test_01', 'learner_01', 'Alice', 'learner');
-      results.push({
-        suiteName: 'Live Classroom Engine',
-        testName: 'Session Start & Secure SFU Token Admission (400 Capacity Cap)',
-        passed: session.success && admission.success && !!admission.token,
-        message: `Successfully started live session and admitted learner with secure token.`
-      });
-    } catch (e: unknown) {
-      results.push({ suiteName: 'Live Classroom Engine', testName: 'Live Session & Admission', passed: false, message: getErrorMessage(e) });
-    }
+    // The browser self-test has no authenticated persisted session or configured
+    // LiveKit project, so it cannot verify real session admission or connectivity.
+    results.push({
+      suiteName: 'Live Classroom Engine',
+      testName: 'Authenticated PostgreSQL and LiveKit admission',
+      passed: false,
+      status: 'blocked',
+      message: 'Not executed: requires an authenticated account, a persisted classroom session, and a configured LiveKit test project.'
+    });
 
     // 8. Interactive & Mastery Intelligence Tests
     try {

@@ -57,6 +57,26 @@ public class AcademicController : ControllerBase
         return Ok(subjects);
     }
 
+    [HttpGet("learner/subjects")]
+    [Authorize(Roles = PlatformRoleCodes.Learner)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetLearnerOfficialSubjects(CancellationToken cancellationToken)
+    {
+        var learnerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(learnerId))
+        {
+            return Unauthorized();
+        }
+
+        var academicYear = DateTime.UtcNow.Year;
+        var subjects = await _curriculumCatalogue.GetLearnerOfficialSubjectRecordsAsync(
+            learnerId,
+            academicYear,
+            cancellationToken);
+
+        return Ok(new { academicYear, subjects });
+    }
+
     /// <summary>
     /// Returns source and verification metadata for curriculum administrators.
     /// </summary>
@@ -516,24 +536,17 @@ public class AcademicController : ControllerBase
     /// </summary>
     [HttpGet("library/books")]
     [ProducesResponseType(typeof(List<LibraryBookDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetLibraryCatalogue([FromQuery] string learnerId)
+    public IActionResult GetLibraryCatalogue([FromQuery] string learnerId)
     {
         if (!CanAccessUser(learnerId))
         {
             return Forbid();
         }
 
-        var enrolledSubjects = await _curriculumCatalogue.GetLearnerOfficialSubjectRecordsAsync(
-            learnerId,
-            DateTime.UtcNow.Year,
-            HttpContext.RequestAborted);
-        var result = _academicService.GetDigitalLibraryCatalogue()
-            .Where(book => enrolledSubjects.Any(subject =>
-                subject.CanonicalSubjectId == book.CanonicalSubjectId &&
-                subject.Grade == book.GradeNumber &&
-                subject.Curriculum == book.Curriculum))
-            .ToList();
-        return Ok(result);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "The Digital Library is unavailable until publisher-verified catalogue records and durable rental entitlements are connected."
+        });
     }
 
     /// <summary>

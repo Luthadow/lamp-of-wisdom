@@ -13,15 +13,18 @@ public class AiController : ControllerBase
 {
     private readonly IOpenAiService _openAiService;
     private readonly IAiCostGovernanceService _costGovernance;
+    private readonly ICurriculumCatalogueService _curriculumCatalogue;
     private readonly ILogger<AiController> _logger;
 
     public AiController(
         IOpenAiService openAiService,
         IAiCostGovernanceService costGovernance,
+        ICurriculumCatalogueService curriculumCatalogue,
         ILogger<AiController> logger)
     {
         _openAiService = openAiService;
         _costGovernance = costGovernance;
+        _curriculumCatalogue = curriculumCatalogue;
         _logger = logger;
     }
 
@@ -53,6 +56,23 @@ public class AiController : ControllerBase
         if (string.IsNullOrWhiteSpace(request.Prompt))
         {
             return BadRequest(new AiCompletionResponseDto { Success = false, Error = "Prompt cannot be empty." });
+        }
+
+        if (request.SubjectId is not null || request.CanonicalSubjectId is not null || request.AcademicYear is not null)
+        {
+            var verifiedSubject = await ResolveLearnerSubjectAsync(
+                request.LearnerId,
+                request.SubjectId,
+                request.CanonicalSubjectId,
+                request.AcademicYear,
+                HttpContext.RequestAborted);
+            if (verifiedSubject is null)
+            {
+                return Forbid();
+            }
+
+            request.VerifiedSubjectContext = verifiedSubject;
+            request.SystemPromptOverride = null;
         }
 
         // 1. Durable Client Idempotency Check
@@ -116,6 +136,25 @@ public class AiController : ControllerBase
             return Forbid();
         }
 
+        if (request.Mode is not ("DIRECT_ANSWER" or "GUIDED_LEARNING" or "PRACTICE"))
+        {
+            return BadRequest(new PhotoSolverResponseDto { Success = false, Error = "Unsupported Photo Solver mode." });
+        }
+
+        var verifiedSubject = await ResolveLearnerSubjectAsync(
+            request.LearnerId,
+            request.SubjectId,
+            request.CanonicalSubjectId,
+            request.AcademicYear,
+            HttpContext.RequestAborted);
+        if (verifiedSubject is null)
+        {
+            return Forbid();
+        }
+
+        request.VerifiedSubjectContext = verifiedSubject;
+        request.SubjectContext = verifiedSubject.SubjectName;
+
         var reservation = _costGovernance.ReserveBudget(request.LearnerId, "gpt-4o", 250, 150, "plus");
         if (!reservation.Allowed)
         {
@@ -129,6 +168,32 @@ public class AiController : ControllerBase
         }
 
         return Ok(response);
+    }
+
+    private async Task<LearnerOfficialSubjectDto?> ResolveLearnerSubjectAsync(
+        string learnerId,
+        string? subjectId,
+        string? canonicalSubjectId,
+        int? academicYear,
+        CancellationToken cancellationToken)
+    {
+        if (!User.IsInRole(PlatformRoleCodes.Learner) ||
+            !User.HasUserId(learnerId) ||
+            string.IsNullOrWhiteSpace(subjectId) ||
+            string.IsNullOrWhiteSpace(canonicalSubjectId) ||
+            academicYear != DateTime.UtcNow.Year)
+        {
+            return null;
+        }
+
+        var subjects = await _curriculumCatalogue.GetLearnerOfficialSubjectRecordsAsync(
+            learnerId,
+            academicYear.Value,
+            cancellationToken);
+
+        return subjects.SingleOrDefault(subject =>
+            subject.SubjectId == subjectId &&
+            subject.CanonicalSubjectId == canonicalSubjectId);
     }
 
     /// <summary>

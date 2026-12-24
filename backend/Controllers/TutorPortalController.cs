@@ -28,13 +28,14 @@ public class TutorPortalController : ControllerBase
     }
 
     /// <summary>
-    /// Initiates LiveKit WebRTC SFU classroom session token.
+    /// Legacy classroom route retained for existing clients; new clients must use the persisted classroom workflow.
     /// </summary>
     [HttpPost("classroom/start")]
-    [ProducesResponseType(typeof(LiveClassroomStartResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult StartLiveClassroom([FromBody] LiveClassroomStartRequestDto request)
     {
-        return NotAvailable("Classroom sessions are unavailable until tutor authorization and LiveKit token issuance are configured.");
+        return NotAvailable(
+            "This legacy classroom endpoint is unavailable. Schedule a persisted session with POST /api/v1/classroom/sessions, then start it with POST /api/v1/classroom/sessions/{sessionId}/start.");
     }
 
     /// <summary>

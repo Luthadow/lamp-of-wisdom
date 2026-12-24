@@ -11,18 +11,18 @@ const TermsPage = lazy(() => import('@/pages/LegalPages').then((module) => ({ de
 const PrivacyPage = lazy(() => import('@/pages/LegalPages').then((module) => ({ default: module.PrivacyPage })));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
-const StudyRoom = lazy(() => import('@/pages/StudyRoom'));
+const StudyRoom = lazy(() => import('@/pages/SubjectStudyRoom'));
 const VoiceChat = lazy(() => import('@/pages/VoiceChat'));
 const ContentManager = lazy(() => import('@/pages/ContentManager'));
 const DigitalLibrary = lazy(() => import('@/pages/DigitalLibrary'));
 const PhotoSolver = lazy(() => import('@/components/features/PhotoSolver'));
-const QuestionPaperGenerator = lazy(() => import('@/components/features/QuestionPaperGenerator'));
+const QuestionPaperGenerator = lazy(() => import('@/pages/SubjectFeatureUnavailable'));
 const AcademicIntelligenceCenter = lazy(() => import('@/components/features/AcademicIntelligenceCenter'));
 const CareerGuidanceView = lazy(() => import('@/components/features/CareerGuidanceView'));
-const GroupStudyHubView = lazy(() => import('@/components/features/GroupStudyHubView'));
-const StudyScheduleView = lazy(() => import('@/components/features/StudyScheduleView'));
+const GroupStudyHubView = lazy(() => import('@/pages/SubjectFeatureUnavailable'));
+const StudyScheduleView = lazy(() => import('@/pages/SubjectFeatureUnavailable'));
 const FindTutorView = lazy(() => import('@/components/features/FindTutorView'));
-const LiveClassesView = lazy(() => import('@/components/features/LiveClassesView'));
+const LiveClassesView = lazy(() => import('@/pages/SubjectFeatureUnavailable'));
 const ParentConnectPortal = lazy(() => import('@/pages/ParentConnectPortal'));
 const SchoolAdminPortal = lazy(() => import('@/pages/SchoolAdminPortal'));
 const DistrictGovernancePortal = lazy(() => import('@/pages/DistrictGovernancePortal'));
@@ -71,6 +71,7 @@ const SecurityOverview = lazy(() => import('@/pages/admin/security/SecurityOverv
 const AiOverview = lazy(() => import('@/pages/admin/ai/AiOverview'));
 const NotificationCentre = lazy(() => import('@/pages/admin/communications/NotificationCentre'));
 const LearnerDashboardView = lazy(() => import('@/components/features/LearnerDashboardView'));
+const LearnerSubjectWorkspace = lazy(() => import('@/pages/LearnerSubjectWorkspace'));
 const TeacherDashboardView = lazy(() => import('@/components/features/TeacherDashboardView'));
 const PrincipalDashboardView = lazy(() => import('@/components/features/PrincipalDashboardView'));
 const TutorDashboardView = lazy(() => import('@/components/features/TutorDashboardView'));
@@ -924,6 +925,7 @@ export default function App() {
 
             {/* Role-Based Portals & Account Routes */}
             <Route path="/learner/dashboard" element={<RoleRoute allowedRoles={['learner']}><LearnerDashboardView /></RoleRoute>} />
+            <Route path="/learner/subjects/:subjectId" element={<RoleRoute allowedRoles={['learner']}><LearnerSubjectWorkspace /></RoleRoute>} />
             <Route path="/teacher/dashboard" element={<RoleRoute allowedRoles={['teacher']}><TeacherDashboardView /></RoleRoute>} />
             <Route path="/principal/dashboard" element={<RoleRoute allowedRoles={['principal']}><PrincipalDashboardView /></RoleRoute>} />
             <Route path="/tutor/dashboard" element={<RoleRoute allowedRoles={['tutor']} standalone><TutorDashboardView /></RoleRoute>} />

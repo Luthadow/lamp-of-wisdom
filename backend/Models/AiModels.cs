@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace LampOfWisdom.Backend.Models;
 
 public class AiModelPricing
@@ -82,6 +84,11 @@ public class AiCompletionRequestDto
 {
     public string Prompt { get; set; } = string.Empty;
     public string LearnerId { get; set; } = "learner_dev_01";
+    public string? SubjectId { get; set; }
+    public string? CanonicalSubjectId { get; set; }
+    public int? AcademicYear { get; set; }
+    [JsonIgnore]
+    public LearnerOfficialSubjectDto? VerifiedSubjectContext { get; set; }
     public string ServiceName { get; set; } = "AI_TUTOR";
     public int MaxTokens { get; set; } = 150;
     public string? Model { get; set; }
@@ -122,6 +129,12 @@ public class PhotoSolverRequestDto
     public string ImageDataBase64 { get; set; } = string.Empty;
     public string SubjectContext { get; set; } = "Mathematics";
     public string LearnerId { get; set; } = "learner_001";
+    public string Mode { get; set; } = "GUIDED_LEARNING";
+    public string? SubjectId { get; set; }
+    public string? CanonicalSubjectId { get; set; }
+    public int? AcademicYear { get; set; }
+    [JsonIgnore]
+    public LearnerOfficialSubjectDto? VerifiedSubjectContext { get; set; }
     public string? IdempotencyKey { get; set; }
 }
 
@@ -132,7 +145,7 @@ public class PhotoSolverResponseDto
     public string LearnerId { get; set; } = string.Empty;
     public string ExtractedText { get; set; } = string.Empty;
     public List<string> SolutionSteps { get; set; } = new();
-    public double ConfidenceScore { get; set; }
+    public double? ConfidenceScore { get; set; }
     public decimal CostIncurredZAR { get; set; }
     public string? Error { get; set; }
 }

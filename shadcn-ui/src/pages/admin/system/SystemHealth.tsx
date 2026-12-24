@@ -1,71 +1,213 @@
-import React from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { useCallback, useEffect, useState } from 'react';
+import { Activity, AlertTriangle, Database, RefreshCw, Server } from 'lucide-react';
+import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
-import { Server, Database, Cpu, Video, Activity } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { apiFetch, apiUrl } from '@/lib/api';
 
-const subsystems = [
-  { id: 'aspnet', name: 'ASP.NET Core Backend', icon: Server, status: 'HEALTHY', latency: 45, uptime: '99.99%', version: 'v2.4.1' },
-  { id: 'postgres', name: 'PostgreSQL Database', icon: Database, status: 'HEALTHY', latency: 12, uptime: '100%', version: 'v15.2' },
-  { id: 'python', name: 'Python AI Services', icon: Cpu, status: 'HEALTHY', latency: 120, uptime: '99.95%', version: 'v1.8.0' },
-  { id: 'livekit', name: 'LiveKit SFU', icon: Video, status: 'DEGRADED', latency: 250, uptime: '99.90%', version: 'v1.2.4' },
-];
+interface ReadinessResponse {
+  status: string;
+  database: string;
+  pendingMigrationCount?: number;
+}
+
+interface EventQueueSummary {
+  statuses: Record<string, number>;
+  oldestUnprocessedEventAgeSeconds: number | null;
+  retryAttemptsForRetryingOrDeadLettered: number;
+}
+
+interface DeadLetteredEvent {
+  eventId: string;
+  eventType: string;
+  schemaVersion: number;
+  correlationId: string;
+  retryCount: number;
+  createdAtUtc: string;
+  lastError: string | null;
+}
+
+async function getJson<T>(path: string): Promise<T> {
+  const response = await apiFetch(apiUrl(path));
+  if (!response.ok) {
+    throw new Error(`Monitoring request failed with HTTP ${response.status}.`);
+  }
+
+  return response.json() as Promise<T>;
+}
+
+function formatAge(seconds: number | null): string {
+  if (seconds === null) return 'None';
+  if (seconds < 60) return `${Math.floor(seconds)}s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
+  return `${Math.floor(seconds / 3600)}h`;
+}
 
 export default function SystemHealth() {
+  const [readiness, setReadiness] = useState<ReadinessResponse | null>(null);
+  const [queue, setQueue] = useState<EventQueueSummary | null>(null);
+  const [deadLetters, setDeadLetters] = useState<DeadLetteredEvent[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [retryingEventId, setRetryingEventId] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const [nextReadiness, nextQueue, nextDeadLetters] = await Promise.all([
+        getJson<ReadinessResponse>('/health/ready'),
+        getJson<EventQueueSummary>('/api/v1/admin/platform-events/summary'),
+        getJson<DeadLetteredEvent[]>('/api/v1/admin/platform-events/dead-lettered?limit=50')
+      ]);
+      setReadiness(nextReadiness);
+      setQueue(nextQueue);
+      setDeadLetters(nextDeadLetters);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Monitoring data is unavailable.';
+      setReadiness(null);
+      setQueue(null);
+      setDeadLetters([]);
+      setLoadError(message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 30_000);
+    return () => window.clearInterval(timer);
+  }, [refresh]);
+
+  const retryEvent = async (eventId: string) => {
+    setRetryingEventId(eventId);
+    try {
+      const response = await apiFetch(apiUrl(`/api/v1/admin/platform-events/${encodeURIComponent(eventId)}/retry`), {
+        method: 'POST'
+      });
+      if (!response.ok) {
+        throw new Error(`Retry request failed with HTTP ${response.status}.`);
+      }
+
+      toast.success('Event queued for retry.');
+      await refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not retry the event.');
+    } finally {
+      setRetryingEventId(null);
+    }
+  };
+
+  const statusCounts = queue?.statuses ?? {};
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-[#11152B]">System Health & Operations</h2>
-        <p className="text-sm text-slate-500">Real-time telemetry and health monitoring for all core infrastructure.</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-[#11152B]">System Health &amp; Operations</h2>
+          <p className="text-sm text-slate-500">Verified API/database readiness and durable event-queue status.</p>
+        </div>
+        <Button variant="outline" onClick={() => void refresh()} disabled={loading}>
+          <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          Refresh
+        </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {subsystems.map(sys => (
-          <Card key={sys.id} className="bg-white">
-            <CardContent className="p-5 flex flex-col items-center text-center space-y-3">
-              <div className={`p-3 rounded-full ${sys.status === 'HEALTHY' ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}`}>
-                <sys.icon className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="font-bold text-sm text-[#11152B]">{sys.name}</div>
-                <div className="text-xs text-slate-500">{sys.version}</div>
-              </div>
-              <Badge variant="outline" className={sys.status === 'HEALTHY' ? 'text-emerald-600 border-emerald-200 bg-emerald-50' : 'text-amber-600 border-amber-200 bg-amber-50'}>
-                {sys.status}
-              </Badge>
-              <div className="w-full pt-3 mt-3 border-t grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <div className="text-slate-500">Latency</div>
-                  <div className="font-mono font-medium">{sys.latency}ms</div>
-                </div>
-                <div>
-                  <div className="text-slate-500">Uptime</div>
-                  <div className="font-mono font-medium">{sys.uptime}</div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          Monitoring data could not be fully loaded: {loadError}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-sm"><Server className="h-4 w-4" /> API readiness</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Badge variant="outline">{readiness?.status ?? 'UNAVAILABLE'}</Badge>
+            <p className="mt-2 text-xs text-slate-500">This endpoint reports backend readiness, not end-to-end learner journeys.</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-sm"><Database className="h-4 w-4" /> Database</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Badge variant="outline">{readiness?.database ?? 'UNAVAILABLE'}</Badge>
+            {readiness?.pendingMigrationCount !== undefined && (
+              <p className="mt-2 text-xs text-slate-500">{readiness.pendingMigrationCount} pending migrations</p>
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-sm"><Activity className="h-4 w-4" /> Oldest unprocessed event</CardTitle>
+          </CardHeader>
+          <CardContent className="text-2xl font-semibold">{formatAge(queue?.oldestUnprocessedEventAgeSeconds ?? null)}</CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-sm"><AlertTriangle className="h-4 w-4" /> Dead-lettered</CardTitle>
+          </CardHeader>
+          <CardContent className="text-2xl font-semibold">{statusCounts.DEAD_LETTERED ?? '—'}</CardContent>
+        </Card>
       </div>
 
-      <Card className="bg-white">
+      <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Activity className="w-5 h-5 text-[#44208C]" />
-            Live Telemetry Log
-          </CardTitle>
-          <CardDescription>Recent system events and heartbeat checks.</CardDescription>
+          <CardTitle>Platform event queue</CardTitle>
+          <CardDescription>Events remain pending until a registered consumer completes and acknowledges them.</CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="space-y-3 text-sm font-mono bg-slate-950 text-emerald-400 p-4 rounded-xl h-64 overflow-y-auto">
-            <div>[10:45:01] INFO  - ASP.NET API Heartbeat OK (42ms)</div>
-            <div>[10:45:03] INFO  - PostgreSQL Connection Pool: 14/100 active</div>
-            <div>[10:45:10] WARN  - LiveKit Edge (Frankfurt) experiencing high jitter (240ms)</div>
-            <div>[10:45:15] INFO  - Python AI Worker successfully processed 12 LLM generations</div>
-            <div>[10:45:22] INFO  - Database Vacuum completed successfully</div>
-            <div>[10:45:30] INFO  - All systems operational.</div>
-          </div>
+        <CardContent className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
+          {['PENDING', 'PROCESSING', 'RETRYING', 'PROCESSED', 'DEAD_LETTERED'].map((status) => (
+            <div key={status} className="rounded-md border p-3">
+              <div className="text-xs text-slate-500">{status.replace('_', ' ')}</div>
+              <div className="mt-1 text-xl font-semibold">{statusCounts[status] ?? '—'}</div>
+            </div>
+          ))}
         </CardContent>
       </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Dead-lettered events</CardTitle>
+          <CardDescription>Payloads are intentionally hidden. Retry is audited and reuses the existing event ID.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {deadLetters.length === 0 ? (
+            <p className="text-sm text-slate-500">No dead-lettered events were returned.</p>
+          ) : (
+            <div className="space-y-3">
+              {deadLetters.map((event) => (
+                <div key={event.eventId} className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">
+                  <div className="min-w-0">
+                    <div className="font-medium">{event.eventType} <span className="text-xs text-slate-500">v{event.schemaVersion}</span></div>
+                    <div className="break-all text-xs text-slate-500">
+                      ID {event.eventId} | {event.retryCount} attempts | {new Date(event.createdAtUtc).toLocaleString()}
+                    </div>
+                    {event.lastError && <div className="mt-1 text-xs text-amber-700">Failure: {event.lastError}</div>}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void retryEvent(event.eventId)}
+                    disabled={retryingEventId !== null}
+                  >
+                    {retryingEventId === event.eventId ? 'Queueing...' : 'Retry'}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <p className="text-xs text-slate-500">
+        AI, LiveKit, frontend/Android journeys, and worker-provider health are not yet connected to this telemetry view; they are not represented as healthy.
+      </p>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 using LampOfWisdom.Backend.Data;
 using LampOfWisdom.Backend.Models;
+using LampOfWisdom.Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -7,7 +8,6 @@ using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 
 namespace LampOfWisdom.Backend.Controllers;
 
@@ -43,11 +43,16 @@ public class ParentChildController : ControllerBase
 {
     private readonly LampDbContext _db;
     private readonly UserManager<LampUser> _users;
+    private readonly IPlatformNervousSystemBroker _platformEvents;
 
-    public ParentChildController(LampDbContext db, UserManager<LampUser> users)
+    public ParentChildController(
+        LampDbContext db,
+        UserManager<LampUser> users,
+        IPlatformNervousSystemBroker platformEvents)
     {
         _db = db;
         _users = users;
+        _platformEvents = platformEvents;
     }
 
     /// <summary>Parent linking is unavailable until identity verification and durable relationship storage are configured.</summary>
@@ -86,17 +91,17 @@ public class ParentChildController : ControllerBase
             Status = "PENDING_VERIFICATION"
         };
         _db.ParentLearnerLinks.Add(link);
-        _db.OutboxEvents.Add(new OutboxEventEntity
-        {
-            EventType = "guardian.link-verification.requested",
-            CorrelationId = Guid.NewGuid().ToString("N"),
-            PayloadJson = JsonSerializer.Serialize(new
+        _platformEvents.EnqueueEvent(
+            "guardian.link-verification.requested",
+            new
             {
                 linkId = link.LinkId,
                 parentId,
                 learnerId = learner.Id
-            })
-        });
+            },
+            HttpContext.TraceIdentifier,
+            aggregateId: link.LinkId,
+            aggregateSequence: 1);
         await _db.SaveChangesAsync();
 
         return Accepted(new

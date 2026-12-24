@@ -54,54 +54,6 @@ interface ReadingContent {
   isDownloadable: boolean;
 }
 
-const FALLBACK_BOOKS: Book[] = [
-  {
-    bookId: 'bk_math_12',
-    title: 'Grade 12 Mathematics CAPS Master Guide',
-    author: 'Nkanyezi Academic Publishing Department',
-    publisher: 'Lamp of Wisdom Press',
-    isbn: '978-0-620-99881-1',
-    subject: 'Mathematics',
-    grade: 'Grade 12',
-    curriculum: 'CAPS',
-    annualPriceZAR: 150,
-    coverImageUrl: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&q=80&w=400',
-    description: 'Comprehensive CAPS & IEB Grade 12 Mathematics guide covering Differential Calculus, Analytical Geometry, Functions, Trigonometry and Statistics with fully worked step-by-step exam solutions.',
-    pageCount: 380,
-    isDownloadablePdf: false
-  },
-  {
-    bookId: 'bk_phys_12',
-    title: 'Physical Sciences Grade 12 Textbook & Exam Prep',
-    author: 'Prof. S. Dlamini & Dr. M. Botha',
-    publisher: 'Lamp of Wisdom Press',
-    isbn: '978-0-620-99882-8',
-    subject: 'Physical Sciences',
-    grade: 'Grade 12',
-    curriculum: 'CAPS / IEB',
-    annualPriceZAR: 150,
-    coverImageUrl: 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&q=80&w=400',
-    description: 'Complete Physics and Chemistry textbook featuring Newton\'s Laws, Momentum, Organic Chemistry, Electrochemistry and Chemical Systems with Socratic AI guidance.',
-    pageCount: 420,
-    isDownloadablePdf: false
-  },
-  {
-    bookId: 'bk_life_12',
-    title: 'Life Sciences Grade 12 Study Companion',
-    author: 'Dr. E. van der Merwe',
-    publisher: 'Lamp of Wisdom Press',
-    isbn: '978-0-620-99883-5',
-    subject: 'Life Sciences',
-    grade: 'Grade 12',
-    curriculum: 'CAPS',
-    annualPriceZAR: 150,
-    coverImageUrl: 'https://images.unsplash.com/photo-1530210124550-912dc1381cb8?auto=format&fit=crop&q=80&w=400',
-    description: 'In-depth coverage of DNA Replication, Genetics, Human Evolution, Endocrine System, and Environmental Studies designed for distinction pass performance.',
-    pageCount: 310,
-    isDownloadablePdf: false
-  }
-];
-
 const CHAPTER_CONTENTS: Record<string, string> = {
   'Chapter 1: Core Fundamentals': `
     <h2>Chapter 1: Core Fundamentals & Differential Calculus</h2>
@@ -156,7 +108,7 @@ const CHAPTER_CONTENTS: Record<string, string> = {
 
 export default function DigitalLibrary() {
   const { user } = useAuth();
-  const [books, setBooks] = useState<Book[]>(FALLBACK_BOOKS);
+  const [books, setBooks] = useState<Book[]>([]);
   const [myBooks, setMyBooks] = useState<Book[]>([]);
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [readingContent, setReadingContent] = useState<ReadingContent | null>(null);
@@ -170,6 +122,7 @@ export default function DigitalLibrary() {
   const [showToc, setShowToc] = useState(true);
   const [showAiAssistant, setShowAiAssistant] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [catalogueError, setCatalogueError] = useState<string | null>(null);
 
   const [aiQuery, setAiQuery] = useState('');
   const [isAiThinking, setIsAiThinking] = useState(false);
@@ -179,16 +132,22 @@ export default function DigitalLibrary() {
 
   const fetchCatalogue = useCallback(async () => {
     try {
-      const res = await apiFetch(apiUrl('/api/v1/academic/library/books'));
+      if (!user?.id) {
+        throw new Error('Sign in to check Digital Library availability.');
+      }
+      const res = await apiFetch(apiUrl(`/api/v1/academic/library/books?learnerId=${encodeURIComponent(user.id)}`));
       if (!res.ok) {
-        throw new Error(`Library catalogue request failed (${res.status}).`);
+        const result = await res.json().catch(() => null) as { message?: string } | null;
+        throw new Error(result?.message ?? `Library catalogue request failed (${res.status}).`);
       }
       const data: Book[] = await res.json();
       setBooks(data);
+      setCatalogueError(null);
     } catch (err) {
-      console.error('Failed to fetch library catalogue.', err);
+      setBooks([]);
+      setCatalogueError(err instanceof Error ? err.message : 'Library catalogue request failed.');
     }
-  }, []);
+  }, [user?.id]);
 
   const fetchLearnerBooks = useCallback(async () => {
     try {
@@ -287,6 +246,16 @@ export default function DigitalLibrary() {
     const matchesCat = selectedCategory === 'All' || b.subject.toLowerCase().includes(selectedCategory.toLowerCase());
     return matchesSearch && matchesCat;
   });
+
+  if (catalogueError) {
+    return (
+      <div className="mx-auto max-w-3xl rounded-xl border border-amber-200 bg-amber-50 p-6 text-slate-900">
+        <h1 className="text-xl font-bold">Digital Library unavailable</h1>
+        <p className="mt-2 text-sm" role="status">{catalogueError}</p>
+        <p className="mt-2 text-sm text-slate-700">No sample books or rental eligibility are shown as real catalogue records.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 text-[#11152B] font-sans">

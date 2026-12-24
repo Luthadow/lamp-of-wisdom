@@ -54,6 +54,12 @@ public class LampDbContext : IdentityDbContext<LampUser>
     public DbSet<InstitutionSubjectOfferingEntity> InstitutionSubjectOfferings => Set<InstitutionSubjectOfferingEntity>();
     public DbSet<LearnerSubjectEnrollmentEntity> LearnerSubjectEnrollments => Set<LearnerSubjectEnrollmentEntity>();
     public DbSet<LearnerAdditionalSubjectInterestEntity> LearnerAdditionalSubjectInterests => Set<LearnerAdditionalSubjectInterestEntity>();
+    public DbSet<TutorLearnerInvitationEntity> TutorLearnerInvitations => Set<TutorLearnerInvitationEntity>();
+    public DbSet<TutorLearnerAssignmentEntity> TutorLearnerAssignments => Set<TutorLearnerAssignmentEntity>();
+    public DbSet<ClassroomSessionEntity> ClassroomSessions => Set<ClassroomSessionEntity>();
+    public DbSet<ClassroomRoomProvisioningEntity> ClassroomRoomProvisionings => Set<ClassroomRoomProvisioningEntity>();
+    public DbSet<ClassroomParticipantEntity> ClassroomParticipants => Set<ClassroomParticipantEntity>();
+    public DbSet<LiveKitWebhookEventEntity> LiveKitWebhookEvents => Set<LiveKitWebhookEventEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -540,17 +546,59 @@ public class LampDbContext : IdentityDbContext<LampUser>
         // 7. Outbox Events Entity Configuration
         modelBuilder.Entity<OutboxEventEntity>(entity =>
         {
-            entity.ToTable("platform_outbox_events");
+            entity.ToTable("platform_outbox_events", table =>
+            {
+                table.HasCheckConstraint("ck_outbox_schema_version", "\"SchemaVersion\" > 0");
+                table.HasCheckConstraint("ck_outbox_retry_count", "\"RetryCount\" >= 0");
+                table.HasCheckConstraint(
+                    "ck_outbox_status",
+                    "\"Status\" IN ('PENDING', 'PROCESSING', 'RETRYING', 'PROCESSED', 'DEAD_LETTERED')");
+                table.HasCheckConstraint(
+                    "ck_outbox_processed_status",
+                    "(\"Status\" = 'PROCESSED') = \"Processed\"");
+                table.HasCheckConstraint(
+                    "ck_outbox_lease_state",
+                    "(\"Status\" = 'PROCESSING' AND \"LeaseOwner\" IS NOT NULL AND \"LeaseExpiresAtUtc\" IS NOT NULL) OR " +
+                    "(\"Status\" <> 'PROCESSING' AND \"LeaseOwner\" IS NULL AND \"LeaseExpiresAtUtc\" IS NULL)");
+                table.HasCheckConstraint(
+                    "ck_outbox_aggregate_sequence",
+                    "\"AggregateSequence\" IS NULL OR \"AggregateSequence\" > 0");
+            });
             entity.HasKey(e => e.EventId);
             entity.HasIndex(e => new { e.Processed, e.CreatedAtUtc }).HasDatabaseName("idx_outbox_unprocessed");
+            entity.Property(e => e.Status).HasMaxLength(24).HasDefaultValue(OutboxEventStatuses.Pending).IsRequired();
+            entity.Property(e => e.EventType).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.CorrelationId).HasMaxLength(128).IsRequired();
+            entity.Property(e => e.CausationId).HasMaxLength(128);
+            entity.Property(e => e.AggregateId).HasMaxLength(200);
+            entity.Property(e => e.SchemaVersion).HasDefaultValue(1);
+            entity.Property(e => e.LeaseOwner).HasMaxLength(200);
+            entity.Property(e => e.LastError).HasMaxLength(2000);
+            entity.Property(e => e.NextAttemptAtUtc).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.HasIndex(e => new { e.Status, e.EventType, e.NextAttemptAtUtc, e.CreatedAtUtc })
+                .HasDatabaseName("idx_outbox_dispatch");
+            entity.HasIndex(e => new { e.AggregateId, e.AggregateSequence })
+                .IsUnique()
+                .HasFilter("\"AggregateId\" IS NOT NULL AND \"AggregateSequence\" IS NOT NULL")
+                .HasDatabaseName("ux_outbox_aggregate_sequence");
         });
 
         // 8. Platform Notifications Entity Configuration
         modelBuilder.Entity<PlatformNotificationEntity>(entity =>
         {
-            entity.ToTable("platform_notifications");
+            entity.ToTable("platform_notifications", table =>
+            {
+                table.HasCheckConstraint(
+                    "ck_notification_delivery_status",
+                    "\"DeliveryStatus\" IN ('PENDING', 'PROCESSING', 'RETRYING', 'DELIVERED', 'FAILED', 'DEAD_LETTERED')");
+                table.HasCheckConstraint("ck_notification_delivery_attempts", "\"DeliveryAttemptCount\" >= 0");
+            });
             entity.HasKey(e => e.NotificationId);
             entity.HasIndex(e => new { e.RecipientId, e.IsRead }).HasDatabaseName("idx_notif_recipient");
+            entity.Property(e => e.DeliveryStatus).HasMaxLength(24).HasDefaultValue("PENDING").IsRequired();
+            entity.Property(e => e.LastDeliveryError).HasMaxLength(2000);
+            entity.HasIndex(e => new { e.DeliveryStatus, e.NextDeliveryAttemptAtUtc })
+                .HasDatabaseName("idx_notification_delivery");
         });
 
         // 9. Inbox Receipts Entity Configuration (Idempotency Protection)
@@ -697,6 +745,180 @@ public class LampDbContext : IdentityDbContext<LampUser>
             entity.HasOne<CurriculumSubjectRecordEntity>().WithMany().HasForeignKey(e => e.SubjectId).OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(e => new { e.LearnerId, e.SubjectId }).IsUnique();
         });
+
+        modelBuilder.Entity<TutorLearnerInvitationEntity>(entity =>
+        {
+            entity.ToTable("tutor_learner_invitations", table =>
+            {
+                table.HasCheckConstraint(
+                    "ck_tutor_learner_invitation_status",
+                    "\"Status\" IN ('PENDING', 'ACCEPTED', 'DECLINED', 'EXPIRED', 'REVOKED')");
+                table.HasCheckConstraint("ck_tutor_learner_invitation_grade", "\"Grade\" BETWEEN 4 AND 12");
+                table.HasCheckConstraint("ck_tutor_learner_invitation_revision", "\"Revision\" >= 1");
+                table.HasCheckConstraint(
+                    "ck_tutor_learner_invitation_expiry",
+                    "\"ExpiresAtUtc\" > \"CreatedAtUtc\"");
+            });
+            entity.HasKey(e => e.InvitationId);
+            entity.Property(e => e.TutorId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.LearnerId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.SubjectId).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.Curriculum).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.CurriculumVersion).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(24).IsRequired();
+            entity.Property(e => e.Revision).IsConcurrencyToken();
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.TutorId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.LearnerId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CurriculumSubjectRecordEntity>().WithMany().HasForeignKey(e => e.SubjectId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.TutorId, e.LearnerId, e.SubjectId, e.AcademicYear })
+                .IsUnique()
+                .HasFilter("\"Status\" = 'PENDING'")
+                .HasDatabaseName("ux_tutor_learner_pending_invitation");
+            entity.HasIndex(e => new { e.LearnerId, e.Status, e.ExpiresAtUtc })
+                .HasDatabaseName("idx_tutor_learner_pending_invitations");
+        });
+
+        modelBuilder.Entity<TutorLearnerAssignmentEntity>(entity =>
+        {
+            entity.ToTable("tutor_learner_assignments", table =>
+            {
+                table.HasCheckConstraint(
+                    "ck_tutor_learner_assignment_status",
+                    "\"Status\" IN ('ACTIVE', 'SUSPENDED', 'COMPLETED', 'REVOKED')");
+                table.HasCheckConstraint("ck_tutor_learner_assignment_grade", "\"Grade\" BETWEEN 4 AND 12");
+                table.HasCheckConstraint("ck_tutor_learner_assignment_revision", "\"Revision\" >= 1");
+                table.HasCheckConstraint(
+                    "ck_tutor_learner_assignment_expiry",
+                    "\"ExpiresAtUtc\" IS NULL OR \"ExpiresAtUtc\" > \"EffectiveAtUtc\"");
+            });
+            entity.HasKey(e => e.AssignmentId);
+            entity.Property(e => e.TutorId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.LearnerId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.SubjectId).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.Curriculum).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.CurriculumVersion).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(24).IsRequired();
+            entity.Property(e => e.Revision).IsConcurrencyToken();
+            entity.HasOne<TutorLearnerInvitationEntity>().WithOne()
+                .HasForeignKey<TutorLearnerAssignmentEntity>(e => e.InvitationId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.TutorId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.LearnerId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CurriculumSubjectRecordEntity>().WithMany().HasForeignKey(e => e.SubjectId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.TutorId, e.LearnerId, e.SubjectId, e.AcademicYear })
+                .IsUnique()
+                .HasFilter("\"Status\" = 'ACTIVE'")
+                .HasDatabaseName("ux_tutor_learner_active_assignment");
+            entity.HasIndex(e => new { e.LearnerId, e.Status, e.AcademicYear })
+                .HasDatabaseName("idx_tutor_learner_assignments_learner");
+        });
+
+        modelBuilder.Entity<ClassroomSessionEntity>(entity =>
+        {
+            entity.ToTable("classroom_sessions", table =>
+            {
+                table.HasCheckConstraint(
+                    "ck_classroom_session_status",
+                    "\"Status\" IN ('SCHEDULED', 'LIVE', 'ENDED', 'CANCELLED')");
+                table.HasCheckConstraint("ck_classroom_session_grade", "\"Grade\" BETWEEN 4 AND 12");
+                table.HasCheckConstraint("ck_classroom_session_academic_year", "\"AcademicYear\" BETWEEN 2000 AND 2100");
+                table.HasCheckConstraint("ck_classroom_session_duration", "\"DurationMinutes\" BETWEEN 15 AND 180");
+                table.HasCheckConstraint("ck_classroom_session_capacity", "\"MaxLearners\" BETWEEN 1 AND 400");
+                table.HasCheckConstraint(
+                    "ck_classroom_session_admitted_count",
+                    "\"AdmittedLearnerCount\" BETWEEN 0 AND \"MaxLearners\"");
+                table.HasCheckConstraint("ck_classroom_session_revision", "\"Revision\" >= 1");
+            });
+            entity.HasKey(e => e.SessionId);
+            entity.Property(e => e.TutorId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.SubjectId).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.Curriculum).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.CurriculumVersion).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.Title).HasMaxLength(180).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(24).IsRequired();
+            entity.Property(e => e.RoomName).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Revision).IsConcurrencyToken();
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.TutorId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CurriculumSubjectRecordEntity>().WithMany().HasForeignKey(e => e.SubjectId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.Status, e.StartsAtUtc }).HasDatabaseName("idx_classroom_sessions_status_start");
+            entity.HasIndex(e => e.RoomName).IsUnique().HasDatabaseName("ux_classroom_sessions_room");
+        });
+
+        modelBuilder.Entity<ClassroomRoomProvisioningEntity>(entity =>
+        {
+            entity.ToTable("classroom_room_provisionings", table =>
+            {
+                table.HasCheckConstraint(
+                    "ck_classroom_room_provisioning_status",
+                    "\"Status\" IN ('PENDING', 'READY', 'CLEANUP_PENDING', 'CLOSED')");
+                table.HasCheckConstraint(
+                    "ck_classroom_room_provisioning_capacity",
+                    "\"MaxParticipants\" BETWEEN 2 AND 401");
+                table.HasCheckConstraint(
+                    "ck_classroom_room_provisioning_attempts",
+                    "\"AttemptCount\" >= 0");
+            });
+            entity.HasKey(e => e.SessionId);
+            entity.Property(e => e.RoomName).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(24).IsRequired();
+            entity.Property(e => e.RoomSid).HasMaxLength(128);
+            entity.Property(e => e.LastError).HasMaxLength(500);
+            entity.HasOne<ClassroomSessionEntity>().WithOne()
+                .HasForeignKey<ClassroomRoomProvisioningEntity>(e => e.SessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => e.RoomName).IsUnique().HasDatabaseName("ux_classroom_room_provisionings_room");
+            entity.HasIndex(e => new { e.Status, e.NextAttemptAtUtc })
+                .HasDatabaseName("idx_classroom_room_provisionings_retry");
+        });
+
+        modelBuilder.Entity<ClassroomParticipantEntity>(entity =>
+        {
+            entity.ToTable("classroom_participants", table =>
+            {
+                table.HasCheckConstraint("ck_classroom_participant_role", "\"Role\" IN ('TUTOR', 'LEARNER')");
+                table.HasCheckConstraint("ck_classroom_participant_token_count", "\"TokenIssuanceCount\" >= 1");
+            });
+            entity.HasKey(e => e.ParticipantId);
+            entity.Property(e => e.UserId).HasMaxLength(450).IsRequired();
+            entity.Property(e => e.Role).HasMaxLength(16).IsRequired();
+            entity.Property(e => e.RevocationReason).HasMaxLength(500);
+            entity.HasOne<ClassroomSessionEntity>().WithMany()
+                .HasForeignKey(e => e.SessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.SessionId, e.UserId }).IsUnique().HasDatabaseName("ux_classroom_participant");
+            entity.HasIndex(e => new { e.SessionId, e.RevokedAtUtc }).HasDatabaseName("idx_classroom_participant_revocation");
+        });
+
+        modelBuilder.Entity<LiveKitWebhookEventEntity>(entity =>
+        {
+            entity.ToTable("livekit_webhook_events", table =>
+            {
+                table.HasCheckConstraint(
+                    "ck_livekit_webhook_payload_hash",
+                    "length(\"PayloadSha256\") = 64");
+                table.HasCheckConstraint(
+                    "ck_livekit_webhook_event_type",
+                    "\"EventType\" IN ('room_started', 'room_finished', 'participant_joined', 'participant_left', 'participant_connection_aborted')");
+            });
+            entity.HasKey(e => e.EventId);
+            entity.Property(e => e.EventId).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.EventType).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.RoomName).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.RoomSid).HasMaxLength(128);
+            entity.Property(e => e.ParticipantIdentity).HasMaxLength(450);
+            entity.Property(e => e.ParticipantSid).HasMaxLength(128);
+            entity.Property(e => e.ParticipantRole).HasMaxLength(16);
+            entity.Property(e => e.PayloadSha256).HasMaxLength(64).IsRequired();
+            entity.Property(e => e.IgnoredReason).HasMaxLength(256);
+            entity.HasOne<ClassroomSessionEntity>().WithMany()
+                .HasForeignKey(e => e.SessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.SessionId, e.EventCreatedAtUtc })
+                .HasDatabaseName("idx_livekit_webhook_session_time");
+            entity.HasIndex(e => new { e.SessionId, e.ParticipantIdentity, e.EventCreatedAtUtc })
+                .HasDatabaseName("idx_livekit_webhook_attendance");
+        });
     }
 }
 
@@ -795,11 +1017,29 @@ public class OutboxEventEntity
     public string EventId { get; set; } = Guid.NewGuid().ToString();
     public string EventType { get; set; } = string.Empty;
     public string CorrelationId { get; set; } = string.Empty;
+    public string? CausationId { get; set; }
+    public string? AggregateId { get; set; }
+    public long? AggregateSequence { get; set; }
+    public int SchemaVersion { get; set; } = 1;
     public string PayloadJson { get; set; } = string.Empty;
+    public string Status { get; set; } = OutboxEventStatuses.Pending;
     public bool Processed { get; set; } = false;
     public int RetryCount { get; set; } = 0;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime NextAttemptAtUtc { get; set; } = DateTime.UtcNow;
+    public string? LeaseOwner { get; set; }
+    public DateTime? LeaseExpiresAtUtc { get; set; }
+    public string? LastError { get; set; }
     public DateTime? ProcessedAtUtc { get; set; }
+}
+
+public static class OutboxEventStatuses
+{
+    public const string Pending = "PENDING";
+    public const string Processing = "PROCESSING";
+    public const string Retrying = "RETRYING";
+    public const string Processed = "PROCESSED";
+    public const string DeadLettered = "DEAD_LETTERED";
 }
 
 public class PlatformNotificationEntity
@@ -812,6 +1052,12 @@ public class PlatformNotificationEntity
     public string? RelatedEntityId { get; set; }
     public bool IsRead { get; set; } = false;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public string DeliveryStatus { get; set; } = "PENDING";
+    public int DeliveryAttemptCount { get; set; }
+    public DateTime? LastDeliveryAttemptAtUtc { get; set; }
+    public DateTime? NextDeliveryAttemptAtUtc { get; set; }
+    public DateTime? DeliveredAtUtc { get; set; }
+    public string? LastDeliveryError { get; set; }
 }
 
 public class InboxReceiptEntity
@@ -821,6 +1067,7 @@ public class InboxReceiptEntity
     public string EventType { get; set; } = string.Empty;
     public string Status { get; set; } = "PROCESSED";
     public DateTime ReceivedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? ProcessedAtUtc { get; set; }
 }
 
 public class AccountSecurityTokenEntity

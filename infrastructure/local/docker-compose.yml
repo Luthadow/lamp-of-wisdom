@@ -15,7 +15,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U lamp_admin -d lamp_wisdom_local"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-lamp_admin} -d $${POSTGRES_DB:-lamp_wisdom_local}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -31,7 +31,8 @@ services:
     volumes:
       - ./livekit.yaml:/etc/livekit.yaml
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
   backend:
     build:
@@ -49,9 +50,9 @@ services:
       - PayFast__MerchantKey=${PAYFAST_MERCHANT_KEY}
       - PayFast__Passphrase=${PAYFAST_PASSPHRASE}
       - PayFast__Environment=${PAYFAST_ENVIRONMENT:-sandbox}
-      - LiveKit__ApiKey=${LIVEKIT_API_KEY:-devkey}
-      - LiveKit__ApiSecret=${LIVEKIT_API_SECRET:-secret}
-      - LiveKit__Url=${LIVEKIT_URL:-ws://localhost:7880}
+      - LiveKit__ApiKey=${LIVEKIT_API_KEY:-lk_mock_api_key}
+      - LiveKit__ApiSecret=${LIVEKIT_API_SECRET:-lk_mock_api_secret_2026_secure_local_dev}
+      - LiveKit__Url=${LIVEKIT_URL:-ws://livekit:7880}
       - CommercialActivationSwitches__SubscriptionPaymentActivation=false
       - CommercialActivationSwitches__RecurringBillingActivation=false
       - CommercialActivationSwitches__AddOnPurchaseActivation=false
@@ -59,7 +60,8 @@ services:
       - CommercialActivationSwitches__BankTransferActivation=false
       - ConnectionStrings__DefaultConnection=Host=postgres;Database=${POSTGRES_DB:-lamp_wisdom_local};Username=${POSTGRES_USER:-lamp_admin};Password=${POSTGRES_PASSWORD}
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
   ai_fastapi:
     build:
@@ -75,7 +77,8 @@ services:
       - OPENAI_MODEL_DEFAULT=${OPENAI_MODEL_DEFAULT:-gpt-4o-mini}
       - ENVIRONMENT=development
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
 volumes:
   postgres_data:

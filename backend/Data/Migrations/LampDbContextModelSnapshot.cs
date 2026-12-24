@@ -261,6 +261,235 @@ namespace LampOfWisdom.Backend.Data.Migrations
                     b.ToTable("ai_usage_records", (string)null);
                 });
 
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.ClassroomParticipantEntity", b =>
+                {
+                    b.Property<Guid>("ParticipantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("FirstAdmittedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("LastTokenExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("LastTokenIssuedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RevocationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("RevokedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("TokenIssuanceCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("ParticipantId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("SessionId", "RevokedAtUtc")
+                        .HasDatabaseName("idx_classroom_participant_revocation");
+
+                    b.HasIndex("SessionId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_classroom_participant");
+
+                    b.ToTable("classroom_participants", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_classroom_participant_role", "\"Role\" IN ('TUTOR', 'LEARNER')");
+
+                            t.HasCheckConstraint("ck_classroom_participant_token_count", "\"TokenIssuanceCount\" >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.ClassroomRoomProvisioningEntity", b =>
+                {
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("EmptyTimeoutSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("LastAttemptAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("MaxParticipants")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("NextAttemptAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("ProvisionedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RoomName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("RoomSid")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("SessionId");
+
+                    b.HasIndex("RoomName")
+                        .IsUnique()
+                        .HasDatabaseName("ux_classroom_room_provisionings_room");
+
+                    b.HasIndex("Status", "NextAttemptAtUtc")
+                        .HasDatabaseName("idx_classroom_room_provisionings_retry");
+
+                    b.ToTable("classroom_room_provisionings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_classroom_room_provisioning_attempts", "\"AttemptCount\" >= 0");
+
+                            t.HasCheckConstraint("ck_classroom_room_provisioning_capacity", "\"MaxParticipants\" BETWEEN 2 AND 401");
+
+                            t.HasCheckConstraint("ck_classroom_room_provisioning_status", "\"Status\" IN ('PENDING', 'READY', 'CLEANUP_PENDING', 'CLOSED')");
+                        });
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.ClassroomSessionEntity", b =>
+                {
+                    b.Property<Guid>("SessionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AcademicYear")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AdmittedLearnerCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Curriculum")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("CurriculumVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("EndedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Grade")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MaxLearners")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RoomName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset?>("StartedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("StartsAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("SubjectId")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<DateTimeOffset?>("TutorDisconnectedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TutorId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("SessionId");
+
+                    b.HasIndex("RoomName")
+                        .IsUnique()
+                        .HasDatabaseName("ux_classroom_sessions_room");
+
+                    b.HasIndex("SubjectId");
+
+                    b.HasIndex("TutorId");
+
+                    b.HasIndex("Status", "StartsAtUtc")
+                        .HasDatabaseName("idx_classroom_sessions_status_start");
+
+                    b.ToTable("classroom_sessions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_classroom_session_academic_year", "\"AcademicYear\" BETWEEN 2000 AND 2100");
+
+                            t.HasCheckConstraint("ck_classroom_session_admitted_count", "\"AdmittedLearnerCount\" BETWEEN 0 AND \"MaxLearners\"");
+
+                            t.HasCheckConstraint("ck_classroom_session_capacity", "\"MaxLearners\" BETWEEN 1 AND 400");
+
+                            t.HasCheckConstraint("ck_classroom_session_duration", "\"DurationMinutes\" BETWEEN 15 AND 180");
+
+                            t.HasCheckConstraint("ck_classroom_session_grade", "\"Grade\" BETWEEN 4 AND 12");
+
+                            t.HasCheckConstraint("ck_classroom_session_revision", "\"Revision\" >= 1");
+
+                            t.HasCheckConstraint("ck_classroom_session_status", "\"Status\" IN ('SCHEDULED', 'LIVE', 'ENDED', 'CANCELLED')");
+                        });
+                });
+
             modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumAssessmentRequirementEntity", b =>
                 {
                     b.Property<Guid>("RequirementId")
@@ -10899,6 +11128,9 @@ namespace LampOfWisdom.Backend.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("ProcessedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("ReceivedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -11054,21 +11286,119 @@ namespace LampOfWisdom.Backend.Data.Migrations
                     b.ToTable("learner_subject_enrollments", (string)null);
                 });
 
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.LiveKitWebhookEventEntity", b =>
+                {
+                    b.Property<string>("EventId")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<bool>("CountsTowardAttendance")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("EventCreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("IgnoredReason")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("ParticipantIdentity")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("ParticipantRole")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("ParticipantSid")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("PayloadSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("ReceivedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RoomName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("RoomSid")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("EventId");
+
+                    b.HasIndex("SessionId", "EventCreatedAtUtc")
+                        .HasDatabaseName("idx_livekit_webhook_session_time");
+
+                    b.HasIndex("SessionId", "ParticipantIdentity", "EventCreatedAtUtc")
+                        .HasDatabaseName("idx_livekit_webhook_attendance");
+
+                    b.ToTable("livekit_webhook_events", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_livekit_webhook_event_type", "\"EventType\" IN ('room_started', 'room_finished', 'participant_joined', 'participant_left', 'participant_connection_aborted')");
+
+                            t.HasCheckConstraint("ck_livekit_webhook_payload_hash", "length(\"PayloadSha256\") = 64");
+                        });
+                });
+
             modelBuilder.Entity("LampOfWisdom.Backend.Data.OutboxEventEntity", b =>
                 {
                     b.Property<string>("EventId")
                         .HasColumnType("text");
 
+                    b.Property<string>("AggregateId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<long?>("AggregateSequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("CausationId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
                     b.Property<string>("CorrelationId")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("EventType")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime?>("LeaseExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LeaseOwner")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("NextAttemptAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<string>("PayloadJson")
                         .IsRequired()
@@ -11083,12 +11413,45 @@ namespace LampOfWisdom.Backend.Data.Migrations
                     b.Property<int>("RetryCount")
                         .HasColumnType("integer");
 
+                    b.Property<int>("SchemaVersion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasDefaultValue("PENDING");
+
                     b.HasKey("EventId");
+
+                    b.HasIndex("AggregateId", "AggregateSequence")
+                        .IsUnique()
+                        .HasDatabaseName("ux_outbox_aggregate_sequence")
+                        .HasFilter("\"AggregateId\" IS NOT NULL AND \"AggregateSequence\" IS NOT NULL");
 
                     b.HasIndex("Processed", "CreatedAtUtc")
                         .HasDatabaseName("idx_outbox_unprocessed");
 
-                    b.ToTable("platform_outbox_events", (string)null);
+                    b.HasIndex("Status", "EventType", "NextAttemptAtUtc", "CreatedAtUtc")
+                        .HasDatabaseName("idx_outbox_dispatch");
+
+                    b.ToTable("platform_outbox_events", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_outbox_aggregate_sequence", "\"AggregateSequence\" IS NULL OR \"AggregateSequence\" > 0");
+
+                            t.HasCheckConstraint("ck_outbox_lease_state", "(\"Status\" = 'PROCESSING' AND \"LeaseOwner\" IS NOT NULL AND \"LeaseExpiresAtUtc\" IS NOT NULL) OR (\"Status\" <> 'PROCESSING' AND \"LeaseOwner\" IS NULL AND \"LeaseExpiresAtUtc\" IS NULL)");
+
+                            t.HasCheckConstraint("ck_outbox_processed_status", "(\"Status\" = 'PROCESSED') = \"Processed\"");
+
+                            t.HasCheckConstraint("ck_outbox_retry_count", "\"RetryCount\" >= 0");
+
+                            t.HasCheckConstraint("ck_outbox_schema_version", "\"SchemaVersion\" > 0");
+
+                            t.HasCheckConstraint("ck_outbox_status", "\"Status\" IN ('PENDING', 'PROCESSING', 'RETRYING', 'PROCESSED', 'DEAD_LETTERED')");
+                        });
                 });
 
             modelBuilder.Entity("LampOfWisdom.Backend.Data.ParentLearnerLinkEntity", b =>
@@ -11143,12 +11506,35 @@ namespace LampOfWisdom.Backend.Data.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("DeliveredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DeliveryAttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DeliveryStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasDefaultValue("PENDING");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<bool>("IsRead")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LastDeliveryAttemptAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastDeliveryError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime?>("NextDeliveryAttemptAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("RecipientId")
                         .IsRequired()
@@ -11163,10 +11549,18 @@ namespace LampOfWisdom.Backend.Data.Migrations
 
                     b.HasKey("NotificationId");
 
+                    b.HasIndex("DeliveryStatus", "NextDeliveryAttemptAtUtc")
+                        .HasDatabaseName("idx_notification_delivery");
+
                     b.HasIndex("RecipientId", "IsRead")
                         .HasDatabaseName("idx_notif_recipient");
 
-                    b.ToTable("platform_notifications", (string)null);
+                    b.ToTable("platform_notifications", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_notification_delivery_attempts", "\"DeliveryAttemptCount\" >= 0");
+
+                            t.HasCheckConstraint("ck_notification_delivery_status", "\"DeliveryStatus\" IN ('PENDING', 'PROCESSING', 'RETRYING', 'DELIVERED', 'FAILED', 'DEAD_LETTERED')");
+                        });
                 });
 
             modelBuilder.Entity("LampOfWisdom.Backend.Data.RefreshTokenEntity", b =>
@@ -11431,6 +11825,173 @@ namespace LampOfWisdom.Backend.Data.Migrations
                         .HasDatabaseName("idx_tutor_application_reviews_history");
 
                     b.ToTable("tutor_application_reviews", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.TutorLearnerAssignmentEntity", b =>
+                {
+                    b.Property<Guid>("AssignmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AcademicYear")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Curriculum")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("CurriculumVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTimeOffset>("EffectiveAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Grade")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("InvitationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("LearnerId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("SubjectId")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("TutorId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("AssignmentId");
+
+                    b.HasIndex("InvitationId")
+                        .IsUnique();
+
+                    b.HasIndex("SubjectId");
+
+                    b.HasIndex("LearnerId", "Status", "AcademicYear")
+                        .HasDatabaseName("idx_tutor_learner_assignments_learner");
+
+                    b.HasIndex("TutorId", "LearnerId", "SubjectId", "AcademicYear")
+                        .IsUnique()
+                        .HasDatabaseName("ux_tutor_learner_active_assignment")
+                        .HasFilter("\"Status\" = 'ACTIVE'");
+
+                    b.ToTable("tutor_learner_assignments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tutor_learner_assignment_expiry", "\"ExpiresAtUtc\" IS NULL OR \"ExpiresAtUtc\" > \"EffectiveAtUtc\"");
+
+                            t.HasCheckConstraint("ck_tutor_learner_assignment_grade", "\"Grade\" BETWEEN 4 AND 12");
+
+                            t.HasCheckConstraint("ck_tutor_learner_assignment_revision", "\"Revision\" >= 1");
+
+                            t.HasCheckConstraint("ck_tutor_learner_assignment_status", "\"Status\" IN ('ACTIVE', 'SUSPENDED', 'COMPLETED', 'REVOKED')");
+                        });
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.TutorLearnerInvitationEntity", b =>
+                {
+                    b.Property<Guid>("InvitationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AcademicYear")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Curriculum")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("CurriculumVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Grade")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LearnerId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTimeOffset?>("RespondedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("SubjectId")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("TutorId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("InvitationId");
+
+                    b.HasIndex("SubjectId");
+
+                    b.HasIndex("LearnerId", "Status", "ExpiresAtUtc")
+                        .HasDatabaseName("idx_tutor_learner_pending_invitations");
+
+                    b.HasIndex("TutorId", "LearnerId", "SubjectId", "AcademicYear")
+                        .IsUnique()
+                        .HasDatabaseName("ux_tutor_learner_pending_invitation")
+                        .HasFilter("\"Status\" = 'PENDING'");
+
+                    b.ToTable("tutor_learner_invitations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tutor_learner_invitation_expiry", "\"ExpiresAtUtc\" > \"CreatedAtUtc\"");
+
+                            t.HasCheckConstraint("ck_tutor_learner_invitation_grade", "\"Grade\" BETWEEN 4 AND 12");
+
+                            t.HasCheckConstraint("ck_tutor_learner_invitation_revision", "\"Revision\" >= 1");
+
+                            t.HasCheckConstraint("ck_tutor_learner_invitation_status", "\"Status\" IN ('PENDING', 'ACCEPTED', 'DECLINED', 'EXPIRED', 'REVOKED')");
+                        });
                 });
 
             modelBuilder.Entity("LampOfWisdom.Backend.Data.TutorQualificationEntity", b =>
@@ -12945,6 +13506,45 @@ namespace LampOfWisdom.Backend.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.ClassroomParticipantEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Data.ClassroomSessionEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.ClassroomRoomProvisioningEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Data.ClassroomSessionEntity", null)
+                        .WithOne()
+                        .HasForeignKey("LampOfWisdom.Backend.Data.ClassroomRoomProvisioningEntity", "SessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.ClassroomSessionEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumSubjectRecordEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("TutorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumAssessmentRequirementEntity", b =>
                 {
                     b.HasOne("LampOfWisdom.Backend.Data.CurriculumLearningNodeEntity", null)
@@ -13031,6 +13631,15 @@ namespace LampOfWisdom.Backend.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.LiveKitWebhookEventEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Data.ClassroomSessionEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LampOfWisdom.Backend.Data.RefreshTokenEntity", b =>
                 {
                     b.HasOne("LampOfWisdom.Backend.Models.UserRoleAssignmentEntity", null)
@@ -13071,6 +13680,54 @@ namespace LampOfWisdom.Backend.Data.Migrations
                     b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
                         .WithMany()
                         .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.TutorLearnerAssignmentEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Data.TutorLearnerInvitationEntity", null)
+                        .WithOne()
+                        .HasForeignKey("LampOfWisdom.Backend.Data.TutorLearnerAssignmentEntity", "InvitationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumSubjectRecordEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("TutorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.TutorLearnerInvitationEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumSubjectRecordEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("TutorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

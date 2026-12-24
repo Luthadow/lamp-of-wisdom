@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using LampOfWisdom.Backend.Data;
 using LampOfWisdom.Backend.Models;
 using LampOfWisdom.Backend.Options;
@@ -31,6 +30,7 @@ public sealed class AuthController : ControllerBase
     private readonly ISecurityAuditService _securityAudit;
     private readonly ICurriculumCatalogueService _curriculumCatalogue;
     private readonly TimeProvider _timeProvider;
+    private readonly IPlatformNervousSystemBroker _platformEvents;
     private static readonly HashSet<string> AllowedOrigins = new(StringComparer.OrdinalIgnoreCase)
     {
         "https://www.lampofwisdom.com",
@@ -48,7 +48,8 @@ public sealed class AuthController : ControllerBase
         IRoleAssignmentService roleAssignments,
         ISecurityAuditService securityAudit,
         ICurriculumCatalogueService curriculumCatalogue,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IPlatformNervousSystemBroker platformEvents)
     {
         _userManager = userManager;
         _signInManager = signInManager;
@@ -60,6 +61,7 @@ public sealed class AuthController : ControllerBase
         _securityAudit = securityAudit;
         _curriculumCatalogue = curriculumCatalogue;
         _timeProvider = timeProvider;
+        _platformEvents = platformEvents;
     }
 
     [AllowAnonymous]
@@ -1002,20 +1004,19 @@ public sealed class AuthController : ControllerBase
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(lifetime)
         });
-        _db.OutboxEvents.Add(new OutboxEventEntity
-        {
-            EventType = purpose == "email-verification"
+        _platformEvents.EnqueueEvent(
+            purpose == "email-verification"
                 ? "account.email-verification.requested"
                 : "account.password-reset.requested",
-            CorrelationId = Guid.NewGuid().ToString("N"),
-            PayloadJson = JsonSerializer.Serialize(new
+            new
             {
                 userId = user.Id,
                 email = user.Email,
                 purpose,
                 expiresAtUtc = now.Add(lifetime)
-            })
-        });
+            },
+            HttpContext.TraceIdentifier,
+            aggregateId: user.Id);
         await _db.SaveChangesAsync();
     }
 

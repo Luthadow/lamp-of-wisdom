@@ -1,5 +1,6 @@
 using System.Text.Json;
 using LampOfWisdom.Backend.Data;
+using LampOfWisdom.Backend.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace LampOfWisdom.Backend.Services;
@@ -59,12 +60,6 @@ public sealed record SubjectEnrollmentValidation(
     string ErrorCode,
     string Message,
     IReadOnlyList<CurriculumSubjectRecordEntity> Subjects);
-
-public sealed record LearnerOfficialSubjectDto(
-    string CanonicalSubjectId,
-    string SubjectName,
-    string Curriculum,
-    int Grade);
 
 public interface ICurriculumCatalogueService
 {
@@ -353,23 +348,41 @@ public sealed class CurriculumCatalogueService : ICurriculumCatalogueService
                 where enrollment.LearnerId == learnerId &&
                       enrollment.AcademicYear == academicYear &&
                       enrollment.Status == "ACTIVE" &&
+                      enrollment.EffectiveFrom <= today &&
+                      (enrollment.EffectiveTo == null || enrollment.EffectiveTo >= today) &&
                       subject.ApprovedForSelection &&
                       subject.VerificationStatus == "APPROVED_FOR_USE" &&
                       (subject.EffectiveFrom == null || subject.EffectiveFrom <= today) &&
                       (subject.EffectiveTo == null || subject.EffectiveTo >= today)
                 select new
                 {
+                    subject.SubjectId,
                     subject.CanonicalSubjectId,
                     subject.SubjectName,
+                    subject.Country,
+                    subject.EducationSystem,
                     subject.Curriculum,
-                    subject.Grade
+                    subject.CurriculumVersion,
+                    subject.PolicyVersion,
+                    subject.Phase,
+                    subject.Grade,
+                    subject.LanguageLevel,
+                    enrollment.AcademicYear
                 })
             .Distinct()
             .Select(subject => new LearnerOfficialSubjectDto(
+                subject.SubjectId,
                 subject.CanonicalSubjectId,
                 subject.SubjectName,
+                subject.Country,
+                subject.EducationSystem,
                 subject.Curriculum,
-                subject.Grade))
+                subject.CurriculumVersion,
+                subject.PolicyVersion,
+                subject.Phase,
+                subject.Grade,
+                subject.LanguageLevel,
+                subject.AcademicYear))
             .ToListAsync(cancellationToken);
     }
 

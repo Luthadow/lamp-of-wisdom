@@ -1,32 +1,32 @@
-// Nkanyezi Lamp™ — LiveKit Infrastructure & Token Security Integration Service (Phase 2)
+import { apiFetch, apiUrl } from './api';
 
-export interface LiveKitTokenRequest {
+export interface LiveKitAdmission {
+  sessionId: string;
   roomName: string;
-  participantIdentity: string;
-  participantName: string;
-  role: 'tutor' | 'moderator' | 'learner';
-  isPublisher: boolean;
-}
-
-export interface LiveKitConnectionConfig {
   wsUrl: string;
   token: string;
-  roomName: string;
+  role: 'tutor' | 'moderator' | 'learner';
+  expiresAtUtc: string;
+  participantIdentity: string;
 }
 
-export interface LiveKitRedactedSummary {
-  apiKeyRedacted: string;
-  apiSecretRedacted: string;
-  wsUrl: string;
-  isCloud: boolean;
-  isValid: boolean;
+function isLiveKitAdmission(value: unknown): value is LiveKitAdmission {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+
+  const admission = value as Record<string, unknown>;
+  return typeof admission.sessionId === 'string'
+    && typeof admission.roomName === 'string'
+    && typeof admission.wsUrl === 'string'
+    && typeof admission.token === 'string'
+    && (admission.role === 'tutor' || admission.role === 'moderator' || admission.role === 'learner')
+    && typeof admission.expiresAtUtc === 'string'
+    && typeof admission.participantIdentity === 'string';
 }
 
 export class LiveKitIntegrationService {
   private static instance: LiveKitIntegrationService;
-  private apiKey: string = (typeof process !== 'undefined' && process.env ? process.env.LIVEKIT_API_KEY : '') || 'devkey';
-  private apiSecret: string = (typeof process !== 'undefined' && process.env ? process.env.LIVEKIT_API_SECRET : '') || 'secret';
-  private wsUrl: string = (typeof process !== 'undefined' && process.env ? process.env.LIVEKIT_URL : '') || 'ws://localhost:7880';
 
   static getInstance(): LiveKitIntegrationService {
     if (!LiveKitIntegrationService.instance) {
@@ -35,85 +35,43 @@ export class LiveKitIntegrationService {
     return LiveKitIntegrationService.instance;
   }
 
-  /**
-   * Sets the active WebSocket URL (e.g. wss://<project>.livekit.cloud or ws://localhost:7880)
-   */
-  public setWsUrl(url: string): void {
-    if (url) {
-      this.wsUrl = url;
-    }
-  }
-
-  /**
-   * Returns whether current URL targets LiveKit Cloud (wss:// format or livekit.cloud domain)
-   */
-  public isCloudMode(): boolean {
-    return this.wsUrl.startsWith('wss://') || this.wsUrl.includes('livekit.cloud');
-  }
-
-  /**
-   * Returns sanitized LiveKit configuration summary (No raw secrets exposed)
-   */
-  public getSanitizedConfigurationSummary(): LiveKitRedactedSummary {
-    const key = this.apiKey;
-    const redactedKey = key && key.length > 5 ? `${key.substring(0, 3)}****${key.substring(key.length - 2)}` : '[CONFIGURED]';
-    return {
-      apiKeyRedacted: redactedKey,
-      apiSecretRedacted: '***REDACTED***',
-      wsUrl: this.wsUrl,
-      isCloud: this.isCloudMode(),
-      isValid: !!this.apiKey && !!this.apiSecret
-    };
-  }
-
-  /**
-   * Generates a secure, short-lived, role-scoped LiveKit participant JWT token server-side.
-   * CRITICAL SECURITY RULE: API secrets must never be exposed to frontend or Android clients.
-   */
-  public generateParticipantToken(request: LiveKitTokenRequest): { success: boolean; token?: string; error?: string } {
-    if (!request.roomName || !request.participantIdentity) {
-      return { success: false, error: 'Invalid room name or participant identity.' };
+  async requestAdmission(sessionId: string): Promise<LiveKitAdmission> {
+    if (!sessionId.trim()) {
+      throw new Error('A classroom session ID is required for LiveKit admission.');
     }
 
-    const payload = {
-      iss: this.apiKey,
-      sub: request.participantIdentity,
-      name: request.participantName,
-      video: {
-        room: request.roomName,
-        roomJoin: true,
-        canPublish: request.isPublisher,
-        canSubscribe: true,
-        canPublishData: true,
-        recorder: request.role === 'tutor'
-      },
-      nbf: Math.floor(Date.now() / 1000),
-      exp: Math.floor(Date.now() / 1000) + (2 * 3600) // 2 hours expiry
-    };
+    const response = await apiFetch(
+      apiUrl(`/api/v1/classroom/sessions/${encodeURIComponent(sessionId)}/admission`),
+      { method: 'POST', headers: { Accept: 'application/json' } }
+    );
+    if (!response.ok) {
+      throw new Error(`LiveKit admission was rejected by the classroom service (${response.status}).`);
+    }
 
-    const mockSignedJwt = `lk_jwt_sig_${btoa(JSON.stringify(payload))}_${request.role}`;
+    const payload: unknown = await response.json();
+    const expiresAt = isLiveKitAdmission(payload) ? Date.parse(payload.expiresAtUtc) : Number.NaN;
+    if (!isLiveKitAdmission(payload)
+      || payload.sessionId.toLowerCase() !== sessionId.toLowerCase()
+      || !payload.roomName.trim()
+      || !payload.token.trim()
+      || !payload.participantIdentity.trim()
+      || !Number.isFinite(expiresAt)
+      || expiresAt <= Date.now()) {
+      throw new Error('The classroom service returned an invalid or expired LiveKit admission.');
+    }
 
-    return {
-      success: true,
-      token: mockSignedJwt
-    };
-  }
+    let wsUrl: URL;
+    try {
+      wsUrl = new URL(payload.wsUrl);
+    } catch {
+      throw new Error('The classroom service returned an invalid LiveKit URL.');
+    }
 
-  public getConnectionConfig(roomName: string, identity: string, name: string, role: 'tutor' | 'moderator' | 'learner'): LiveKitConnectionConfig {
-    const isPublisher = role === 'tutor' || role === 'moderator';
-    const tokenResult = this.generateParticipantToken({
-      roomName,
-      participantIdentity: identity,
-      participantName: name,
-      role,
-      isPublisher
-    });
+    if (wsUrl.protocol !== 'wss:' && !(import.meta.env.DEV && wsUrl.protocol === 'ws:')) {
+      throw new Error('The classroom service returned an unsupported LiveKit URL.');
+    }
 
-    return {
-      wsUrl: this.wsUrl,
-      token: tokenResult.token || '',
-      roomName
-    };
+    return payload;
   }
 }
 

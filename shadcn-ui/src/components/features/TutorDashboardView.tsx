@@ -37,6 +37,7 @@ import { toast } from 'sonner';
 import { apiFetch, apiUrl } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import TutorClassroomWorkspace from '@/components/features/TutorClassroomWorkspace';
 
 interface NavSubItem {
   id: string;
@@ -139,11 +140,16 @@ const tutorNavCategories: NavCategory[] = [
     title: 'Live Classroom',
     icon: Video,
     items: [
-      { id: 'live_classroom_overview', name: 'Live Classroom Overview' },
-      { id: 'start_live_class', name: 'Start a Live Class' },
-      { id: 'upcoming_live_classes', name: 'Upcoming Live Classes' },
-      { id: 'active_classrooms', name: 'Active Classrooms' },
-      { id: 'classroom_attendance', name: 'Classroom Attendance' },
+      { id: 'live_classroom_overview', name: 'My Live Classes' },
+      { id: 'start_live_class', name: 'Create Classroom' },
+      { id: 'upcoming_live_classes', name: 'Upcoming Sessions' },
+      { id: 'active_classrooms', name: 'Live Sessions' },
+      { id: 'learner_invitations', name: 'Learner Invitations' },
+      { id: 'assigned_learners', name: 'Assigned Learners' },
+      { id: 'participant_list', name: 'Participant List' },
+      { id: 'classroom_attendance', name: 'Attendance Register' },
+      { id: 'classroom_history', name: 'Classroom History' },
+      { id: 'session_diagnostics', name: 'Session Diagnostics' },
       { id: 'interactive_whiteboard', name: 'Interactive Whiteboard' },
       { id: 'classroom_polls', name: 'Classroom Polls & Quizzes' },
       { id: 'classroom_chat', name: 'Classroom Chat' },
@@ -362,26 +368,6 @@ export default function TutorDashboardView() {
       .filter(cat => cat.items.length > 0 || cat.title.toLowerCase().includes(q));
   }, [searchQuery]);
 
-  const handleStartLiveClass = async (classId: string) => {
-    try {
-      const res = await apiFetch(apiUrl('/api/v1/tutor/classroom/start'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tutorId, classId })
-      });
-      if (!res.ok) {
-        throw new Error(`Classroom request failed (${res.status}).`);
-      }
-      const data = await res.json();
-      if (!data.success || !data.token || !data.wsUrl) {
-        throw new Error('Backend did not return valid classroom connection details.');
-      }
-      toast.success(`Classroom session request accepted [Room: ${data.roomName}].`);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to start classroom.');
-    }
-  };
-
   const handleGenerateAi = async (toolType: string, subject: string, grade: string, topic: string) => {
     setAiLoading(true);
     setAiResult('');
@@ -586,15 +572,10 @@ export default function TutorDashboardView() {
             <Button
               className="bg-[#44208C] hover:bg-[#33186B] text-white text-xs font-bold"
               size="sm"
-              disabled={!dashboardData?.todaySchedule.length}
-              title={dashboardData?.todaySchedule.length ? undefined : 'Live classes are unavailable until tutor schedule data is configured.'}
-              onClick={() => {
-                const classId = dashboardData?.todaySchedule[0]?.classId;
-                if (classId) void handleStartLiveClass(classId);
-              }}
+              onClick={() => setActiveSubId('live_classroom_overview')}
             >
               <Video className="h-3.5 w-3.5 mr-1.5 text-[#C9A34E]" />
-              Start Scheduled Class
+              Open Classroom Workspace
             </Button>
           </div>
         </header>
@@ -674,7 +655,29 @@ export default function TutorDashboardView() {
 
             {/* Dynamic Active Workspace View */}
             <div className="space-y-6">
-              {activeSubId.includes('wallet') || activeSubId.includes('earnings') || activeSubId.includes('balance') || activeSubId.includes('withdrawal') || activeSubId.includes('payout') ? (
+              {[
+                'live_classroom_overview',
+                'start_live_class',
+                'upcoming_live_classes',
+                'active_classrooms',
+                'learner_invitations',
+                'assigned_learners',
+                'participant_list',
+                'classroom_attendance',
+                'classroom_history',
+                'session_diagnostics'
+              ].includes(activeSubId) ? (
+                <TutorClassroomWorkspace />
+              ) : activeSubId.startsWith('live_classroom') || activeSubId.startsWith('classroom_') ? (
+                <Card className="border-amber-200 bg-amber-50">
+                  <CardHeader>
+                    <CardTitle>{activeItemName} is unavailable</CardTitle>
+                    <CardDescription>
+                      This classroom feature is not connected to a persisted service yet. Existing session and admission data remains available in the classroom workspace.
+                    </CardDescription>
+                  </CardHeader>
+                </Card>
+              ) : activeSubId.includes('wallet') || activeSubId.includes('earnings') || activeSubId.includes('balance') || activeSubId.includes('withdrawal') || activeSubId.includes('payout') ? (
                 <Card className="bg-white">
                   <CardHeader>
                     <CardTitle className="text-lg font-bold text-[#11152B] flex items-center justify-between">

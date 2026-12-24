@@ -43,28 +43,20 @@ public class OpenAiService : IOpenAiService
 
         if (!IsConfigured())
         {
-            // Unconfigured API Key fallback for local dev mode
-            _logger.LogWarning("OpenAI API Key is unconfigured or a placeholder. Returning simulated completion.");
-            var fallbackReconcile = _costGovernance.ReconcileReservation(
+            _logger.LogWarning("OpenAI API Key is unconfigured or a placeholder. AI completion is unavailable.");
+            _costGovernance.ReconcileReservation(
                 reservationId, requestId, request.IdempotencyKey, request.ServiceName,
-                request.LearnerId, "OpenAI", targetModel, 20, 30, true
+                request.LearnerId, "OpenAI", targetModel, 0, 0, false, "FAILED_CONFIRMED"
             );
 
             return new AiCompletionResponseDto
             {
-                Success = true,
-                GeneratedText = $"[Simulated AI Tutor Response] BODMAS defines the order of operations in Grade 8 CAPS Mathematics.",
-                InputTokens = 20,
-                OutputTokens = 30,
-                TotalTokens = 50,
+                Success = false,
                 ModelUsed = targetModel,
-                CostZAR = fallbackReconcile.Record.CalculatedCostZAR,
                 Currency = "ZAR",
-                PricingSource = fallbackReconcile.Record.PricingSource,
                 TimestampUtc = DateTime.UtcNow,
                 RequestId = requestId,
-                BudgetStatus = fallbackReconcile.BudgetStatus,
-                IsDuplicate = false
+                Error = "AI tutoring is unavailable because the AI provider is not configured."
             };
         }
 
@@ -77,6 +69,15 @@ public class OpenAiService : IOpenAiService
             if (!string.IsNullOrWhiteSpace(request.SystemPromptOverride))
             {
                 tutorPersona = request.SystemPromptOverride;
+            }
+
+            if (request.VerifiedSubjectContext is { } subjectContext)
+            {
+                tutorPersona += $" Verified learner context: {subjectContext.Country}; {subjectContext.EducationSystem}; " +
+                    $"{subjectContext.Curriculum} {subjectContext.CurriculumVersion}; Grade {subjectContext.Grade}; " +
+                    $"{subjectContext.SubjectName} (canonical subject ID {subjectContext.CanonicalSubjectId}); " +
+                    $"academic year {subjectContext.AcademicYear}. No verified topic or learning-outcome data is attached. " +
+                    "Do not claim alignment to official outcomes or invent curriculum content; state when a question requires verified curriculum material.";
             }
 
             var payload = new
@@ -228,25 +229,17 @@ public class OpenAiService : IOpenAiService
 
         if (!IsConfigured())
         {
-            var fallbackReconcile = _costGovernance.ReconcileReservation(
+            _logger.LogWarning("OpenAI API Key is unconfigured or a placeholder. Photo Solver is unavailable.");
+            _costGovernance.ReconcileReservation(
                 reservationId, scanId, request.IdempotencyKey, "PHOTO_SOLVER",
-                request.LearnerId, "OpenAI", model, 250, 150, true
+                request.LearnerId, "OpenAI", model, 0, 0, false, "FAILED_CONFIRMED"
             );
-
             return new PhotoSolverResponseDto
             {
-                Success = true,
+                Success = false,
                 ScanId = scanId,
                 LearnerId = request.LearnerId,
-                ExtractedText = "2x^2 - 4x + 3 = 0",
-                SolutionSteps = new List<string>
-                {
-                    "Step 1: Identify quadratic coefficients a = 2, b = -4, c = 3.",
-                    "Step 2: Calculate the discriminant D = b^2 - 4ac = 16 - 24 = -8.",
-                    "Step 3: Since D < 0, the equation has complex roots: x = (4 ± i√8) / 4 = 1 ± (i√2)/2."
-                },
-                ConfidenceScore = 0.98,
-                CostIncurredZAR = fallbackReconcile.Record.CalculatedCostZAR
+                Error = "Photo Solver is unavailable because the AI provider is not configured."
             };
         }
 
@@ -262,7 +255,14 @@ public class OpenAiService : IOpenAiService
                         role = "user",
                         content = new object[]
                         {
-                            new { type = "text", text = $"Solve this {request.SubjectContext} problem step by step. Extract the equation and provide clear solution steps." },
+                            new
+                            {
+                                type = "text",
+                                text = $"{GetPhotoSolverModeInstruction(request.Mode)} Solve this {request.SubjectContext} problem. " +
+                                    $"Verified learner context: {request.VerifiedSubjectContext?.Curriculum} Grade {request.VerifiedSubjectContext?.Grade}, " +
+                                    $"{request.VerifiedSubjectContext?.SubjectName}. No verified topic or learning-outcome data is attached; " +
+                                    "do not claim alignment to official outcomes. If the image is unclear, say so instead of guessing."
+                            },
                             new { type = "image_url", image_url = new { url = imageUrl } }
                         }
                     }
@@ -299,9 +299,8 @@ public class OpenAiService : IOpenAiService
                 Success = true,
                 ScanId = scanId,
                 LearnerId = request.LearnerId,
-                ExtractedText = steps.FirstOrDefault() ?? "Parsed Mathematical Problem",
-                SolutionSteps = steps.Count > 1 ? steps.Skip(1).ToList() : steps,
-                ConfidenceScore = 0.96,
+                ExtractedText = "Review the AI-generated response below; image transcription has not been independently verified.",
+                SolutionSteps = steps,
                 CostIncurredZAR = reconcile.Record.CalculatedCostZAR
             };
         }
@@ -311,6 +310,14 @@ public class OpenAiService : IOpenAiService
             return new PhotoSolverResponseDto { Success = false, Error = ex.Message };
         }
     }
+
+    private static string GetPhotoSolverModeInstruction(string mode) => mode switch
+    {
+        "DIRECT_ANSWER" => "Explain the solution clearly, step by step, and state the result.",
+        "GUIDED_LEARNING" => "Guide the learner through the reasoning with clear intermediate steps.",
+        "PRACTICE" => "Explain the reasoning and offer one similar practice prompt at the end.",
+        _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unsupported Photo Solver mode.")
+    };
 
     public async Task<AudioTranscriptionResponseDto> TranscribeAudioAsync(AudioTranscriptionRequestDto request)
     {

@@ -118,7 +118,7 @@ public class AiHardeningTests
         decimal baselineSpend = (allowedCount - 1) * 0.45m;
         Assert("Hardening 03", allowedCount > 0 && blockedCount > 0 && baselineSpend <= 25.00m, $"100 Parallel Requests executed: {allowedCount} allowed, {blockedCount} blocked. Total ZAR spend capped at R{baselineSpend:F2} <= R25.00.");
 
-        // 4. Photo Solver Base64 Vision Payload Processing
+        // 4. Unconfigured AI services must not return success-shaped example results
         var (costGov4, openAi4) = CreateServices();
         var photoReq = new PhotoSolverRequestDto
         {
@@ -127,7 +127,16 @@ public class AiHardeningTests
             LearnerId = "learner_photo_01"
         };
         var photoRes = openAi4.ProcessPhotoSolverScanAsync(photoReq).GetAwaiter().GetResult();
-        Assert("Hardening 04", photoRes.Success && photoRes.SolutionSteps.Count >= 2 && photoRes.CostIncurredZAR > 0m, $"Photo Solver base64 vision scan processed; Solution steps: {photoRes.SolutionSteps.Count}; Cost ZAR: R{photoRes.CostIncurredZAR}.");
+        var completionRes = openAi4.GenerateControlledCompletionAsync(new AiCompletionRequestDto
+        {
+            LearnerId = "learner_tutor_01",
+            Prompt = "Explain a subject concept."
+        }).GetAwaiter().GetResult();
+        Assert("Hardening 04", !photoRes.Success &&
+            photoRes.Error?.Contains("not configured", StringComparison.OrdinalIgnoreCase) == true &&
+            !completionRes.Success &&
+            completionRes.GeneratedText is null,
+            "Unconfigured AI services report an explicit unavailable state and never return simulated answers.");
 
         // 5. Voice AI Modality Routing (STT, TTS, Realtime & LiveKit)
         var (costGov5, openAi5) = CreateServices();

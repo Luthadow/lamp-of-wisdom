@@ -9,6 +9,8 @@ import { Sparkles, Copy, Share2, ShieldCheck, BookOpen, Award, CheckCircle2, Clo
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
+import LearnerSubjectsPanel from '@/components/features/LearnerSubjectsPanel';
+import LearnerClassroomPanel from '@/components/features/LearnerClassroomPanel';
 
 export default function LearnerDashboardView() {
   const { user } = useAuth();
@@ -117,7 +119,7 @@ export default function LearnerDashboardView() {
       </Card>
 
       <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950" role="status">
-        Preview data: academic metrics and roadmap items below are examples, not records from your account.
+        Academic progress metrics and recommendations are not connected yet. Enrolled subjects below are loaded from approved curriculum enrolments.
       </p>
 
       {/* Quick Stats Grid */}
@@ -182,40 +184,7 @@ export default function LearnerDashboardView() {
       {/* Main Content Sections */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          <Card className="bg-white border-slate-200 shadow-xs rounded-2xl">
-            <CardHeader className="border-b border-slate-100 pb-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-lg font-extrabold text-[#11152B]">Active Study Roadmap</CardTitle>
-                  <CardDescription className="text-xs text-slate-500">Your AI-recommended curriculum progression for NSC/CAPS</CardDescription>
-                </div>
-                <Badge className="bg-purple-100 text-[#44208C] font-bold">Term 2 Progress</Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="p-6 space-y-4">
-              <div className="space-y-3">
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
-                  <div className="space-y-1">
-                    <span className="text-xs font-bold text-[#44208C] uppercase">Mathematics • Calculus</span>
-                    <h3 className="text-sm font-extrabold text-[#11152B]">Optimization & Rate of Change Problems</h3>
-                  </div>
-                  <Button size="sm" onClick={() => navigate('/study-room')} className="bg-[#44208C] hover:bg-[#33186B] text-white text-xs font-bold">
-                    Continue <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-                  </Button>
-                </div>
-
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
-                  <div className="space-y-1">
-                    <span className="text-xs font-bold text-amber-700 uppercase">Physical Sciences • Chemistry</span>
-                    <h3 className="text-sm font-extrabold text-[#11152B]">Chemical Equilibrium & Le Chatelier's Principle</h3>
-                  </div>
-                  <Button size="sm" variant="outline" onClick={() => navigate('/study-room')} className="border-slate-300 text-slate-700 text-xs font-bold">
-                    Review <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <LearnerSubjectsPanel />
         </div>
 
         {/* Right Column: Linked Guardians & Teachers */}
@@ -233,6 +202,8 @@ export default function LearnerDashboardView() {
           </Card>
         </div>
       </div>
+
+      <LearnerClassroomPanel />
     </div>
   );
 }
