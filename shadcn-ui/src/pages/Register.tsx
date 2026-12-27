@@ -30,6 +30,18 @@ interface CurriculumSubjectRecord {
   approvedForSelection: boolean;
 }
 
+async function readCatalogueFailure(response: Response): Promise<string> {
+  const failure = await response.json().catch(() => null) as {
+    message?: string;
+    requestId?: string;
+    RequestId?: string;
+  } | null;
+  const message = failure?.message ??
+    `The official subject catalogue could not be loaded (HTTP ${response.status}).`;
+  const requestId = failure?.requestId ?? failure?.RequestId;
+  return requestId ? `${message} Reference: ${requestId}.` : message;
+}
+
 export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -81,7 +93,7 @@ export default function Register() {
     apiFetch(apiUrl(`/api/v1/academic/subjects?${catalogueQuery.toString()}`))
       .then(async response => {
         if (!response.ok) {
-          throw new Error('The CAPS subject catalogue could not be loaded.');
+          throw new Error(await readCatalogueFailure(response));
         }
         return await response.json() as CurriculumSubjectRecord[];
       })
@@ -91,7 +103,13 @@ export default function Register() {
       .catch(error => {
         if (active) {
           setSubjectCatalogue([]);
-          setSubjectCatalogueError(error instanceof Error ? error.message : 'The CAPS subject catalogue could not be loaded.');
+          setSubjectCatalogueError(
+            error instanceof TypeError
+              ? 'Could not reach the official CAPS catalogue. Check your connection and retry; no subjects were enrolled.'
+              : error instanceof Error
+                ? error.message
+                : 'The official CAPS catalogue is unavailable. Retry later; no subjects were enrolled.'
+          );
         }
       })
       .finally(() => {
@@ -196,6 +214,14 @@ export default function Register() {
             <p className="text-xs text-slate-500 mt-1">
               New public accounts are learner accounts. Additional roles require platform approval.
             </p>
+            <div className="mx-auto mt-4 max-w-2xl rounded-lg border border-blue-100 bg-blue-50 p-3 text-left text-xs text-slate-700">
+              <h2 className="font-bold text-blue-950">How staff roles are enrolled</h2>
+              <ul className="mt-2 space-y-1">
+                <li><strong>Teacher:</strong> create and verify an account; your principal or school administrator enrolls you in the school.</li>
+                <li><strong>Tutor:</strong> create an account, sign in, then submit an application from the Tutor Application page.</li>
+                <li><strong>Principal / school administrator:</strong> there is no public signup; request an approved institution workspace from the platform administrator.</li>
+              </ul>
+            </div>
           </CardHeader>
 
           <CardContent className="space-y-6 pt-6">

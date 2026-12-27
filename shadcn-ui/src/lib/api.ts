@@ -1,9 +1,26 @@
-const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
-const apiBaseUrl = (
-  import.meta.env.DEV
-    ? (configuredApiBaseUrl || 'http://127.0.0.1:8080')
-    : (configuredApiBaseUrl || 'https://lamp-wisdom-backend-staging.up.railway.app')
-).replace(/\/+$/, '');
+import { resolveApiConfiguration } from './apiConfig.js';
+
+declare global {
+  interface Window {
+    __LAMP_RUNTIME_CONFIG__?: {
+      environment?: string;
+      apiBaseUrl?: string;
+    };
+  }
+}
+
+const runtimeConfig = typeof window === 'undefined' ? undefined : window.__LAMP_RUNTIME_CONFIG__;
+const apiConfiguration = resolveApiConfiguration({
+  isDevelopment: import.meta.env.DEV,
+  environment: runtimeConfig?.environment,
+  apiBaseUrl: import.meta.env.DEV
+    ? import.meta.env.VITE_API_BASE_URL
+    : runtimeConfig?.apiBaseUrl,
+  pageHost: typeof window === 'undefined' ? undefined : window.location.hostname
+});
+
+export const API_CONFIGURATION_ERROR = apiConfiguration.error;
+const apiBaseUrl = apiConfiguration.baseUrl;
 
 export interface ApiAuthUser {
   id: string;
@@ -36,6 +53,9 @@ let accessToken: string | null = null;
 let refreshInFlight: Promise<ApiAuthSession | null> | null = null;
 
 export function apiUrl(path: string): string {
+  if (!apiBaseUrl) {
+    throw new Error(API_CONFIGURATION_ERROR ?? 'The API endpoint is not configured.');
+  }
   return `${apiBaseUrl}/${path.replace(/^\/+/, '')}`;
 }
 

@@ -1,5 +1,6 @@
 using LampOfWisdom.Backend.Extensions;
 using LampOfWisdom.Backend.Data;
+using LampOfWisdom.Backend.Middleware;
 using LampOfWisdom.Backend.Models;
 using LampOfWisdom.Backend.Options;
 using LampOfWisdom.Backend.Services;
@@ -33,6 +34,18 @@ if (args.Contains("--test-platform-nervous-system"))
     return;
 }
 
+if (args.Contains("--test-school-admin-enrollment"))
+{
+    await SchoolAdminEnrollmentTests.RunAllTestsAsync();
+    return;
+}
+
+if (args.Contains("--test-api-exceptions"))
+{
+    await ApiExceptionHandlingTests.RunAllTestsAsync();
+    return;
+}
+
 if (args.Contains("--test-classroom-workflow"))
 {
     ClassroomWorkflowTests.RunAllTests();
@@ -58,6 +71,10 @@ if (args.Contains("--test"))
     CurriculumCatalogueTests.RunAllTests();
     Console.WriteLine();
     PlatformNervousSystemBrokerTests.RunAllTests();
+    Console.WriteLine();
+    await SchoolAdminEnrollmentTests.RunAllTestsAsync();
+    Console.WriteLine();
+    await ApiExceptionHandlingTests.RunAllTestsAsync();
     Console.WriteLine();
     ClassroomWorkflowTests.RunAllTests();
     Console.WriteLine();
@@ -353,6 +370,7 @@ app.UseSwaggerUI(c =>
 });
 app.UseRouting();
 app.UseCors("AllowStagingFrontend");
+app.UseMiddleware<ApiExceptionHandlingMiddleware>();
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseMiddleware<ActiveRoleAssignmentMiddleware>();
@@ -375,7 +393,6 @@ app.MapGet("/health/live", () => Results.Ok(new
 
 app.MapGet("/health/ready", async (
     LampDbContext db,
-    IConfiguration configuration,
     ILogger<Program> logger,
     CancellationToken cancellationToken) =>
 {
@@ -392,9 +409,23 @@ app.MapGet("/health/ready", async (
             }, statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
-        var pendingMigrationCount = configuration.GetValue<bool>("APPLY_DATABASE_MIGRATIONS")
-            ? 0
-            : (await db.Database.GetPendingMigrationsAsync(cancellationToken)).Count();
+        var pendingMigrationCount =
+            (await db.Database.GetPendingMigrationsAsync(cancellationToken)).Count();
+
+        if (pendingMigrationCount > 0)
+        {
+            logger.LogError(
+                "Database readiness failed because {PendingMigrationCount} migrations are pending.",
+                pendingMigrationCount);
+            return Results.Json(new
+            {
+                status = "unready",
+                database = "reachable",
+                pendingMigrationCount,
+                errorCode = "DATABASE_MIGRATIONS_PENDING",
+                timestamp = DateTime.UtcNow
+            }, statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
 
         return Results.Ok(new
         {

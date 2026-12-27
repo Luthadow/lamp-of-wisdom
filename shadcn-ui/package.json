@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint --quiet ./src",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:api-config": "node --test tests/apiConfig.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
