@@ -3,6 +3,8 @@ namespace LampOfWisdom.Backend.Models;
 public sealed record LearnerOfficialSubjectDto(
     string SubjectId,
     string CanonicalSubjectId,
+    string? FrameworkId,
+    string? StageId,
     string SubjectName,
     string Country,
     string EducationSystem,
