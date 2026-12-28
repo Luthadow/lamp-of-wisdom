@@ -59,5 +59,5 @@ case "$environment_name" in
     ;;
 esac
 
-printf '{"environment":"%s","apiBaseUrl":"%s"}\n' \
+printf 'window.__LAMP_RUNTIME_CONFIG__ = {"environment":"%s","apiBaseUrl":"%s"};\n' \
   "$environment" "$api_base_url" > /usr/share/nginx/html/runtime-config.js
