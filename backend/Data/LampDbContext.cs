@@ -20,6 +20,8 @@ public class LampDbContext : IdentityDbContext<LampUser>
     public DbSet<TutorApplicationEntity> TutorApplications => Set<TutorApplicationEntity>();
     public DbSet<TutorApplicationReviewEntity> TutorApplicationReviews => Set<TutorApplicationReviewEntity>();
     public DbSet<OutboxEventEntity> OutboxEvents => Set<OutboxEventEntity>();
+    public DbSet<EmailOutboxEntity> EmailOutbox => Set<EmailOutboxEntity>();
+    public DbSet<EmailDeliveryAttemptEntity> EmailDeliveryAttempts => Set<EmailDeliveryAttemptEntity>();
     public DbSet<PlatformNotificationEntity> PlatformNotifications => Set<PlatformNotificationEntity>();
     public DbSet<InboxReceiptEntity> InboxReceipts => Set<InboxReceiptEntity>();
     public DbSet<RefreshTokenEntity> RefreshTokens => Set<RefreshTokenEntity>();
@@ -64,6 +66,7 @@ public class LampDbContext : IdentityDbContext<LampUser>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        CurriculumRegistryModelConfiguration.Configure(modelBuilder);
 
         modelBuilder.Entity<LampUser>(entity =>
         {
@@ -97,6 +100,37 @@ public class LampDbContext : IdentityDbContext<LampUser>
             entity.HasOne<LampUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<UserRoleAssignmentEntity>().WithMany().HasForeignKey(e => e.RoleAssignmentId).OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(e => new { e.UserId, e.Purpose, e.ExpiresAtUtc });
+        });
+
+        modelBuilder.Entity<EmailOutboxEntity>(entity =>
+        {
+            entity.ToTable("email_outbox");
+            entity.HasKey(item => item.EmailId);
+            entity.Property(item => item.EmailId).HasMaxLength(32);
+            entity.Property(item => item.IdempotencyKey).HasMaxLength(200).IsRequired();
+            entity.Property(item => item.SenderKey).HasMaxLength(32).IsRequired();
+            entity.Property(item => item.TemplateKey).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.TemplateVersion).HasDefaultValue(1).IsRequired();
+            entity.Property(item => item.Category).HasMaxLength(32).IsRequired();
+            entity.Property(item => item.Status).HasMaxLength(24).IsRequired();
+            entity.Property(item => item.ProtectedPayload).IsRequired();
+            entity.Property(item => item.LastErrorType).HasMaxLength(200);
+            entity.HasIndex(item => item.IdempotencyKey).IsUnique();
+            entity.HasIndex(item => new { item.Status, item.NextAttemptAtUtc, item.CreatedAtUtc });
+        });
+
+        modelBuilder.Entity<EmailDeliveryAttemptEntity>(entity =>
+        {
+            entity.ToTable("email_delivery_attempts");
+            entity.HasKey(item => item.AttemptId);
+            entity.Property(item => item.EmailId).HasMaxLength(32).IsRequired();
+            entity.Property(item => item.Status).HasMaxLength(24).IsRequired();
+            entity.Property(item => item.ErrorType).HasMaxLength(200);
+            entity.HasOne<EmailOutboxEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.EmailId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(item => new { item.EmailId, item.AttemptNumber }).IsUnique();
         });
 
         modelBuilder.Entity<ParentLearnerLinkEntity>(entity =>

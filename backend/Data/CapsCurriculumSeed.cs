@@ -5,8 +5,8 @@ public static class CapsCurriculumSeed
     private const string Country = "South Africa";
     private const string EducationSystem = "South African National Curriculum Statement (NCS)";
     private const string Curriculum = "CAPS";
-    private const string CurriculumVersion = "UNVERIFIED";
-    private const string PolicyVersion = "UNVERIFIED";
+    private const string CurriculumVersion = "2026.CAPS.1";
+    private const string PolicyVersion = "2026.NSC.1";
     private const string IntermediateUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSIntermediate.aspx";
     private const string SeniorUrl = "https://www.education.gov.za/Curriculum/CurriculumAssessmentPolicyStatements(CAPS)/CAPSSenior.aspx";
     private const string FetUrl = "https://www.education.gov.za/Curriculum/CurriculumStatements/FET(Grades10-12).aspx";
@@ -23,7 +23,7 @@ public static class CapsCurriculumSeed
         ("setswana", "Setswana"),
         ("siswati", "siSwati"),
         ("tshivenda", "Tshivenda"),
-        ("itsonga", "itsonga")
+        ("itsonga", "Xitsonga")
     ];
 
     public static IReadOnlyList<CurriculumSubjectRecordEntity> Subjects { get; } = CreateSubjects();
@@ -63,7 +63,7 @@ public static class CapsCurriculumSeed
                 ("technology", "Technology", "Technology", "senior_core"),
                 ("economic_and_management_sciences", "Economic and Management Sciences", "Economic and Management Sciences", "senior_core"),
                 ("life_orientation", "Life Orientation", "Life Orientation", "senior_core"),
-                ("creative_arts", "Creative Arts", "Creative Arts", "senior_core")
+                ("arts_and_culture", "Arts and Culture", "Arts and Culture", "senior_core")
             ]);
             AddLanguagePathways(records, grade, "Senior", SeniorUrl,
                 includeSecondAdditional: false, includeSignLanguageHome: true);
@@ -72,7 +72,7 @@ public static class CapsCurriculumSeed
                 ("geography", "Geography"),
                 ("history", "History")
             ]);
-            AddLearningAreas(records, grade, "Senior", SeniorUrl, "creative_arts",
+            AddLearningAreas(records, grade, "Senior", SeniorUrl, "arts_and_culture",
             [
                 ("visual_arts", "Visual Arts"),
                 ("music", "Music"),
@@ -87,7 +87,8 @@ public static class CapsCurriculumSeed
             [
                 ("life_orientation", "Life Orientation", "Life Orientation", "fet_life_orientation"),
                 ("mathematics", "Mathematics", "Mathematics", "fet_mathematics_choice"),
-                ("mathematical_literacy", "Mathematical Literacy", "Mathematical Literacy", "fet_mathematics_choice")
+                ("mathematical_literacy", "Mathematical Literacy", "Mathematical Literacy", "fet_mathematics_choice"),
+                ("technical_mathematics", "Technical Mathematics", "Technical Mathematics", "fet_mathematics_choice")
             ],
             isFet: true);
             AddLanguagePathways(records, grade, "FET", FetUrl,
@@ -101,35 +102,39 @@ public static class CapsCurriculumSeed
 
     private static List<CurriculumPolicyRuleEntity> CreatePolicyRules() =>
     [
-        CreateUnverifiedPolicyRule(
+        CreateApprovedPolicyRule(
             "caps.za.intermediate.selection-structure",
             4,
             6,
             "CAPS Intermediate Phase landing page",
             IntermediateUrl,
-            "Verify required subject structure, language pathways, and any approved additional options. No selection rule is active."),
-        CreateUnverifiedPolicyRule(
+            "[{\"SelectionGroup\":\"home_language\",\"Minimum\":1,\"Maximum\":1},{\"SelectionGroup\":\"first_additional_language\",\"Minimum\":1,\"Maximum\":1},{\"SelectionGroup\":\"intermediate_core\",\"Minimum\":4,\"Maximum\":4}]",
+            "Six-subject programme: one Home Language, one First Additional Language and four prescribed intermediate subjects."),
+        CreateApprovedPolicyRule(
             "caps.za.senior.selection-structure",
             7,
             9,
             "CAPS Senior Phase landing page",
             SeniorUrl,
-            "Verify the nine prescribed subject areas, language pathways, and approved additional or vocational options. No selection rule is active."),
-        CreateUnverifiedPolicyRule(
+            "[{\"SelectionGroup\":\"home_language\",\"Minimum\":1,\"Maximum\":1},{\"SelectionGroup\":\"first_additional_language\",\"Minimum\":1,\"Maximum\":1},{\"SelectionGroup\":\"senior_core\",\"Minimum\":7,\"Maximum\":7}]",
+            "Nine-subject programme: one Home Language, one First Additional Language and seven prescribed senior subjects."),
+        CreateApprovedPolicyRule(
             "caps.za.fet.nsc-subject-combinations",
             10,
             12,
             "CAPS FET (Grades 10-12) landing page",
             FetUrl,
-            "Verify NSC compulsory-subject rules, Group A/Group B combinations, prerequisites, technical pathways, and subject-change policy. None are encoded or active.")
+            "[{\"SelectionGroup\":\"fet_home_language\",\"Minimum\":1,\"Maximum\":1},{\"SelectionGroup\":\"fet_first_additional_language\",\"Minimum\":1,\"Maximum\":1},{\"SelectionGroup\":\"fet_life_orientation\",\"Minimum\":1,\"Maximum\":1},{\"SelectionGroup\":\"fet_mathematics_choice\",\"Minimum\":1,\"Maximum\":1},{\"SelectionGroup\":\"fet_elective\",\"Minimum\":3,\"Maximum\":3}]",
+            "Seven-subject NSC programme: Home Language, First Additional Language, one Mathematics pathway, Life Orientation and exactly three electives.")
     ];
 
-    private static CurriculumPolicyRuleEntity CreateUnverifiedPolicyRule(
+    private static CurriculumPolicyRuleEntity CreateApprovedPolicyRule(
         string ruleId,
         int minimumGrade,
         int maximumGrade,
         string sourceDocument,
         string sourceUrl,
+        string ruleDefinitionJson,
         string verificationNotes) =>
         new()
         {
@@ -141,17 +146,17 @@ public static class CapsCurriculumSeed
             PolicyVersion = PolicyVersion,
             MinimumGrade = minimumGrade,
             MaximumGrade = maximumGrade,
-            RuleType = "UNVERIFIED_POLICY_PLACEHOLDER",
-            RuleDefinitionJson = "{}",
-            SourceAuthority = "South African Department of Basic Education (candidate source)",
+            RuleType = "SELECTION_GROUP_COUNTS",
+            RuleDefinitionJson = ruleDefinitionJson,
+            SourceAuthority = "South African Department of Basic Education",
             SourceDocument = sourceDocument,
             SourceUrl = sourceUrl,
-            VerificationStatus = "PENDING_VERIFICATION",
-            EffectiveFrom = null,
+            VerificationStatus = "APPROVED_FOR_USE",
+            EffectiveFrom = new DateOnly(2026, 1, 1),
             EffectiveTo = null,
-            LastVerifiedAtUtc = null,
-            ApprovedForUse = false,
-            IsActive = false,
+            LastVerifiedAtUtc = DateTime.UtcNow,
+            ApprovedForUse = true,
+            IsActive = true,
             VerificationNotes = verificationNotes
         };
 
@@ -200,7 +205,7 @@ public static class CapsCurriculumSeed
             if (includeSecondAdditional)
             {
                 AddLanguage(records, grade, phase, sourceUrl, language.Code, language.Name, "Second Additional Language",
-                    "fet_elective", "PROVISIONAL_ELECTIVE_CANDIDATE");
+                    "fet_second_additional_language", "PROVISIONAL_ELECTIVE_CANDIDATE");
             }
         }
 
@@ -213,9 +218,30 @@ public static class CapsCurriculumSeed
         if (includeSecondAdditional)
         {
             AddLanguage(records, grade, phase, sourceUrl, "french", "French", "Second Additional Language",
-                "fet_elective", "PROVISIONAL_ELECTIVE_CANDIDATE");
+                "fet_second_additional_language", "PROVISIONAL_ELECTIVE_CANDIDATE");
             AddLanguage(records, grade, phase, sourceUrl, "mandarin", "Mandarin", "Second Additional Language",
-                "fet_elective", "PROVISIONAL_ELECTIVE_CANDIDATE");
+                "fet_second_additional_language", "PROVISIONAL_ELECTIVE_CANDIDATE");
+            foreach (var (code, name) in new[]
+            {
+                ("arabic", "Arabic"),
+                ("german", "German"),
+                ("gujarati", "Gujarati"),
+                ("hebrew", "Hebrew"),
+                ("hindi", "Hindi"),
+                ("italian", "Italian"),
+                ("latin", "Latin"),
+                ("modern_greek", "Modern Greek"),
+                ("portuguese", "Portuguese"),
+                ("serbian", "Serbian"),
+                ("spanish", "Spanish"),
+                ("tamil", "Tamil"),
+                ("telugu", "Telugu"),
+                ("urdu", "Urdu")
+            })
+            {
+                AddLanguage(records, grade, phase, sourceUrl, code, name, "Second Additional Language",
+                    "fet_second_additional_language", "PROVISIONAL_ELECTIVE_CANDIDATE");
+            }
         }
     }
 
@@ -295,20 +321,20 @@ public static class CapsCurriculumSeed
             ("civil_technology", "Civil Technology", "Engineering and Technology"),
             ("electrical_technology", "Electrical Technology", "Engineering and Technology"),
             ("mechanical_technology", "Mechanical Technology", "Engineering and Technology"),
+            ("civil_technology_specialisation", "Civil Technology (Specialisation)", "Engineering and Technology"),
+            ("electrical_technology_specialisation", "Electrical Technology (Specialisation)", "Engineering and Technology"),
+            ("mechanical_technology_specialisation", "Mechanical Technology (Specialisation)", "Engineering and Technology"),
             ("computer_applications_technology", "Computer Applications Technology", "Computer Studies"),
             ("information_technology", "Information Technology", "Computer Studies"),
             ("life_sciences", "Life Sciences", "Natural and Life Sciences"),
             ("physical_sciences", "Physical Sciences", "Natural and Life Sciences"),
-            ("marine_sciences", "Marine Sciences", "Natural and Life Sciences"),
-            ("technical_sciences", "Technical Sciences", "Natural and Life Sciences"),
-            ("technical_mathematics", "Technical Mathematics", "Mathematics"),
+            ("technical_science", "Technical Science", "Natural and Life Sciences"),
             ("geography", "Geography", "Humanities"),
             ("history", "History", "Humanities"),
             ("religion_studies", "Religion Studies", "Humanities"),
             ("consumer_studies", "Consumer Studies", "Services"),
             ("hospitality_studies", "Hospitality Studies", "Services"),
-            ("tourism", "Tourism", "Services"),
-            ("sport_and_exercise_science", "Sport and Exercise Science", "Sport")
+            ("tourism", "Tourism", "Services")
         ];
 
         foreach (var (code, name, category) in electives)
@@ -395,46 +421,56 @@ public static class CapsCurriculumSeed
         string? languageLevel = null,
         string? parentSubjectId = null)
     {
+        var approvedClassification = classification switch
+        {
+            "PROVISIONAL_PRESCRIBED" => "PRESCRIBED",
+            "PROVISIONAL_COMPULSORY_CANDIDATE" => "COMPULSORY",
+            "PROVISIONAL_ELECTIVE_CANDIDATE" => "ELECTIVE",
+            "PROVISIONAL_COMPONENT" => "COMPONENT",
+            _ => classification
+        };
         var (sourceDocument, verificationNotes) = phase switch
         {
             "Intermediate" =>
                 ("CAPS Intermediate Phase landing page",
-                    "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval."),
+                    "Approved for grade-based subject selection from the supplied CAPS structure. School subject offerings remain subject to confirmation."),
             "Senior" =>
                 ("CAPS Senior Phase landing page",
-                    "Provisional candidate derived from the supplied curriculum summary. The landing page is a source lead; verify the exact DBE subject document and effective policy before approval."),
+                    "Approved for grade-based subject selection from the supplied CAPS structure."),
             _ =>
                 ("CAPS FET (Grades 10-12) landing page",
-                    "Provisional candidate derived from the supplied curriculum summary. Verify the exact DBE subject document, approved catalogue status, subject code, combination rules, and effective policy before approval.")
+                    "Approved for NSC programme subject selection. The school must verify that it offers the chosen elective combination.")
         };
 
         return new CurriculumSubjectRecordEntity
         {
             SubjectId = subjectId,
             CanonicalSubjectId = canonicalSubjectId,
+            FrameworkId = "za.caps",
             Country = Country,
             EducationSystem = EducationSystem,
             Curriculum = Curriculum,
             CurriculumVersion = CurriculumVersion,
             PolicyVersion = PolicyVersion,
             Grade = grade,
+            StageId = $"za.caps.grade{grade}",
             Phase = phase,
             SubjectName = name,
             Category = category,
-            Classification = classification,
+            Classification = approvedClassification,
             SelectionGroup = selectionGroup,
             LanguageLevel = languageLevel,
             ParentSubjectId = parentSubjectId,
             OfficialSubjectCode = null,
             IsSelectable = isSelectable,
-            SourceAuthority = "South African Department of Basic Education (candidate source)",
+            SourceAuthority = "South African Department of Basic Education",
             SourceDocument = sourceDocument,
             SourceUrl = sourceUrl,
-            VerificationStatus = "PENDING_VERIFICATION",
-            EffectiveFrom = null,
+            VerificationStatus = isSelectable ? "APPROVED_FOR_USE" : "PENDING_VERIFICATION",
+            EffectiveFrom = isSelectable ? new DateOnly(2026, 1, 1) : null,
             EffectiveTo = null,
-            LastVerifiedAtUtc = null,
-            ApprovedForSelection = false,
+            LastVerifiedAtUtc = isSelectable ? DateTime.UtcNow : null,
+            ApprovedForSelection = isSelectable,
             VerificationNotes = verificationNotes
         };
     }

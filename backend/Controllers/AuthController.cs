@@ -5,6 +5,7 @@ using LampOfWisdom.Backend.Data;
 using LampOfWisdom.Backend.Models;
 using LampOfWisdom.Backend.Options;
 using LampOfWisdom.Backend.Services;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -31,6 +32,8 @@ public sealed class AuthController : ControllerBase
     private readonly ICurriculumCatalogueService _curriculumCatalogue;
     private readonly TimeProvider _timeProvider;
     private readonly IPlatformNervousSystemBroker _platformEvents;
+    private readonly IEmailOutbox _emailOutbox;
+    private readonly EmailOptions _emailOptions;
     private static readonly HashSet<string> AllowedOrigins = new(StringComparer.OrdinalIgnoreCase)
     {
         "https://www.lampofwisdom.com",
@@ -49,7 +52,9 @@ public sealed class AuthController : ControllerBase
         ISecurityAuditService securityAudit,
         ICurriculumCatalogueService curriculumCatalogue,
         TimeProvider timeProvider,
-        IPlatformNervousSystemBroker platformEvents)
+        IPlatformNervousSystemBroker platformEvents,
+        IEmailOutbox emailOutbox,
+        EmailOptions emailOptions)
     {
         _userManager = userManager;
         _signInManager = signInManager;
@@ -62,11 +67,13 @@ public sealed class AuthController : ControllerBase
         _curriculumCatalogue = curriculumCatalogue;
         _timeProvider = timeProvider;
         _platformEvents = platformEvents;
+        _emailOutbox = emailOutbox;
+        _emailOptions = emailOptions;
     }
 
     [AllowAnonymous]
     [HttpPost("register")]
-    [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(RegistrationResponse), StatusCodes.Status201Created)]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
         if (!HasTrustedOrigin())
@@ -79,39 +86,185 @@ public sealed class AuthController : ControllerBase
             return ValidationProblem(ModelState);
         }
 
+        var requestedRole = request.Role?.Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(requestedRole))
+        {
+            requestedRole = PlatformRoleCodes.Learner;
+        }
+
+        if (requestedRole != PlatformRoleCodes.Learner &&
+            requestedRole != PlatformRoleCodes.ParentGuardian &&
+            requestedRole != PlatformRoleCodes.Teacher &&
+            requestedRole != PlatformRoleCodes.Tutor &&
+            requestedRole != PlatformRoleCodes.Principal)
+        {
+            return BadRequest(new { code = "ROLE_NOT_PUBLICLY_REGISTERABLE", message = "This role cannot be requested through public registration." });
+        }
+
+        if (requestedRole != PlatformRoleCodes.Learner)
+        {
+            if (string.IsNullOrWhiteSpace(request.InstitutionName) &&
+                requestedRole is PlatformRoleCodes.Teacher or PlatformRoleCodes.Principal)
+            {
+                ModelState.AddModelError(nameof(request.InstitutionName), "Institution name is required for this role.");
+                return ValidationProblem(ModelState);
+            }
+
+            var existing = await _userManager.FindByEmailAsync(request.Email.Trim());
+            if (existing is not null)
+            {
+                return Conflict(new { code = "EMAIL_ALREADY_REGISTERED", message = "An account already exists for this email address." });
+            }
+
+            var roleUser = new LampUser
+            {
+                UserName = request.Email.Trim(),
+                Email = request.Email.Trim(),
+                DisplayName = request.Name.Trim(),
+                PlatformRole = requestedRole,
+                AccountStatus = IdentityStatusCodes.PendingVerification,
+                EmailConfirmed = false,
+                Grade = requestedRole == PlatformRoleCodes.ParentGuardian ? "PARENT_GUARDIAN" : null,
+                School = string.IsNullOrWhiteSpace(request.InstitutionName) ? null : request.InstitutionName.Trim(),
+                Curriculum = "N/A",
+                SubjectsJson = "[]",
+                CreatedAtUtc = DateTime.UtcNow
+            };
+
+            _db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+            {
+                UserId = roleUser.Id,
+                RoleId = IdentityCatalog.RoleIdFor(PlatformRoleCodes.Learner),
+                Status = IdentityStatusCodes.Active,
+                LegacyRoleCode = "learner",
+                EffectiveAtUtc = _timeProvider.GetUtcNow().UtcDateTime
+            });
+
+            var requestedAssignment = new UserRoleAssignmentEntity
+            {
+                UserId = roleUser.Id,
+                RoleId = IdentityCatalog.RoleIdFor(requestedRole),
+                Status = IdentityStatusCodes.PendingApproval,
+                LegacyRoleCode = requestedRole,
+                EffectiveAtUtc = _timeProvider.GetUtcNow().UtcDateTime
+            };
+            _db.UserRoleAssignments.Add(requestedAssignment);
+            _db.RoleAssignmentApprovals.Add(new RoleAssignmentApprovalEntity
+            {
+                AssignmentId = requestedAssignment.AssignmentId,
+                RequestedByUserId = roleUser.Id,
+                Status = IdentityStatusCodes.PendingApproval,
+                DecisionReason = $"PUBLIC_REGISTRATION role={requestedRole}; institution={request.InstitutionName?.Trim()}; phone={request.PhoneNumber?.Trim()}; relationship={request.Relationship?.Trim()}; learnerEmail={request.LinkedLearnerEmail?.Trim()}",
+                RequestedAtUtc = DateTime.UtcNow
+            });
+
+            await IssueSecurityTokenAsync(roleUser, "email-verification", TimeSpan.FromHours(24), saveChanges: false);
+            var roleResult = await _userManager.CreateAsync(roleUser, request.Password);
+            if (!roleResult.Succeeded)
+            {
+                foreach (var error in roleResult.Errors)
+                {
+                    ModelState.AddModelError(error.Code, error.Description);
+                }
+                return ValidationProblem(ModelState);
+            }
+
+            await _db.SaveChangesAsync();
+            await _securityAudit.RecordAsync(
+                "account.registration",
+                "SUCCEEDED",
+                Request.Path.Value ?? "api/v1/auth/register",
+                targetUserId: roleUser.Id);
+
+            var roleMessage = requestedRole switch
+            {
+                PlatformRoleCodes.ParentGuardian => "Account created. Verify your email, then link a learner to activate your parent/guardian workspace.",
+                PlatformRoleCodes.Teacher => "Account created. Verify your email. Your principal or school administrator must enroll you in an institution.",
+                PlatformRoleCodes.Tutor => "Account created. Verify your email, sign in, then submit your tutor application for review.",
+                PlatformRoleCodes.Principal => "Account created. Verify your email. A platform administrator must approve your institution workspace.",
+                _ => "Account created. Verify your email."
+            };
+
+            return StatusCode(StatusCodes.Status201Created,
+                new RegistrationResponse(roleUser.Id, roleUser.AccountNumber, roleMessage, true, "PENDING_ROLE_APPROVAL"));
+        }
+
         if (request.Subjects is { Count: > 0 })
         {
             ModelState.AddModelError(nameof(request.Subjects), "Submit authoritative curriculum subject IDs; free-text subject names are not accepted.");
             return ValidationProblem(ModelState);
         }
 
-        if (!TryParseGradeNumber(request.Grade, out var gradeNumber))
-        {
-            ModelState.AddModelError(nameof(request.Grade), "Select a CAPS grade from Grade 4 through Grade 12.");
-            return ValidationProblem(ModelState);
-        }
-
         if (request.SubjectIds is null ||
-            request.SubjectIds.Count == 0 ||
             request.SubjectIds.Count > 20 ||
-            request.SubjectIds.Any(subjectId => string.IsNullOrWhiteSpace(subjectId) || subjectId.Length > 180))
+            request.SubjectIds.Any(subjectId => string.IsNullOrWhiteSpace(subjectId) || subjectId.Length > 180) ||
+            request.SubjectIds.Distinct(StringComparer.Ordinal).Count() != request.SubjectIds.Count)
         {
-            ModelState.AddModelError(nameof(request.SubjectIds), "Each subject ID must contain 1 to 180 non-whitespace characters.");
+            ModelState.AddModelError(nameof(request.SubjectIds), "Subject IDs must be distinct official catalogue IDs, with at most 20 selections.");
             return ValidationProblem(ModelState);
         }
 
-        var selection = await _curriculumCatalogue.ValidateOfficialSelectionAsync(
-            request.Country,
-            request.EducationSystem,
-            request.Curriculum,
-            gradeNumber,
+        var countryCode = request.CountryCode?.Trim().ToUpperInvariant();
+        var frameworkId = request.FrameworkId?.Trim();
+        var localGradeLabel = request.Grade?.Trim();
+        if (string.IsNullOrWhiteSpace(countryCode) ||
+            string.IsNullOrWhiteSpace(frameworkId) ||
+            string.IsNullOrWhiteSpace(localGradeLabel))
+        {
+            return BadRequest(new
+            {
+                code = "COUNTRY_AND_FRAMEWORK_REQUIRED",
+                message = "Select the country where the learner attends school and the learner's actual curriculum framework, and provide a local grade or stage."
+            });
+        }
+
+        var pathway = await _curriculumCatalogue.ValidatePathwayAsync(
+            countryCode,
+            frameworkId,
+            request.StageId,
+            localGradeLabel,
             request.AcademicYear,
-            request.SubjectIds,
             request.InstitutionId,
             HttpContext.RequestAborted);
-        if (!selection.IsValid)
+        if (!pathway.IsValid)
         {
-            return Conflict(new { code = selection.ErrorCode, message = selection.Message });
+            return Conflict(new { code = pathway.ErrorCode, message = pathway.Message });
+        }
+
+        IReadOnlyList<CurriculumSubjectRecordEntity> selectedSubjects = Array.Empty<CurriculumSubjectRecordEntity>();
+        var pathwayStatus = "PENDING_VERIFICATION";
+        if (pathway.OfficialEnrollmentAvailable)
+        {
+            if (request.SubjectIds.Count == 0)
+            {
+                return Conflict(new
+                {
+                    code = "OFFICIAL_SUBJECTS_REQUIRED",
+                    message = "Select the official subjects for the verified framework stage before completing learner registration."
+                });
+            }
+
+            var selection = await _curriculumCatalogue.ValidateFrameworkSelectionAsync(
+                pathway,
+                request.AcademicYear,
+                request.SubjectIds,
+                request.InstitutionId,
+                HttpContext.RequestAborted);
+            if (!selection.IsValid)
+            {
+                return Conflict(new { code = selection.ErrorCode, message = selection.Message });
+            }
+
+            selectedSubjects = selection.Subjects;
+            pathwayStatus = "ACTIVE";
+        }
+        else if (request.SubjectIds.Count > 0)
+        {
+            return Conflict(new
+            {
+                code = "CURRICULUM_NOT_VERIFIED",
+                message = "This framework or stage is awaiting verification. No subject can be enrolled as official until its catalogue is approved."
+            });
         }
 
         var user = new LampUser
@@ -122,12 +275,47 @@ public sealed class AuthController : ControllerBase
             PlatformRole = "learner",
             AccountStatus = IdentityStatusCodes.PendingVerification,
             EmailConfirmed = false,
-            Grade = request.Grade?.Trim(),
+            Grade = localGradeLabel,
             School = request.School?.Trim(),
-            Curriculum = request.Curriculum.Trim(),
+            Curriculum = pathway.Framework!.FrameworkCode,
             SubjectsJson = "[]",
             CreatedAtUtc = DateTime.UtcNow
         };
+
+        _db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+        {
+            UserId = user.Id,
+            RoleId = IdentityCatalog.RoleIdFor(PlatformRoleCodes.Learner),
+            Status = IdentityStatusCodes.Active,
+            LegacyRoleCode = "learner",
+            EffectiveAtUtc = _timeProvider.GetUtcNow().UtcDateTime
+        });
+        var enrollmentDate = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        _db.Set<LearnerCurriculumPathwayEntity>().Add(new LearnerCurriculumPathwayEntity
+        {
+            LearnerId = user.Id,
+            CountryCode = pathway.Jurisdiction!.CountryCode,
+            InstitutionId = request.InstitutionId,
+            FrameworkId = pathway.Framework!.FrameworkId,
+            StageId = pathway.Stage?.StageId,
+            LocalGradeLabel = localGradeLabel,
+            AcademicYear = request.AcademicYear,
+            CurriculumVersion = pathway.Framework!.CurriculumVersion,
+            Status = pathwayStatus,
+            EffectiveFrom = enrollmentDate,
+            CreatedAtUtc = _timeProvider.GetUtcNow().UtcDateTime
+        });
+        _db.LearnerSubjectEnrollments.AddRange(selectedSubjects.Select(subject => new LearnerSubjectEnrollmentEntity
+        {
+            LearnerId = user.Id,
+            SubjectId = subject.SubjectId,
+            InstitutionId = request.InstitutionId,
+            AcademicYear = request.AcademicYear,
+            Status = "ACTIVE",
+            EffectiveFrom = enrollmentDate,
+            CreatedAtUtc = _timeProvider.GetUtcNow().UtcDateTime
+        }));
+        await IssueSecurityTokenAsync(user, "email-verification", TimeSpan.FromHours(24), saveChanges: false);
 
         var result = await _userManager.CreateAsync(user, request.Password);
         if (!result.Succeeded)
@@ -140,34 +328,20 @@ public sealed class AuthController : ControllerBase
             return ValidationProblem(ModelState);
         }
 
-        _db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
-        {
-            UserId = user.Id,
-            RoleId = IdentityCatalog.RoleIdFor(PlatformRoleCodes.Learner),
-            Status = IdentityStatusCodes.Active,
-            LegacyRoleCode = "learner",
-            EffectiveAtUtc = _timeProvider.GetUtcNow().UtcDateTime
-        });
-        var enrollmentDate = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
-        _db.LearnerSubjectEnrollments.AddRange(selection.Subjects.Select(subject => new LearnerSubjectEnrollmentEntity
-        {
-            LearnerId = user.Id,
-            SubjectId = subject.SubjectId,
-            InstitutionId = request.InstitutionId,
-            AcademicYear = request.AcademicYear,
-            Status = "ACTIVE",
-            EffectiveFrom = enrollmentDate,
-            CreatedAtUtc = _timeProvider.GetUtcNow().UtcDateTime
-        }));
-        await _db.SaveChangesAsync();
         await _securityAudit.RecordAsync(
             "account.registration",
             "SUCCEEDED",
             Request.Path.Value ?? "api/v1/auth/register",
             targetUserId: user.Id);
-        await IssueSecurityTokenAsync(user, "email-verification", TimeSpan.FromHours(24));
         return StatusCode(StatusCodes.Status201Created,
-            new RegistrationResponse(user.Id, user.AccountNumber, "Registration received. Verify your email before signing in.", true));
+            new RegistrationResponse(
+                user.Id,
+                user.AccountNumber,
+                pathwayStatus == "ACTIVE"
+                    ? "Registration received. Verify your email before signing in."
+                    : "Registration received. Verify your email before signing in. Your curriculum pathway is awaiting verification; no official subject enrolments were created.",
+                true,
+                pathwayStatus));
     }
 
     private static bool TryParseGradeNumber(string? grade, out int gradeNumber)
@@ -294,7 +468,7 @@ public sealed class AuthController : ControllerBase
         if (!Request.Cookies.TryGetValue(RefreshCookieName, out var presentedToken) ||
             string.IsNullOrWhiteSpace(presentedToken))
         {
-            return Unauthorized(new { message = "A valid refresh session is required." });
+            return NoContent();
         }
 
         var tokenHash = HashToken(presentedToken);
@@ -429,6 +603,13 @@ public sealed class AuthController : ControllerBase
         securityToken.UsedAtUtc = now;
         user.EmailConfirmed = true;
         user.AccountStatus = IdentityStatusCodes.Active;
+        await _emailOutbox.EnqueueAsync(new EmailEnqueueRequest(
+            EmailOutboxService.IdempotencyKey("account.welcome", securityToken.TokenHash),
+            EmailSenderKeys.NoReply,
+            "account.welcome",
+            "ESSENTIAL",
+            new EmailTemplateData(user.Email ?? string.Empty, FirstName(user.DisplayName))),
+            HttpContext.RequestAborted);
         var updateResult = await _userManager.UpdateAsync(user);
         if (!updateResult.Succeeded)
         {
@@ -439,7 +620,6 @@ public sealed class AuthController : ControllerBase
 
             return ValidationProblem(ModelState);
         }
-        await _db.SaveChangesAsync();
         await _securityAudit.RecordAsync(
             "account.email_verification",
             "SUCCEEDED",
@@ -498,16 +678,6 @@ public sealed class AuthController : ControllerBase
         }
 
         var resetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
-        var result = await _userManager.ResetPasswordAsync(user, resetToken, request.NewPassword);
-        if (!result.Succeeded)
-        {
-            foreach (var error in result.Errors)
-            {
-                ModelState.AddModelError(error.Code, error.Description);
-            }
-            return ValidationProblem(ModelState);
-        }
-
         securityToken.UsedAtUtc = now;
         var activeRefreshTokens = await _db.RefreshTokens
             .Where(token => token.UserId == user.Id && token.RevokedAtUtc == null)
@@ -527,7 +697,24 @@ public sealed class AuthController : ControllerBase
             session.Status = IdentityStatusCodes.Revoked;
             session.RevocationReason = "password-reset";
         }
-        await _db.SaveChangesAsync();
+        await _emailOutbox.EnqueueAsync(new EmailEnqueueRequest(
+            EmailOutboxService.IdempotencyKey("security.password-changed", securityToken.TokenHash),
+            EmailSenderKeys.Security,
+            "security.password-changed",
+            "SECURITY",
+            new EmailTemplateData(user.Email ?? string.Empty, FirstName(user.DisplayName))),
+            HttpContext.RequestAborted);
+
+        var result = await _userManager.ResetPasswordAsync(user, resetToken, request.NewPassword);
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(error.Code, error.Description);
+            }
+            return ValidationProblem(ModelState);
+        }
+
         await _securityAudit.RecordAsync(
             "account.password_reset",
             "SUCCEEDED",
@@ -981,10 +1168,16 @@ public sealed class AuthController : ControllerBase
     private static string NormalizeAuthenticatorCode(string code) =>
         string.Concat(code.Where(char.IsDigit));
 
-    private async Task IssueSecurityTokenAsync(LampUser user, string purpose, TimeSpan lifetime)
+    private async Task IssueSecurityTokenAsync(
+        LampUser user,
+        string purpose,
+        TimeSpan lifetime,
+        bool saveChanges = true)
     {
-        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+        var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(48));
         var now = DateTime.UtcNow;
+        var expiresAt = now.Add(lifetime);
+        var tokenHash = HashToken(token);
         var existingTokens = await _db.AccountSecurityTokens
             .Where(item =>
                 item.UserId == user.Id &&
@@ -998,12 +1191,26 @@ public sealed class AuthController : ControllerBase
 
         _db.AccountSecurityTokens.Add(new AccountSecurityTokenEntity
         {
-            TokenHash = HashToken(token),
+            TokenHash = tokenHash,
             UserId = user.Id,
             Purpose = purpose,
             CreatedAtUtc = now,
-            ExpiresAtUtc = now.Add(lifetime)
+            ExpiresAtUtc = expiresAt
         });
+        var isVerification = purpose == "email-verification";
+        var linkPath = isVerification ? "verify-email" : "reset-password";
+        var actionUrl = $"{_emailOptions.PublicBaseUrl.TrimEnd('/')}/{linkPath}#token={Uri.EscapeDataString(token)}";
+        await _emailOutbox.EnqueueAsync(new EmailEnqueueRequest(
+            EmailOutboxService.IdempotencyKey(purpose, tokenHash),
+            isVerification ? EmailSenderKeys.Accounts : EmailSenderKeys.Security,
+            isVerification ? "account.email-verification" : "security.password-reset",
+            isVerification ? "ESSENTIAL" : "SECURITY",
+            new EmailTemplateData(
+                user.Email ?? string.Empty,
+                FirstName(user.DisplayName),
+                actionUrl,
+                $"This link expires in {FormatLifetime(lifetime)}.")),
+            HttpContext.RequestAborted);
         _platformEvents.EnqueueEvent(
             purpose == "email-verification"
                 ? "account.email-verification.requested"
@@ -1013,11 +1220,34 @@ public sealed class AuthController : ControllerBase
                 userId = user.Id,
                 email = user.Email,
                 purpose,
-                expiresAtUtc = now.Add(lifetime)
+                expiresAtUtc = expiresAt
             },
             HttpContext.TraceIdentifier,
             aggregateId: user.Id);
-        await _db.SaveChangesAsync();
+        if (saveChanges)
+        {
+            await _db.SaveChangesAsync();
+        }
+    }
+
+    private static string FirstName(string? displayName) =>
+        string.IsNullOrWhiteSpace(displayName)
+            ? "there"
+            : displayName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
+
+    private static string FormatLifetime(TimeSpan lifetime)
+    {
+        if (lifetime.TotalDays >= 1)
+        {
+            return $"{(int)lifetime.TotalDays} day(s)";
+        }
+
+        if (lifetime.TotalHours >= 1)
+        {
+            return $"{(int)lifetime.TotalHours} hour(s)";
+        }
+
+        return $"{(int)Math.Ceiling(lifetime.TotalMinutes)} minute(s)";
     }
 
     private void SetRefreshCookie(string token, DateTime expiresAtUtc, bool rememberDevice) =>
@@ -1089,24 +1319,46 @@ public sealed class RegisterRequest
     [System.ComponentModel.DataAnnotations.StringLength(128, MinimumLength = 12)]
     public string Password { get; set; } = string.Empty;
 
-    [System.ComponentModel.DataAnnotations.Required]
     [System.ComponentModel.DataAnnotations.StringLength(40)]
+    public string? Role { get; set; }
+
+    [System.ComponentModel.DataAnnotations.StringLength(160)]
+    public string? InstitutionName { get; set; }
+
+    [System.ComponentModel.DataAnnotations.StringLength(40)]
+    public string? PhoneNumber { get; set; }
+
+    [System.ComponentModel.DataAnnotations.StringLength(40)]
+    public string? Relationship { get; set; }
+
+    [System.ComponentModel.DataAnnotations.EmailAddress]
+    [System.ComponentModel.DataAnnotations.StringLength(256)]
+    public string? LinkedLearnerEmail { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.StringLength(100)]
     public string Grade { get; set; } = string.Empty;
 
     [System.ComponentModel.DataAnnotations.StringLength(160)]
     public string? School { get; set; }
 
-    [System.ComponentModel.DataAnnotations.Required]
     [System.ComponentModel.DataAnnotations.StringLength(100)]
-    public string Country { get; set; } = "South Africa";
+    public string? Country { get; set; }
 
-    [System.ComponentModel.DataAnnotations.Required]
     [System.ComponentModel.DataAnnotations.StringLength(160)]
-    public string EducationSystem { get; set; } = "South African National Curriculum Statement (NCS)";
+    public string? EducationSystem { get; set; }
 
-    [System.ComponentModel.DataAnnotations.Required]
     [System.ComponentModel.DataAnnotations.StringLength(100)]
-    public string Curriculum { get; set; } = "CAPS";
+    public string? Curriculum { get; set; }
+
+    [System.ComponentModel.DataAnnotations.StringLength(2, MinimumLength = 2)]
+    public string? CountryCode { get; set; }
+
+    [System.ComponentModel.DataAnnotations.StringLength(100)]
+    public string? FrameworkId { get; set; }
+
+    [System.ComponentModel.DataAnnotations.StringLength(120)]
+    public string? StageId { get; set; }
 
     [System.ComponentModel.DataAnnotations.Range(2000, 2100)]
     public int AcademicYear { get; set; } = DateTime.UtcNow.Year;
@@ -1156,7 +1408,8 @@ public sealed record RegistrationResponse(
     string UserId,
     string AccountNumber,
     string Message,
-    bool EmailVerificationRequired);
+    bool EmailVerificationRequired,
+    string CurriculumPathwayStatus);
 
 public sealed record MfaChallengeResponse(string ChallengeToken, bool EnrollmentRequired);
 

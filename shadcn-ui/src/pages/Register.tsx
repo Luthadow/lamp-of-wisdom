@@ -12,22 +12,46 @@ import { toast } from 'sonner';
 import Logo from '@/components/ui/logo';
 import { apiFetch, apiUrl } from '@/lib/api';
 
-const GRADES = [
-  'Grade 4', 'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8', 'Grade 9',
-  'Grade 10', 'Grade 11', 'Grade 12'
-];
-
 interface CurriculumSubjectRecord {
   subjectId: string;
   subjectName: string;
   category: string;
-  phase: string;
-  grade: number;
+  classification: string;
+  selectionGroup: string;
+  languageLevel: string | null;
   isSelectable: boolean;
   verificationStatus: string;
   effectiveFrom: string | null;
   effectiveTo: string | null;
   approvedForSelection: boolean;
+}
+
+interface CurriculumJurisdiction {
+  countryCode: string;
+  countryName: string;
+}
+
+interface CurriculumFramework {
+  frameworkId: string;
+  frameworkName: string;
+  isInternational: boolean;
+  verificationStatus: string;
+  approvedForEnrollment: boolean;
+  verificationNotes: string;
+}
+
+interface CurriculumStage {
+  stageId: string;
+  stageName: string;
+  localGradeLabel: string;
+  normalizedGrade: number | null;
+  verificationStatus: string;
+  approvedForEnrollment: boolean;
+}
+
+interface FrameworkCatalogue {
+  officialEnrollmentAvailable: boolean;
+  subjects: CurriculumSubjectRecord[];
 }
 
 async function readCatalogueFailure(response: Response): Promise<string> {
@@ -42,19 +66,39 @@ async function readCatalogueFailure(response: Response): Promise<string> {
   return requestId ? `${message} Reference: ${requestId}.` : message;
 }
 
+function curriculumRequestError(error: unknown, fallback: string): string {
+  return error instanceof TypeError
+    ? 'Could not reach the curriculum service. Check your connection and retry; no subjects were enrolled.'
+    : error instanceof Error
+      ? error.message
+      : fallback;
+}
+
 export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [isLoadingSubjects, setIsLoadingSubjects] = useState(false);
-  const [subjectCatalogue, setSubjectCatalogue] = useState<CurriculumSubjectRecord[]>([]);
-  const [subjectCatalogueError, setSubjectCatalogueError] = useState('');
+  const [countries, setCountries] = useState<CurriculumJurisdiction[]>([]);
+  const [frameworks, setFrameworks] = useState<CurriculumFramework[]>([]);
+  const [stages, setStages] = useState<CurriculumStage[]>([]);
+  const [catalogue, setCatalogue] = useState<FrameworkCatalogue | null>(null);
+  const [isLoadingCurriculum, setIsLoadingCurriculum] = useState(false);
+  const [curriculumError, setCurriculumError] = useState('');
   const [formData, setFormData] = useState({
+    role: 'learner' as 'learner' | 'parent_guardian' | 'teacher' | 'tutor' | 'principal',
     name: '',
     email: '',
     password: '',
     confirmPassword: '',
-    grade: '',
+    phoneNumber: '',
+    institutionName: '',
+    relationship: '',
+    linkedLearnerEmail: '',
+    countryCode: '',
+    frameworkId: '',
+    stageId: '',
+    localGradeLabel: '',
+    academicYear: new Date().getFullYear(),
     school: '',
     subjectIds: [] as string[],
     agreeToTerms: false
@@ -62,10 +106,11 @@ export default function Register() {
 
   const { register } = useAuth();
   const navigate = useNavigate();
-  const gradeNumber = Number(formData.grade.replace('Grade ', ''));
   const today = new Date().toISOString().slice(0, 10);
-  const approvedSubjects = subjectCatalogue.filter(subject =>
+  const selectedFramework = frameworks.find(framework => framework.frameworkId === formData.frameworkId);
+  const approvedSubjects = (catalogue?.subjects ?? []).filter(subject =>
     subject.isSelectable &&
+    subject.selectionGroup !== 'fet_second_additional_language' &&
     subject.approvedForSelection &&
     subject.verificationStatus === 'APPROVED_FOR_USE' &&
     (!subject.effectiveFrom || subject.effectiveFrom <= today) &&
@@ -74,50 +119,83 @@ export default function Register() {
 
   useEffect(() => {
     let active = true;
-
-    if (!gradeNumber) {
-      setSubjectCatalogue([]);
-      setSubjectCatalogueError('');
-      setIsLoadingSubjects(false);
-      return () => { active = false; };
-    }
-
-    setIsLoadingSubjects(true);
-    setSubjectCatalogueError('');
-    const catalogueQuery = new URLSearchParams({
-      country: 'South Africa',
-      educationSystem: 'South African National Curriculum Statement (NCS)',
-      curriculum: 'CAPS',
-      grade: String(gradeNumber)
-    });
-    apiFetch(apiUrl(`/api/v1/academic/subjects?${catalogueQuery.toString()}`))
+    setIsLoadingCurriculum(true);
+    apiFetch(apiUrl('/api/v1/academic/curricula/countries'))
       .then(async response => {
-        if (!response.ok) {
-          throw new Error(await readCatalogueFailure(response));
-        }
-        return await response.json() as CurriculumSubjectRecord[];
+        if (!response.ok) throw new Error(await readCatalogueFailure(response));
+        return await response.json() as CurriculumJurisdiction[];
       })
-      .then(records => {
-        if (active) setSubjectCatalogue(records);
-      })
+      .then(records => { if (active) setCountries(records); })
       .catch(error => {
-        if (active) {
-          setSubjectCatalogue([]);
-          setSubjectCatalogueError(
-            error instanceof TypeError
-              ? 'Could not reach the official CAPS catalogue. Check your connection and retry; no subjects were enrolled.'
-              : error instanceof Error
-                ? error.message
-                : 'The official CAPS catalogue is unavailable. Retry later; no subjects were enrolled.'
-          );
-        }
+        if (active) setCurriculumError(curriculumRequestError(error, 'The school-attendance country directory is unavailable.'));
       })
-      .finally(() => {
-        if (active) setIsLoadingSubjects(false);
-      });
-
+      .finally(() => { if (active) setIsLoadingCurriculum(false); });
     return () => { active = false; };
-  }, [gradeNumber]);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setFrameworks([]);
+    setStages([]);
+    setCatalogue(null);
+    if (!formData.countryCode) return () => { active = false; };
+
+    setIsLoadingCurriculum(true);
+    setCurriculumError('');
+    const query = new URLSearchParams({ countryCode: formData.countryCode });
+    apiFetch(apiUrl(`/api/v1/academic/curricula/frameworks?${query.toString()}`))
+      .then(async response => {
+        if (!response.ok) throw new Error(await readCatalogueFailure(response));
+        return await response.json() as CurriculumFramework[];
+      })
+      .then(records => { if (active) setFrameworks(records); })
+      .catch(error => {
+        if (active) setCurriculumError(curriculumRequestError(error, 'Curriculum frameworks could not be loaded.'));
+      })
+      .finally(() => { if (active) setIsLoadingCurriculum(false); });
+    return () => { active = false; };
+  }, [formData.countryCode]);
+
+  useEffect(() => {
+    let active = true;
+    setStages([]);
+    setCatalogue(null);
+    if (!formData.frameworkId) return () => { active = false; };
+
+    setIsLoadingCurriculum(true);
+    setCurriculumError('');
+    apiFetch(apiUrl(`/api/v1/academic/curricula/frameworks/${encodeURIComponent(formData.frameworkId)}/stages`))
+      .then(async response => {
+        if (!response.ok) throw new Error(await readCatalogueFailure(response));
+        return await response.json() as CurriculumStage[];
+      })
+      .then(records => { if (active) setStages(records); })
+      .catch(error => {
+        if (active) setCurriculumError(curriculumRequestError(error, 'Curriculum stages could not be loaded.'));
+      })
+      .finally(() => { if (active) setIsLoadingCurriculum(false); });
+    return () => { active = false; };
+  }, [formData.frameworkId]);
+
+  useEffect(() => {
+    let active = true;
+    setCatalogue(null);
+    if (!formData.frameworkId || !formData.stageId) return () => { active = false; };
+
+    setIsLoadingCurriculum(true);
+    setCurriculumError('');
+    apiFetch(apiUrl(`/api/v1/academic/curricula/frameworks/${encodeURIComponent(formData.frameworkId)}/stages/${encodeURIComponent(formData.stageId)}/subjects`))
+      .then(async response => {
+        if (!response.ok) throw new Error(await readCatalogueFailure(response));
+        return await response.json() as FrameworkCatalogue;
+      })
+      .then(result => { if (active) setCatalogue(result); })
+      .catch(error => {
+        if (active) setCurriculumError(curriculumRequestError(error, 'The curriculum catalogue could not be loaded.'));
+      })
+      .finally(() => { if (active) setIsLoadingCurriculum(false); });
+    return () => { active = false; };
+  }, [formData.frameworkId, formData.stageId]);
 
   const handleSubjectToggle = (subject: string, checked: boolean) => {
     setFormData(prev => ({
@@ -151,13 +229,111 @@ export default function Register() {
       return;
     }
 
-    if (!formData.grade || formData.subjectIds.length === 0) {
-      toast.error('Select your grade and all required official subjects before registering.');
+    if (formData.role !== 'learner' && formData.role !== 'parent_guardian' &&
+        formData.role !== 'teacher' && formData.role !== 'tutor' && formData.role !== 'principal') {
+      toast.error('Select a valid account type.');
       return;
     }
 
-    if (approvedSubjects.length === 0) {
-      toast.error("Official subject enrolment is unavailable until this grade's CAPS catalogue is verified.");
+    if ((formData.role === 'teacher' || formData.role === 'principal') && !formData.institutionName.trim()) {
+      toast.error('Enter the institution or school name.');
+      return;
+    }
+
+    if (formData.role === 'parent_guardian' && !formData.relationship.trim()) {
+      toast.error('Select your relationship to the learner.');
+      return;
+    }
+
+    if (formData.role !== 'learner') {
+      setIsLoading(true);
+      try {
+        await register({
+          name: formData.name,
+          email: formData.email,
+          password: formData.password,
+          grade: formData.role,
+          school: formData.institutionName || undefined,
+          countryCode: '',
+          frameworkId: '',
+          subjectIds: [],
+          role: formData.role,
+          institutionName: formData.institutionName,
+          phoneNumber: formData.phoneNumber,
+          relationship: formData.relationship,
+          linkedLearnerEmail: formData.linkedLearnerEmail
+        });
+        toast.success('Account created. Check your email to verify it before signing in.');
+        navigate('/login', { replace: true });
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Registration failed. Please try again.');
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
+
+    if (!formData.countryCode || !formData.frameworkId || !formData.localGradeLabel.trim()) {
+      toast.error('Select the school-attendance country and actual curriculum framework, then enter your local grade or stage.');
+      return;
+    }
+
+    if (stages.length > 0 && !formData.stageId) {
+      toast.error('Select the learner’s local grade or stage from this framework.');
+      return;
+    }
+
+    if (catalogue?.officialEnrollmentAvailable) {
+      const selectedStage = stages.find(stage => stage.stageId === formData.stageId);
+      const gradeMatch = formData.localGradeLabel.match(/\d+/);
+      const grade = selectedStage?.normalizedGrade ?? (gradeMatch ? Number(gradeMatch[0]) : null);
+      const selectedSubjects = (catalogue.subjects ?? []).filter(subject =>
+        formData.subjectIds.includes(subject.subjectId));
+      const countGroup = (group: string) =>
+        selectedSubjects.filter(subject => subject.selectionGroup === group).length;
+
+      if (grade !== null && grade >= 4 && grade <= 6) {
+        if (formData.subjectIds.length !== 6 ||
+            countGroup('home_language') !== 1 ||
+            countGroup('first_additional_language') !== 1 ||
+            countGroup('intermediate_core') !== 4) {
+          toast.error('Grades 4-6 require exactly six subjects: one Home Language, one First Additional Language, Mathematics, Natural Sciences and Technology, Social Sciences and Life Skills.');
+          return;
+        }
+      } else if (grade !== null && grade >= 7 && grade <= 9) {
+        if (formData.subjectIds.length !== 9 ||
+            countGroup('home_language') !== 1 ||
+            countGroup('first_additional_language') !== 1 ||
+            countGroup('senior_core') !== 7) {
+          toast.error('Grades 7-9 require exactly nine subjects: one Home Language, one First Additional Language and the seven prescribed Senior Phase subjects.');
+          return;
+        }
+      } else if (grade !== null && grade >= 10 && grade <= 12) {
+        if (formData.subjectIds.length !== 7 ||
+            countGroup('fet_home_language') !== 1 ||
+            countGroup('fet_first_additional_language') !== 1 ||
+            countGroup('fet_life_orientation') !== 1 ||
+            countGroup('fet_mathematics_choice') !== 1 ||
+            countGroup('fet_elective') !== 3) {
+          toast.error('Grades 10-12 require exactly seven subjects: two languages, one Mathematics pathway, Life Orientation and three approved electives.');
+          return;
+        }
+        const mathematicalLiteracy = selectedSubjects.some(subject =>
+          subject.canonicalSubjectId === 'caps.za.ncs.mathematical_literacy');
+        const technicalMathematics = selectedSubjects.some(subject =>
+          subject.canonicalSubjectId === 'caps.za.ncs.technical_mathematics');
+        if (mathematicalLiteracy && technicalMathematics) {
+          toast.error('Mathematical Literacy and Technical Mathematics cannot be combined.');
+          return;
+        }
+      } else if (formData.subjectIds.length === 0) {
+        toast.error('Select the verified official subjects for this grade before registering.');
+        return;
+      }
+    }
+
+    if (!catalogue?.officialEnrollmentAvailable && formData.subjectIds.length > 0) {
+      toast.error('This framework or stage is not approved for official subject enrolment yet.');
       return;
     }
 
@@ -168,17 +344,19 @@ export default function Register() {
         name: formData.name,
         email: formData.email,
         password: formData.password,
-        grade: formData.grade,
+        grade: formData.localGradeLabel.trim(),
         school: formData.school,
-        country: 'South Africa',
-        educationSystem: 'South African National Curriculum Statement (NCS)',
-        curriculum: 'CAPS',
-        academicYear: new Date().getFullYear(),
+        countryCode: formData.countryCode,
+        frameworkId: formData.frameworkId,
+        stageId: formData.stageId || undefined,
+        academicYear: formData.academicYear,
         subjectIds: formData.subjectIds
       });
 
       if (registration.emailVerificationRequired) {
-        toast.success('Account created. Check your email to verify it before signing in.');
+        toast.success(registration.curriculumPathwayStatus === 'ACTIVE'
+          ? 'Account created with verified curriculum enrolments. Check your email to verify it before signing in.'
+          : 'Account created. This curriculum pathway is awaiting verification; no official subjects were enrolled. Check your email to verify it.');
         navigate('/login', { replace: true });
       } else {
         toast.success(`Welcome to Lamp of Wisdom™, ${formData.name}!`);
@@ -209,18 +387,29 @@ export default function Register() {
               <Logo size="lg" />
             </div>
             <CardTitle className="text-2xl font-extrabold text-[#11152B]">
-              Create a learner account
+              Create an account
             </CardTitle>
             <p className="text-xs text-slate-500 mt-1">
-              New public accounts are learner accounts. Additional roles require platform approval.
+              Choose the role that matches how you use Lamp of Wisdom.
             </p>
-            <div className="mx-auto mt-4 max-w-2xl rounded-lg border border-blue-100 bg-blue-50 p-3 text-left text-xs text-slate-700">
-              <h2 className="font-bold text-blue-950">How staff roles are enrolled</h2>
-              <ul className="mt-2 space-y-1">
-                <li><strong>Teacher:</strong> create and verify an account; your principal or school administrator enrolls you in the school.</li>
-                <li><strong>Tutor:</strong> create an account, sign in, then submit an application from the Tutor Application page.</li>
-                <li><strong>Principal / school administrator:</strong> there is no public signup; request an approved institution workspace from the platform administrator.</li>
-              </ul>
+            <div className="mx-auto mt-4 grid max-w-2xl grid-cols-2 gap-2 md:grid-cols-5">
+              {[
+                ['learner', 'Learner'],
+                ['parent_guardian', 'Parent'],
+                ['teacher', 'Teacher'],
+                ['tutor', 'Tutor'],
+                ['principal', 'Principal']
+              ].map(([role, label]) => (
+                <Button
+                  key={role}
+                  type="button"
+                  variant={formData.role === role ? 'default' : 'outline'}
+                  className={formData.role === role ? 'bg-[#44208C] text-white' : ''}
+                  onClick={() => setFormData(prev => ({ ...prev, role: role as typeof prev.role }))}
+                >
+                  {label}
+                </Button>
+              ))}
             </div>
           </CardHeader>
 
@@ -320,62 +509,185 @@ export default function Register() {
                 </div>
               </div>
 
-              <div className="space-y-4 p-4 bg-purple-50/50 border border-purple-100 rounded-lg">
+              {formData.role === 'learner' && (
+                <div className="space-y-4 rounded-lg border border-purple-100 bg-purple-50/50 p-4">
                   <h4 className="font-bold text-xs text-[#44208C] uppercase tracking-wider">Learner Academic Setup</h4>
+                  <p className="text-xs text-slate-600">
+                    Choose the country where the learner attends school. Residence, nationality, browser location and language do not determine curriculum.
+                  </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="grade">Grade Level *</Label>
-                      <Select value={formData.grade} onValueChange={(value) => setFormData(prev => ({ ...prev, grade: value, subjectIds: [] }))}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select grade level" />
-                        </SelectTrigger>
+                      <Label htmlFor="country">School-attendance country *</Label>
+                      <Select
+                        value={formData.countryCode}
+                        onValueChange={(countryCode) => setFormData(prev => ({
+                          ...prev, countryCode, frameworkId: '', stageId: '', localGradeLabel: '', subjectIds: []
+                        }))}
+                      >
+                        <SelectTrigger id="country"><SelectValue placeholder="Select country" /></SelectTrigger>
                         <SelectContent>
-                          {GRADES.map(grade => (
-                            <SelectItem key={grade} value={grade}>{grade}</SelectItem>
+                          {countries.map(country => (
+                            <SelectItem key={country.countryCode} value={country.countryCode}>{country.countryName}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </div>
-
                     <div className="space-y-2">
-                      <Label htmlFor="school">School / Institution</Label>
-                      <Input
-                        id="school"
-                        placeholder="e.g. Parktown Boys' High"
-                        value={formData.school}
-                        onChange={(e) => setFormData(prev => ({ ...prev, school: e.target.value }))}
-                      />
+                      <Label htmlFor="framework">Curriculum framework *</Label>
+                      <Select
+                        value={formData.frameworkId}
+                        onValueChange={(frameworkId) => setFormData(prev => ({
+                          ...prev, frameworkId, stageId: '', localGradeLabel: '', subjectIds: []
+                        }))}
+                        disabled={!formData.countryCode || isLoadingCurriculum}
+                      >
+                        <SelectTrigger id="framework"><SelectValue placeholder="Select the learner’s actual programme" /></SelectTrigger>
+                        <SelectContent>
+                          {frameworks.map(framework => (
+                            <SelectItem key={framework.frameworkId} value={framework.frameworkId}>
+                              {framework.frameworkName}{framework.isInternational ? ' (international)' : ''}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {formData.countryCode && !isLoadingCurriculum && frameworks.length === 0 && !curriculumError && (
+                    <p role="status" className="text-sm text-amber-800">
+                      No curriculum framework is currently listed for this school-attendance country. Contact your school or platform support.
+                    </p>
+                  )}
+                  {selectedFramework && (
+                    <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+                      <strong>{selectedFramework.approvedForEnrollment && selectedFramework.verificationStatus === 'APPROVED_FOR_USE' ? 'Framework verified' : 'Framework awaiting verification'}</strong>
+                      <p className="mt-1 text-xs">{selectedFramework.verificationNotes}</p>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {stages.length > 0 && (
+                      <div className="space-y-2">
+                        <Label htmlFor="stage">Local grade / education stage *</Label>
+                        <Select
+                          value={formData.stageId}
+                          onValueChange={(stageId) => {
+                            const stage = stages.find(item => item.stageId === stageId);
+                            setFormData(prev => ({ ...prev, stageId, localGradeLabel: stage?.localGradeLabel ?? '', subjectIds: [] }));
+                          }}
+                        >
+                          <SelectTrigger id="stage"><SelectValue placeholder="Select local grade or stage" /></SelectTrigger>
+                          <SelectContent>
+                            {stages.map(stage => (
+                              <SelectItem key={stage.stageId} value={stage.stageId}>{stage.localGradeLabel} — {stage.stageName}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                    {stages.length === 0 && formData.frameworkId && (
+                      <div className="space-y-2">
+                        <Label htmlFor="grade">Local grade / class / year *</Label>
+                        <Input
+                          id="grade"
+                          placeholder="Enter the learner’s local grade or class"
+                          value={formData.localGradeLabel}
+                          onChange={event => setFormData(prev => ({ ...prev, localGradeLabel: event.target.value }))}
+                          required
+                        />
+                      </div>
+                    )}
+                    <div className="space-y-2">
+                      <Label htmlFor="school">School / Institution name</Label>
+                      <Input id="school" placeholder="School name, if applicable" value={formData.school} onChange={event => setFormData(prev => ({ ...prev, school: event.target.value }))} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="academicYear">Academic year *</Label>
+                      <Input id="academicYear" type="number" min={2000} max={2100} value={formData.academicYear} onChange={event => setFormData(prev => ({ ...prev, academicYear: Number(event.target.value) }))} required />
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Official enrolled subjects *</Label>
-                    <p className="text-xs text-slate-600">
-                      Subject choices are loaded from the CAPS catalogue for your selected grade. Only verified and approved subjects can be enrolled.
-                    </p>
-                    {isLoadingSubjects && <p className="text-sm text-slate-500">Loading grade-specific CAPS subjects...</p>}
-                    {subjectCatalogueError && <p role="alert" className="text-sm text-red-700">{subjectCatalogueError}</p>}
-                    {!isLoadingSubjects && !subjectCatalogueError && gradeNumber > 0 && approvedSubjects.length === 0 && (
-                      <p role="status" className="text-sm text-amber-800">
-                        The Grade {gradeNumber} catalogue contains provisional records awaiting DBE verification. They cannot be selected for official enrolment yet.
-                      </p>
+                    <Label>
+                      Official enrolled subjects
+                      {formData.localGradeLabel && (
+                        <span className="ml-2 text-[#44208C]">
+                          ({formData.subjectIds.length} selected
+                          {(() => {
+                            const match = formData.localGradeLabel.match(/\d+/);
+                            const grade = match ? Number(match[0]) : null;
+                            return grade !== null && grade >= 4 && grade <= 6
+                              ? ' / 6 required'
+                              : grade !== null && grade >= 7 && grade <= 9
+                                ? ' / 9 required'
+                                : grade !== null && grade >= 10 && grade <= 12
+                                  ? ' / 7 required'
+                                  : '';
+                          })()})
+                        </span>
+                      )}
+                    </Label>
+                    {isLoadingCurriculum && <p className="text-sm text-slate-500">Loading curriculum choices...</p>}
+                    {curriculumError && <p role="alert" className="text-sm text-red-700">{curriculumError}</p>}
+                    {catalogue?.officialEnrollmentAvailable && approvedSubjects.length > 0 && (
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-36 overflow-y-auto p-3 bg-white border rounded-lg">
+                        {approvedSubjects.map(subject => (
+                          <div key={subject.subjectId} className="flex items-center space-x-2">
+                            <Checkbox id={subject.subjectId} checked={formData.subjectIds.includes(subject.subjectId)} onCheckedChange={checked => handleSubjectToggle(subject.subjectId, !!checked)} />
+                            <Label htmlFor={subject.subjectId} className="text-xs cursor-pointer">{subject.subjectName}</Label>
+                          </div>
+                        ))}
+                      </div>
                     )}
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-36 overflow-y-auto p-3 bg-white border rounded-lg">
-                      {approvedSubjects.map(subject => (
-                        <div key={subject.subjectId} className="flex items-center space-x-2">
-                          <Checkbox
-                            id={subject.subjectId}
-                            checked={formData.subjectIds.includes(subject.subjectId)}
-                            onCheckedChange={(checked) => handleSubjectToggle(subject.subjectId, !!checked)}
-                          />
-                          <Label htmlFor={subject.subjectId} className="text-xs cursor-pointer">
-                            {subject.subjectName}
-                          </Label>
-                        </div>
-                      ))}
-                    </div>
                   </div>
-              </div>
+                </div>
+              )}
+
+              {formData.role !== 'learner' && (
+                <div className="space-y-4 rounded-lg border border-blue-100 bg-blue-50/60 p-4">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#44208C]">
+                    {formData.role === 'parent_guardian' && 'Parent / Guardian setup'}
+                    {formData.role === 'teacher' && 'Teacher institution setup'}
+                    {formData.role === 'tutor' && 'Tutor application setup'}
+                    {formData.role === 'principal' && 'Principal / Institution request'}
+                  </h4>
+                  {(formData.role === 'teacher' || formData.role === 'principal') && (
+                    <div className="space-y-2">
+                      <Label htmlFor="institutionName">School / Institution name *</Label>
+                      <Input id="institutionName" value={formData.institutionName} onChange={event => setFormData(prev => ({ ...prev, institutionName: event.target.value }))} placeholder="Enter the institution name" required />
+                    </div>
+                  )}
+                  {formData.role === 'parent_guardian' && (
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label htmlFor="relationship">Relationship *</Label>
+                        <Select value={formData.relationship} onValueChange={relationship => setFormData(prev => ({ ...prev, relationship }))}>
+                          <SelectTrigger id="relationship"><SelectValue placeholder="Select relationship" /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Parent">Parent</SelectItem>
+                            <SelectItem value="Guardian">Guardian</SelectItem>
+                            <SelectItem value="Caregiver">Caregiver</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="linkedLearnerEmail">Learner email (optional)</Label>
+                        <Input id="linkedLearnerEmail" type="email" value={formData.linkedLearnerEmail} onChange={event => setFormData(prev => ({ ...prev, linkedLearnerEmail: event.target.value }))} placeholder="learner@example.com" />
+                      </div>
+                    </div>
+                  )}
+                  <div className="space-y-2">
+                    <Label htmlFor="phoneNumber">Phone number (optional)</Label>
+                    <Input id="phoneNumber" value={formData.phoneNumber} onChange={event => setFormData(prev => ({ ...prev, phoneNumber: event.target.value }))} placeholder="+27 ..." />
+                  </div>
+                  <p className="text-xs text-slate-600">
+                    {formData.role === 'parent_guardian' && 'After email verification, sign in and request a verified learner link.'}
+                    {formData.role === 'teacher' && 'Your principal or school administrator must enroll and approve this account for the institution.'}
+                    {formData.role === 'tutor' && 'After email verification, sign in and submit the tutor application for identity, qualification, and safeguarding review.'}
+                    {formData.role === 'principal' && 'Platform approval is required before a principal workspace can become active.'}
+                  </p>
+                </div>
+              )}
 
               <div className="flex items-center space-x-2 pt-2">
                 <Checkbox
@@ -400,7 +712,17 @@ export default function Register() {
                 className="w-full bg-[#44208C] hover:bg-[#33186B] text-white font-bold py-3 shadow-md"
                 disabled={isLoading}
               >
-                {isLoading ? 'Creating Account...' : 'Create learner account'}
+                {isLoading
+                  ? 'Creating Account...'
+                  : formData.role === 'learner'
+                    ? 'Create learner account'
+                    : formData.role === 'parent_guardian'
+                      ? 'Create parent / guardian account'
+                      : formData.role === 'teacher'
+                        ? 'Request teacher enrolment'
+                        : formData.role === 'tutor'
+                          ? 'Create tutor account'
+                          : 'Request principal workspace'}
               </Button>
             </form>
 

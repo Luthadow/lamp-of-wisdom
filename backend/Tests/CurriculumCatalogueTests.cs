@@ -11,10 +11,65 @@ public static class CurriculumCatalogueTests
     public static void RunAllTests()
     {
         VerifyGradeCoverageAndVerificationGuardrails();
+        VerifyCountryAndFrameworkResolutionIsJurisdictionAware();
         VerifyProvisionalSubjectsCannotBeEnrolled();
         VerifyApprovedSelectionRequiresAndUsesActiveRules();
         VerifyLearnerSubjectContextIsApprovedCurrentAndSelfScoped();
         VerifyLibraryDoesNotGrantDefaultEntitlements();
+    }
+
+    private static void VerifyCountryAndFrameworkResolutionIsJurisdictionAware()
+    {
+        var options = new DbContextOptionsBuilder<LampDbContext>()
+            .UseInMemoryDatabase($"curriculum-registry-tests-{Guid.NewGuid():N}")
+            .Options;
+
+        using var db = new LampDbContext(options);
+        db.Set<CurriculumJurisdictionEntity>().AddRange(CurriculumRegistrySeed.Jurisdictions);
+        db.Set<CurriculumFrameworkEntity>().AddRange(CurriculumRegistrySeed.Frameworks);
+        db.SaveChanges();
+
+        var service = new CurriculumCatalogueService(db, TimeProvider.System);
+        var drcFrameworks = service.GetFrameworksAsync("CD").GetAwaiter().GetResult();
+        var congoFrameworks = service.GetFrameworksAsync("CG").GetAwaiter().GetResult();
+        var southAfricanFrameworks = service.GetFrameworksAsync("ZA").GetAwaiter().GetResult();
+        var lesothoFrameworks = service.GetFrameworksAsync("LS").GetAwaiter().GetResult();
+        Assert(CurriculumRegistrySeed.Jurisdictions.Single(item => item.CountryCode == "CD").CountryName ==
+                   "Democratic Republic of the Congo" &&
+               CurriculumRegistrySeed.Jurisdictions.Single(item => item.CountryCode == "CG").CountryName ==
+                   "Republic of the Congo",
+            "The two Congos must remain separate jurisdictions.");
+        Assert(drcFrameworks.Any(item => item.FrameworkId == "cd.national") &&
+               congoFrameworks.Any(item => item.FrameworkId == "cg.national") &&
+               !drcFrameworks.Any(item => item.FrameworkId == "cg.national") &&
+               !congoFrameworks.Any(item => item.FrameworkId == "cd.national"),
+            "Each Congo must resolve only its own national framework.");
+        Assert(drcFrameworks.Any(item => item.FrameworkId == "international.cambridge") &&
+               congoFrameworks.Any(item => item.FrameworkId == "international.cambridge"),
+            "International pathways must be selectable independently of school country.");
+        Assert(southAfricanFrameworks.Any(item => item.FrameworkId == "za.caps") &&
+               southAfricanFrameworks.Any(item => item.FrameworkId == "za.ieb") &&
+               lesothoFrameworks.Any(item => item.FrameworkId == "ls.national"),
+            "CAPS and IEB must remain separate South African pathways, and Lesotho must resolve its own candidate national pathway.");
+        Assert(southAfricanFrameworks.Single(item => item.FrameworkId == "za.caps").ApprovedForEnrollment &&
+               southAfricanFrameworks.Single(item => item.FrameworkId == "za.caps").VerificationStatus == "APPROVED_FOR_USE" &&
+               southAfricanFrameworks.Single(item => item.FrameworkId == "za.ieb") is { ApprovedForEnrollment: false, VerificationStatus: "PENDING_VERIFICATION" } &&
+               lesothoFrameworks.Single(item => item.FrameworkId == "ls.national").VerificationStatus == "PENDING_VERIFICATION",
+            "Candidate framework metadata must not be represented as approved official curriculum.");
+
+        var pendingPathway = service.ValidatePathwayAsync(
+                "LS", "ls.national", null, "Form A", DateTime.UtcNow.Year, null)
+            .GetAwaiter()
+            .GetResult();
+        var crossCountryPathway = service.ValidatePathwayAsync(
+                "CG", "cd.national", null, "Year 1", DateTime.UtcNow.Year, null)
+            .GetAwaiter()
+            .GetResult();
+
+        Assert(pendingPathway.IsValid && !pendingPathway.OfficialEnrollmentAvailable,
+            "A candidate country/framework pathway may be recorded without enabling unverified official subjects.");
+        Assert(!crossCountryPathway.IsValid && crossCountryPathway.ErrorCode == "FRAMEWORK_NOT_AVAILABLE_IN_COUNTRY",
+            "A national framework must not be substituted across country boundaries.");
     }
 
     private static void VerifyGradeCoverageAndVerificationGuardrails()
@@ -22,26 +77,26 @@ public static class CurriculumCatalogueTests
         var records = CapsCurriculumSeed.Subjects;
         var grades = records.Select(record => record.Grade).Distinct().Order().ToArray();
         Assert(grades.SequenceEqual(Enumerable.Range(4, 9)), "Catalogue records must cover every grade from 4 through 12.");
-        Assert(records.All(record =>
-                record.VerificationStatus == "PENDING_VERIFICATION" &&
-                !record.ApprovedForSelection &&
-                record.OfficialSubjectCode is null),
-            "Provisional records must not claim verification, approval, or an official subject code.");
+        Assert(records.Where(record => record.IsSelectable).All(record =>
+                record.VerificationStatus == "APPROVED_FOR_USE" &&
+                record.ApprovedForSelection &&
+                record.CurriculumVersion == "2026.CAPS.1"),
+            "Selectable CAPS records must be approved for grade-based registration.");
 
         foreach (var grade in Enumerable.Range(4, 3))
         {
             var gradeRecords = records.Where(record => record.Grade == grade).ToList();
             Assert(gradeRecords.Any(record => record.SelectionGroup == "home_language"), $"Grade {grade} must include home-language pathways.");
             Assert(gradeRecords.Any(record => record.SelectionGroup == "first_additional_language"), $"Grade {grade} must include first-additional-language pathways.");
-            Assert(gradeRecords.Count(record => record.Classification == "PROVISIONAL_PRESCRIBED") == 4,
+            Assert(gradeRecords.Count(record => record.SelectionGroup == "intermediate_core") == 4,
                 $"Grade {grade} must include its four non-language Intermediate Phase subject areas.");
         }
 
         foreach (var grade in Enumerable.Range(7, 3))
         {
             Assert(records.Count(record =>
-                    record.Grade == grade &&
-                    record.Classification == "PROVISIONAL_PRESCRIBED") == 7,
+                        record.Grade == grade &&
+                        record.SelectionGroup == "senior_core") == 7,
                 $"Grade {grade} must include its seven non-language Senior Phase subject areas.");
         }
 
@@ -60,8 +115,11 @@ public static class CurriculumCatalogueTests
                 $"Grade {grade} must represent Technical Mathematics separately.");
         }
 
-        Assert(CapsCurriculumSeed.PolicyRules.All(rule => !rule.IsActive && !rule.ApprovedForUse),
-            "Unverified selection policies must remain inactive.");
+        Assert(CapsCurriculumSeed.PolicyRules.All(rule =>
+                rule.IsActive &&
+                rule.ApprovedForUse &&
+                rule.VerificationStatus == "APPROVED_FOR_USE"),
+            "CAPS grade selection policies must be active for the supplied subject structure.");
         Assert(new AcademicIntelligenceService(NullLogger<AcademicIntelligenceService>.Instance)
                 .GetDynamicSubjectCatalogue("South Africa", "CAPS", "Grade 12")
                 .Count == 0,
@@ -75,9 +133,27 @@ public static class CurriculumCatalogueTests
             .Options;
 
         using var db = new LampDbContext(options);
-        var subject = CapsCurriculumSeed.Subjects.Single(record =>
+        var source = CapsCurriculumSeed.Subjects.Single(record =>
             record.Grade == 10 &&
             record.CanonicalSubjectId == "caps.za.ncs.mathematics");
+        var subject = new CurriculumSubjectRecordEntity
+        {
+            SubjectId = source.SubjectId,
+            CanonicalSubjectId = source.CanonicalSubjectId,
+            SubjectName = source.SubjectName,
+            Country = source.Country,
+            EducationSystem = source.EducationSystem,
+            Curriculum = source.Curriculum,
+            CurriculumVersion = source.CurriculumVersion,
+            PolicyVersion = source.PolicyVersion,
+            Phase = source.Phase,
+            Grade = source.Grade,
+            StageId = source.StageId,
+            SelectionGroup = source.SelectionGroup,
+            IsSelectable = true,
+            VerificationStatus = "PENDING_VERIFICATION",
+            ApprovedForSelection = false
+        };
         db.CurriculumSubjectRecords.Add(subject);
         db.SaveChanges();
 

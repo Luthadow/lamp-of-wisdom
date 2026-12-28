@@ -8,6 +8,8 @@ namespace LampOfWisdom.Backend.Services;
 public sealed record CurriculumSubjectRecordDto(
     string SubjectId,
     string CanonicalSubjectId,
+    string? FrameworkId,
+    string? StageId,
     string Country,
     string EducationSystem,
     string Curriculum,
@@ -20,6 +22,9 @@ public sealed record CurriculumSubjectRecordDto(
     string? LanguageLevel,
     string? ParentSubjectId,
     string? OfficialSubjectCode,
+    string? TeachingLanguage,
+    string? AssessmentPathway,
+    string PrerequisitesJson,
     bool IsSelectable,
     string SourceAuthority,
     string SourceDocument,
@@ -32,6 +37,57 @@ public sealed record CurriculumSubjectRecordDto(
     DateTime? LastVerifiedAtUtc,
     bool ApprovedForSelection,
     string VerificationNotes);
+
+public sealed record CurriculumJurisdictionDto(
+    string CountryCode,
+    string Iso3Code,
+    string CountryName,
+    string Region,
+    bool HasVerifiedFramework);
+
+public sealed record CurriculumFrameworkDto(
+    string FrameworkId,
+    string? CountryCode,
+    string FrameworkCode,
+    string FrameworkName,
+    string FrameworkKind,
+    bool IsInternational,
+    string? AuthorityName,
+    string? AuthorityUrl,
+    string? SourceDocument,
+    string? SourceUrl,
+    string CurriculumVersion,
+    string VerificationStatus,
+    bool ApprovedForEnrollment,
+    string VerificationNotes);
+
+public sealed record CurriculumStageDto(
+    string StageId,
+    string FrameworkId,
+    string StageCode,
+    string StageName,
+    string LocalGradeLabel,
+    int? NormalizedGrade,
+    int SortOrder,
+    string? SourceDocument,
+    string? SourceUrl,
+    string VerificationStatus,
+    bool ApprovedForEnrollment);
+
+public sealed record CurriculumFrameworkCatalogueDto(
+    CurriculumFrameworkDto Framework,
+    CurriculumStageDto Stage,
+    bool OfficialEnrollmentAvailable,
+    IReadOnlyList<CurriculumSubjectRecordDto> Subjects);
+
+public sealed record CurriculumPathwayResolution(
+    bool IsValid,
+    string ErrorCode,
+    string Message,
+    CurriculumJurisdictionEntity? Jurisdiction,
+    CurriculumFrameworkEntity? Framework,
+    CurriculumStageEntity? Stage,
+    bool OfficialEnrollmentAvailable);
 
 public sealed record CurriculumPolicyRuleDto(
     string RuleId,
@@ -63,6 +119,38 @@ public sealed record SubjectEnrollmentValidation(
 
 public interface ICurriculumCatalogueService
 {
+    Task<IReadOnlyList<CurriculumJurisdictionDto>> GetJurisdictionsAsync(
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<CurriculumFrameworkDto>> GetFrameworksAsync(
+        string countryCode,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<CurriculumStageDto>> GetStagesAsync(
+        string frameworkId,
+        CancellationToken cancellationToken = default);
+
+    Task<CurriculumFrameworkCatalogueDto?> GetFrameworkCatalogueAsync(
+        string frameworkId,
+        string stageId,
+        CancellationToken cancellationToken = default);
+
+    Task<CurriculumPathwayResolution> ValidatePathwayAsync(
+        string countryCode,
+        string frameworkId,
+        string? stageId,
+        string localGradeLabel,
+        int academicYear,
+        Guid? institutionId,
+        CancellationToken cancellationToken = default);
+
+    Task<SubjectEnrollmentValidation> ValidateFrameworkSelectionAsync(
+        CurriculumPathwayResolution pathway,
+        int academicYear,
+        IReadOnlyCollection<string> subjectIds,
+        Guid? institutionId,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<CurriculumSubjectRecordDto>> GetSubjectsAsync(
         string country,
         string educationSystem,
@@ -109,6 +197,239 @@ public sealed class CurriculumCatalogueService : ICurriculumCatalogueService
         _timeProvider = timeProvider;
     }
 
+    public async Task<IReadOnlyList<CurriculumJurisdictionDto>> GetJurisdictionsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        var verifiedFrameworkCountryCodes = await _db.Set<CurriculumFrameworkEntity>()
+            .AsNoTracking()
+            .Where(framework =>
+                framework.ApprovedForEnrollment &&
+                framework.VerificationStatus == "APPROVED_FOR_USE" &&
+                (framework.EffectiveFrom == null || framework.EffectiveFrom <= today) &&
+                (framework.EffectiveTo == null || framework.EffectiveTo >= today) &&
+                framework.CountryCode != null)
+            .Select(framework => framework.CountryCode!)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        var jurisdictions = await _db.Set<CurriculumJurisdictionEntity>()
+            .AsNoTracking()
+            .OrderBy(jurisdiction => jurisdiction.CountryName)
+            .ToListAsync(cancellationToken);
+        return jurisdictions.Select(jurisdiction => new CurriculumJurisdictionDto(
+            jurisdiction.CountryCode,
+            jurisdiction.Iso3Code,
+            jurisdiction.CountryName,
+            jurisdiction.Region,
+            verifiedFrameworkCountryCodes.Contains(jurisdiction.CountryCode)))
+            .ToArray();
+    }
+
+    public async Task<IReadOnlyList<CurriculumFrameworkDto>> GetFrameworksAsync(
+        string countryCode,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizedCountryCode = countryCode.Trim().ToUpperInvariant();
+        if (normalizedCountryCode.Length != 2)
+        {
+            return Array.Empty<CurriculumFrameworkDto>();
+        }
+
+        var frameworks = await _db.Set<CurriculumFrameworkEntity>()
+            .AsNoTracking()
+            .Where(framework =>
+                framework.CountryCode == normalizedCountryCode ||
+                (framework.IsInternational && framework.CountryCode == null))
+            .OrderBy(framework => framework.CountryCode == normalizedCountryCode ? 0 : 1)
+            .ThenBy(framework => framework.FrameworkName)
+            .ToListAsync(cancellationToken);
+        return frameworks.Select(ToFrameworkDto).ToArray();
+    }
+
+    public async Task<IReadOnlyList<CurriculumStageDto>> GetStagesAsync(
+        string frameworkId,
+        CancellationToken cancellationToken = default)
+    {
+        var stages = await _db.Set<CurriculumStageEntity>()
+            .AsNoTracking()
+            .Where(stage => stage.FrameworkId == frameworkId)
+            .OrderBy(stage => stage.SortOrder)
+            .ThenBy(stage => stage.LocalGradeLabel)
+            .ToListAsync(cancellationToken);
+        return stages.Select(ToStageDto).ToArray();
+    }
+
+    public async Task<CurriculumFrameworkCatalogueDto?> GetFrameworkCatalogueAsync(
+        string frameworkId,
+        string stageId,
+        CancellationToken cancellationToken = default)
+    {
+        var framework = await _db.Set<CurriculumFrameworkEntity>()
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item => item.FrameworkId == frameworkId, cancellationToken);
+        var stage = await _db.Set<CurriculumStageEntity>()
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item => item.StageId == stageId && item.FrameworkId == frameworkId, cancellationToken);
+        if (framework is null || stage is null)
+        {
+            return null;
+        }
+
+        var subjectRecords = await _db.CurriculumSubjectRecords
+            .AsNoTracking()
+            .Where(subject => subject.FrameworkId == frameworkId && subject.StageId == stageId)
+            .OrderBy(subject => subject.Category)
+            .ThenBy(subject => subject.SubjectName)
+            .ToListAsync(cancellationToken);
+        var subjects = subjectRecords.Select(ToSubjectDto).ToArray();
+
+        return new CurriculumFrameworkCatalogueDto(
+            ToFrameworkDto(framework),
+            ToStageDto(stage),
+            IsApproved(framework, today: DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime)) &&
+            IsApproved(stage, today: DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime)) &&
+            subjects.Any(subject =>
+                subject.IsSelectable && subject.ApprovedForSelection &&
+                subject.VerificationStatus == "APPROVED_FOR_USE"),
+            subjects);
+    }
+
+    public async Task<CurriculumPathwayResolution> ValidatePathwayAsync(
+        string countryCode,
+        string frameworkId,
+        string? stageId,
+        string localGradeLabel,
+        int academicYear,
+        Guid? institutionId,
+        CancellationToken cancellationToken = default)
+    {
+        if (academicYear is < 2000 or > 2100 ||
+            string.IsNullOrWhiteSpace(localGradeLabel) ||
+            localGradeLabel.Trim().Length > 100)
+        {
+            return InvalidPathway("INVALID_ACADEMIC_CONFIGURATION",
+                "Provide a local grade or stage label and a supported academic year.");
+        }
+
+        var normalizedCountryCode = countryCode.Trim().ToUpperInvariant();
+        var jurisdiction = await _db.Set<CurriculumJurisdictionEntity>()
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item => item.CountryCode == normalizedCountryCode, cancellationToken);
+        if (jurisdiction is null)
+        {
+            return InvalidPathway("COUNTRY_NOT_ONBOARDED",
+                "This school-attendance country is not yet in the jurisdiction directory.");
+        }
+
+        var framework = await _db.Set<CurriculumFrameworkEntity>()
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item => item.FrameworkId == frameworkId, cancellationToken);
+        if (framework is null)
+        {
+            return InvalidPathway("FRAMEWORK_NOT_ONBOARDED",
+                "This curriculum framework is not in the verified framework directory. It cannot be replaced by another framework.");
+        }
+
+        if (framework.CountryCode != normalizedCountryCode &&
+            !(framework.CountryCode is null && framework.IsInternational))
+        {
+            return InvalidPathway("FRAMEWORK_NOT_AVAILABLE_IN_COUNTRY",
+                "The selected framework does not apply to the learner's school-attendance country.");
+        }
+
+        CurriculumStageEntity? stage = null;
+        if (!string.IsNullOrWhiteSpace(stageId))
+        {
+            stage = await _db.Set<CurriculumStageEntity>()
+                .AsNoTracking()
+                .SingleOrDefaultAsync(item =>
+                    item.StageId == stageId && item.FrameworkId == frameworkId, cancellationToken);
+            if (stage is null)
+            {
+                return InvalidPathway("STAGE_NOT_IN_FRAMEWORK",
+                    "The selected local grade or stage is not registered for this framework.");
+            }
+        }
+
+        if (institutionId is not null &&
+            !await _db.Institutions.AnyAsync(item => item.InstitutionId == institutionId, cancellationToken))
+        {
+            return InvalidPathway("INSTITUTION_NOT_FOUND",
+                "The selected institution could not be verified.");
+        }
+
+        var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        var officialEnrollmentAvailable =
+            IsApproved(framework, today) &&
+            stage is not null &&
+            IsApproved(stage, today);
+        if (officialEnrollmentAvailable && institutionId is not null)
+        {
+            officialEnrollmentAvailable = await _db.Set<InstitutionCurriculumFrameworkEntity>()
+                .AnyAsync(mapping =>
+                    mapping.InstitutionId == institutionId &&
+                    mapping.FrameworkId == frameworkId &&
+                    mapping.ApprovedForUse &&
+                    mapping.VerificationStatus == "APPROVED_FOR_USE" &&
+                    (mapping.EffectiveFrom == null || mapping.EffectiveFrom <= today) &&
+                    (mapping.EffectiveTo == null || mapping.EffectiveTo >= today),
+                    cancellationToken);
+        }
+
+        return new CurriculumPathwayResolution(
+            true,
+            string.Empty,
+            string.Empty,
+            jurisdiction,
+            framework,
+            stage,
+            officialEnrollmentAvailable);
+    }
+
+    public async Task<SubjectEnrollmentValidation> ValidateFrameworkSelectionAsync(
+        CurriculumPathwayResolution pathway,
+        int academicYear,
+        IReadOnlyCollection<string> subjectIds,
+        Guid? institutionId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!pathway.IsValid ||
+            pathway.Jurisdiction is null ||
+            pathway.Framework is null ||
+            pathway.Stage is null ||
+            !pathway.OfficialEnrollmentAvailable ||
+            pathway.Stage.NormalizedGrade is null)
+        {
+            return Invalid("CURRICULUM_NOT_VERIFIED",
+                "Official subject enrolment is unavailable until this framework and local stage are verified and approved.");
+        }
+
+        var selection = await ValidateOfficialSelectionAsync(
+            pathway.Jurisdiction.CountryName,
+            pathway.Framework.EducationSystem,
+            pathway.Framework.FrameworkCode,
+            pathway.Stage.NormalizedGrade.Value,
+            academicYear,
+            subjectIds,
+            institutionId,
+            cancellationToken);
+        if (!selection.IsValid)
+        {
+            return selection;
+        }
+
+        if (selection.Subjects.Any(subject =>
+                subject.FrameworkId != pathway.Framework.FrameworkId ||
+                subject.StageId != pathway.Stage.StageId))
+        {
+            return Invalid("SUBJECT_NOT_IN_FRAMEWORK_STAGE",
+                "One or more selected subjects do not belong to the approved framework stage.");
+        }
+
+        return selection;
+    }
+
     public async Task<IReadOnlyList<CurriculumSubjectRecordDto>> GetSubjectsAsync(
         string country,
         string educationSystem,
@@ -121,7 +442,7 @@ public sealed class CurriculumCatalogueService : ICurriculumCatalogueService
             return Array.Empty<CurriculumSubjectRecordDto>();
         }
 
-        return await _db.CurriculumSubjectRecords
+        var records = await _db.CurriculumSubjectRecords
             .AsNoTracking()
             .Where(subject =>
                 subject.Country == country &&
@@ -130,34 +451,8 @@ public sealed class CurriculumCatalogueService : ICurriculumCatalogueService
                 subject.Grade == grade)
             .OrderBy(subject => subject.Category)
             .ThenBy(subject => subject.SubjectName)
-            .Select(subject => new CurriculumSubjectRecordDto(
-                subject.SubjectId,
-                subject.CanonicalSubjectId,
-                subject.Country,
-                subject.EducationSystem,
-                subject.Curriculum,
-                subject.SubjectName,
-                subject.Category,
-                subject.Classification,
-                subject.SelectionGroup,
-                subject.Phase,
-                subject.Grade,
-                subject.LanguageLevel,
-                subject.ParentSubjectId,
-                subject.OfficialSubjectCode,
-                subject.IsSelectable,
-                subject.SourceAuthority,
-                subject.SourceDocument,
-                subject.SourceUrl,
-                subject.CurriculumVersion,
-                subject.PolicyVersion,
-                subject.VerificationStatus,
-                subject.EffectiveFrom,
-                subject.EffectiveTo,
-                subject.LastVerifiedAtUtc,
-                subject.ApprovedForSelection,
-                subject.VerificationNotes))
             .ToListAsync(cancellationToken);
+        return records.Select(ToSubjectDto).ToArray();
     }
 
     public async Task<IReadOnlyList<CurriculumPolicyRuleDto>> GetPolicyRulesAsync(
@@ -210,7 +505,7 @@ public sealed class CurriculumCatalogueService : ICurriculumCatalogueService
         Guid? institutionId,
         CancellationToken cancellationToken = default)
     {
-        if (grade is < 4 or > 12 || academicYear is < 2000 or > 2100)
+        if (grade is < 1 or > 20 || academicYear is < 2000 or > 2100)
         {
             return Invalid("INVALID_ACADEMIC_CONFIGURATION", "Select a supported grade and academic year.");
         }
@@ -249,6 +544,56 @@ public sealed class CurriculumCatalogueService : ICurriculumCatalogueService
         if (records.Select(subject => (subject.CurriculumVersion, subject.PolicyVersion)).Distinct().Count() != 1)
         {
             return Invalid("MIXED_CURRICULUM_VERSIONS", "Selected subjects must belong to the same effective curriculum and policy version.");
+        }
+
+        if (curriculum.Equals("CAPS", StringComparison.OrdinalIgnoreCase) &&
+            grade is >= 10 and <= 12)
+        {
+            var selectedCanonicalIds = records
+                .Select(subject => subject.CanonicalSubjectId)
+                .ToHashSet(StringComparer.Ordinal);
+
+            var hasMathematicalLiteracy = selectedCanonicalIds.Contains("caps.za.ncs.mathematical_literacy");
+            var hasTechnicalMathematics = selectedCanonicalIds.Contains("caps.za.ncs.technical_mathematics");
+            var hasMathematics = selectedCanonicalIds.Contains("caps.za.ncs.mathematics");
+
+            if (selectedCanonicalIds.Count(canonicalId =>
+                    canonicalId is "caps.za.ncs.mathematics" or
+                    "caps.za.ncs.mathematical_literacy" or
+                    "caps.za.ncs.technical_mathematics") != 1)
+            {
+                return Invalid("MATHEMATICS_PATHWAY_NOT_ALLOWED",
+                    "Choose exactly one of Mathematics, Mathematical Literacy or Technical Mathematics for the CAPS FET programme.");
+            }
+
+            if (hasMathematicalLiteracy && hasTechnicalMathematics)
+            {
+                return Invalid("MATHEMATICS_PATHWAY_NOT_ALLOWED",
+                    "Mathematical Literacy and Technical Mathematics cannot be combined.");
+            }
+
+            var technicalOnlySubjects = new[]
+            {
+                "caps.za.ncs.technical_science",
+                "caps.za.ncs.civil_technology",
+                "caps.za.ncs.electrical_technology",
+                "caps.za.ncs.mechanical_technology",
+                "caps.za.ncs.civil_technology_specialisation",
+                "caps.za.ncs.electrical_technology_specialisation",
+                "caps.za.ncs.mechanical_technology_specialisation"
+            };
+            if (hasMathematicalLiteracy &&
+                selectedCanonicalIds.Any(id => technicalOnlySubjects.Contains(id, StringComparer.Ordinal)))
+            {
+                return Invalid("TECHNICAL_SUBJECT_COMBINATION_NOT_ALLOWED",
+                    "Mathematical Literacy cannot be combined with technical-only CAPS subjects.");
+            }
+
+            if (hasTechnicalMathematics && hasMathematics)
+            {
+                return Invalid("MATHEMATICS_PATHWAY_NOT_ALLOWED",
+                    "Technical Mathematics and Mathematics cannot be combined.");
+            }
         }
 
         if (institutionId is not null)
@@ -319,19 +664,37 @@ public sealed class CurriculumCatalogueService : ICurriculumCatalogueService
         CancellationToken cancellationToken = default)
     {
         var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
-        return await (
-                from enrollment in _db.LearnerSubjectEnrollments.AsNoTracking()
-                join subject in _db.CurriculumSubjectRecords.AsNoTracking()
-                    on enrollment.SubjectId equals subject.SubjectId
-                where enrollment.LearnerId == learnerId &&
-                      enrollment.AcademicYear == academicYear &&
-                      enrollment.Status == "ACTIVE" &&
-                      subject.ApprovedForSelection &&
-                      subject.VerificationStatus == "APPROVED_FOR_USE" &&
-                      (subject.EffectiveFrom == null || subject.EffectiveFrom <= today) &&
-                      (subject.EffectiveTo == null || subject.EffectiveTo >= today)
-                orderby subject.SubjectName
-                select subject.SubjectName)
+        var pathway = await GetCurrentPathwayAsync(learnerId, academicYear, today, cancellationToken);
+        if (pathway is not null && pathway.Status != "ACTIVE")
+        {
+            return Array.Empty<string>();
+        }
+
+        var subjects =
+            from enrollment in _db.LearnerSubjectEnrollments.AsNoTracking()
+            join subject in _db.CurriculumSubjectRecords.AsNoTracking()
+                on enrollment.SubjectId equals subject.SubjectId
+            where enrollment.LearnerId == learnerId &&
+                  enrollment.AcademicYear == academicYear &&
+                  enrollment.Status == "ACTIVE" &&
+                  enrollment.EffectiveFrom <= today &&
+                  (enrollment.EffectiveTo == null || enrollment.EffectiveTo >= today) &&
+                  subject.ApprovedForSelection &&
+                  subject.VerificationStatus == "APPROVED_FOR_USE" &&
+                  (subject.EffectiveFrom == null || subject.EffectiveFrom <= today) &&
+                  (subject.EffectiveTo == null || subject.EffectiveTo >= today)
+            select subject;
+
+        if (pathway is not null)
+        {
+            subjects = subjects.Where(subject =>
+                subject.FrameworkId == pathway.FrameworkId &&
+                subject.StageId == pathway.StageId);
+        }
+
+        return await subjects
+            .OrderBy(subject => subject.SubjectName)
+            .Select(subject => subject.SubjectName)
             .ToListAsync(cancellationToken);
     }
 
@@ -341,38 +704,57 @@ public sealed class CurriculumCatalogueService : ICurriculumCatalogueService
         CancellationToken cancellationToken = default)
     {
         var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
-        return await (
-                from enrollment in _db.LearnerSubjectEnrollments.AsNoTracking()
-                join subject in _db.CurriculumSubjectRecords.AsNoTracking()
-                    on enrollment.SubjectId equals subject.SubjectId
-                where enrollment.LearnerId == learnerId &&
-                      enrollment.AcademicYear == academicYear &&
-                      enrollment.Status == "ACTIVE" &&
-                      enrollment.EffectiveFrom <= today &&
-                      (enrollment.EffectiveTo == null || enrollment.EffectiveTo >= today) &&
-                      subject.ApprovedForSelection &&
-                      subject.VerificationStatus == "APPROVED_FOR_USE" &&
-                      (subject.EffectiveFrom == null || subject.EffectiveFrom <= today) &&
-                      (subject.EffectiveTo == null || subject.EffectiveTo >= today)
-                select new
-                {
-                    subject.SubjectId,
-                    subject.CanonicalSubjectId,
-                    subject.SubjectName,
-                    subject.Country,
-                    subject.EducationSystem,
-                    subject.Curriculum,
-                    subject.CurriculumVersion,
-                    subject.PolicyVersion,
-                    subject.Phase,
-                    subject.Grade,
-                    subject.LanguageLevel,
-                    enrollment.AcademicYear
-                })
+        var pathway = await GetCurrentPathwayAsync(learnerId, academicYear, today, cancellationToken);
+        if (pathway is not null && pathway.Status != "ACTIVE")
+        {
+            return Array.Empty<LearnerOfficialSubjectDto>();
+        }
+
+        var subjects =
+            from enrollment in _db.LearnerSubjectEnrollments.AsNoTracking()
+            join subject in _db.CurriculumSubjectRecords.AsNoTracking()
+                on enrollment.SubjectId equals subject.SubjectId
+            where enrollment.LearnerId == learnerId &&
+                  enrollment.AcademicYear == academicYear &&
+                  enrollment.Status == "ACTIVE" &&
+                  enrollment.EffectiveFrom <= today &&
+                  (enrollment.EffectiveTo == null || enrollment.EffectiveTo >= today) &&
+                  subject.ApprovedForSelection &&
+                  subject.VerificationStatus == "APPROVED_FOR_USE" &&
+                  (subject.EffectiveFrom == null || subject.EffectiveFrom <= today) &&
+                  (subject.EffectiveTo == null || subject.EffectiveTo >= today)
+            select new
+            {
+                subject.SubjectId,
+                subject.CanonicalSubjectId,
+                subject.FrameworkId,
+                subject.StageId,
+                subject.SubjectName,
+                subject.Country,
+                subject.EducationSystem,
+                subject.Curriculum,
+                subject.CurriculumVersion,
+                subject.PolicyVersion,
+                subject.Phase,
+                subject.Grade,
+                subject.LanguageLevel,
+                enrollment.AcademicYear
+            };
+
+        if (pathway is not null)
+        {
+            subjects = subjects.Where(subject =>
+                subject.FrameworkId == pathway.FrameworkId &&
+                subject.StageId == pathway.StageId);
+        }
+
+        return await subjects
             .Distinct()
             .Select(subject => new LearnerOfficialSubjectDto(
                 subject.SubjectId,
                 subject.CanonicalSubjectId,
+                subject.FrameworkId,
+                subject.StageId,
                 subject.SubjectName,
                 subject.Country,
                 subject.EducationSystem,
@@ -455,6 +837,99 @@ public sealed class CurriculumCatalogueService : ICurriculumCatalogueService
     private static bool IsEffective(DateOnly? effectiveFrom, DateOnly? effectiveTo, DateOnly today) =>
         (effectiveFrom is null || effectiveFrom <= today) &&
         (effectiveTo is null || effectiveTo >= today);
+
+    private async Task<LearnerCurriculumPathwayEntity?> GetCurrentPathwayAsync(
+        string learnerId,
+        int academicYear,
+        DateOnly today,
+        CancellationToken cancellationToken) =>
+        await _db.Set<LearnerCurriculumPathwayEntity>()
+            .AsNoTracking()
+            .SingleOrDefaultAsync(pathway =>
+                pathway.LearnerId == learnerId &&
+                pathway.AcademicYear == academicYear &&
+                (pathway.Status == "ACTIVE" || pathway.Status == "PENDING_VERIFICATION") &&
+                pathway.EffectiveFrom <= today &&
+                (pathway.EffectiveTo == null || pathway.EffectiveTo >= today),
+                cancellationToken);
+
+    private CurriculumFrameworkDto ToFrameworkDto(CurriculumFrameworkEntity framework) =>
+        new(
+            framework.FrameworkId,
+            framework.CountryCode,
+            framework.FrameworkCode,
+            framework.FrameworkName,
+            framework.FrameworkKind,
+            framework.IsInternational,
+            framework.AuthorityName,
+            framework.AuthorityUrl,
+            framework.SourceDocument,
+            framework.SourceUrl,
+            framework.CurriculumVersion,
+            framework.VerificationStatus,
+            IsApproved(framework, DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime)),
+            framework.VerificationNotes);
+
+    private CurriculumStageDto ToStageDto(CurriculumStageEntity stage) =>
+        new(
+            stage.StageId,
+            stage.FrameworkId,
+            stage.StageCode,
+            stage.StageName,
+            stage.LocalGradeLabel,
+            stage.NormalizedGrade,
+            stage.SortOrder,
+            stage.SourceDocument,
+            stage.SourceUrl,
+            stage.VerificationStatus,
+            IsApproved(stage, DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime)));
+
+    private static CurriculumSubjectRecordDto ToSubjectDto(CurriculumSubjectRecordEntity subject) =>
+        new(
+            subject.SubjectId,
+            subject.CanonicalSubjectId,
+            subject.FrameworkId,
+            subject.StageId,
+            subject.Country,
+            subject.EducationSystem,
+            subject.Curriculum,
+            subject.SubjectName,
+            subject.Category,
+            subject.Classification,
+            subject.SelectionGroup,
+            subject.Phase,
+            subject.Grade,
+            subject.LanguageLevel,
+            subject.ParentSubjectId,
+            subject.OfficialSubjectCode,
+            subject.TeachingLanguage,
+            subject.AssessmentPathway,
+            subject.PrerequisitesJson,
+            subject.IsSelectable,
+            subject.SourceAuthority,
+            subject.SourceDocument,
+            subject.SourceUrl,
+            subject.CurriculumVersion,
+            subject.PolicyVersion,
+            subject.VerificationStatus,
+            subject.EffectiveFrom,
+            subject.EffectiveTo,
+            subject.LastVerifiedAtUtc,
+            subject.ApprovedForSelection,
+            subject.VerificationNotes);
+
+    private static bool IsApproved(CurriculumFrameworkEntity framework, DateOnly today) =>
+        framework.ApprovedForEnrollment &&
+        framework.VerificationStatus == "APPROVED_FOR_USE" &&
+        IsEffective(framework.EffectiveFrom, framework.EffectiveTo, today);
+
+    private static bool IsApproved(CurriculumStageEntity stage, DateOnly today) =>
+        stage.ApprovedForEnrollment &&
+        stage.VerificationStatus == "APPROVED_FOR_USE" &&
+        IsEffective(stage.EffectiveFrom, stage.EffectiveTo, today);
+
+    private static CurriculumPathwayResolution InvalidPathway(string errorCode, string message) =>
+        new(false, errorCode, message, null, null, null, false);
 
     private static SubjectEnrollmentValidation Invalid(string errorCode, string message) =>
         new(false, errorCode, message, Array.Empty<CurriculumSubjectRecordEntity>());

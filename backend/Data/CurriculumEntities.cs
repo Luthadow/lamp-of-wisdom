@@ -4,14 +4,19 @@ public sealed class CurriculumSubjectRecordEntity
 {
     public string SubjectId { get; set; } = string.Empty;
     public string CanonicalSubjectId { get; set; } = string.Empty;
+    public string? FrameworkId { get; set; }
     public string Country { get; set; } = string.Empty;
     public string EducationSystem { get; set; } = string.Empty;
     public string Curriculum { get; set; } = string.Empty;
     public string CurriculumVersion { get; set; } = string.Empty;
     public string PolicyVersion { get; set; } = string.Empty;
     public int Grade { get; set; }
+    public string? StageId { get; set; }
     public string Phase { get; set; } = string.Empty;
     public string SubjectName { get; set; } = string.Empty;
+    public string? TeachingLanguage { get; set; }
+    public string? AssessmentPathway { get; set; }
+    public string PrerequisitesJson { get; set; } = "[]";
     public string Category { get; set; } = string.Empty;
     public string Classification { get; set; } = string.Empty;
     public string SelectionGroup { get; set; } = string.Empty;
@@ -132,5 +137,110 @@ public sealed class LearnerAdditionalSubjectInterestEntity
     public Guid InterestId { get; set; } = Guid.NewGuid();
     public string LearnerId { get; set; } = string.Empty;
     public string SubjectId { get; set; } = string.Empty;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class CurriculumJurisdictionEntity
+{
+    public string CountryCode { get; set; } = string.Empty;
+    public string Iso3Code { get; set; } = string.Empty;
+    public string CountryName { get; set; } = string.Empty;
+    public string Region { get; set; } = string.Empty;
+    public string VerificationStatus { get; set; } = "COUNTRY_IDENTITY_VERIFIED";
+    public string SourceAuthority { get; set; } = "International Organization for Standardization";
+    public string SourceDocument { get; set; } = "ISO 3166 country codes";
+    public string SourceUrl { get; set; } = "https://www.iso.org/iso-3166-country-codes.html";
+}
+
+public sealed class CurriculumFrameworkEntity
+{
+    public string FrameworkId { get; set; } = string.Empty;
+    public string? CountryCode { get; set; }
+    public string FrameworkCode { get; set; } = string.Empty;
+    public string FrameworkName { get; set; } = string.Empty;
+    public string FrameworkKind { get; set; } = string.Empty;
+    public string EducationSystem { get; set; } = string.Empty;
+    public bool IsInternational { get; set; }
+    public string? AuthorityName { get; set; }
+    public string? AuthorityUrl { get; set; }
+    public string? SourceDocument { get; set; }
+    public string? SourceUrl { get; set; }
+    public string CurriculumVersion { get; set; } = "UNVERIFIED";
+    public DateOnly? EffectiveFrom { get; set; }
+    public DateOnly? EffectiveTo { get; set; }
+    public string VerificationStatus { get; set; } = "PENDING_VERIFICATION";
+    public bool ApprovedForEnrollment { get; set; }
+    public string VerificationNotes { get; set; } = string.Empty;
+}
+
+public sealed class CurriculumStageEntity
+{
+    public string StageId { get; set; } = string.Empty;
+    public string FrameworkId { get; set; } = string.Empty;
+    public string StageCode { get; set; } = string.Empty;
+    public string StageName { get; set; } = string.Empty;
+    public string LocalGradeLabel { get; set; } = string.Empty;
+    public int? NormalizedGrade { get; set; }
+    public int SortOrder { get; set; }
+    public string? SourceDocument { get; set; }
+    public string? SourceUrl { get; set; }
+    public string VerificationStatus { get; set; } = "PENDING_VERIFICATION";
+    public bool ApprovedForEnrollment { get; set; }
+    public DateOnly? EffectiveFrom { get; set; }
+    public DateOnly? EffectiveTo { get; set; }
+}
+
+public sealed class CurriculumCanonicalSubjectEntity
+{
+    public string CanonicalSubjectId { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string VerificationStatus { get; set; } = "PENDING_VERIFICATION";
+    public bool ApprovedForCrossFrameworkEquivalence { get; set; }
+}
+
+public sealed class InstitutionCurriculumFrameworkEntity
+{
+    public Guid MappingId { get; set; } = Guid.NewGuid();
+    public Guid InstitutionId { get; set; }
+    public string FrameworkId { get; set; } = string.Empty;
+    public string VerificationStatus { get; set; } = "PENDING_VERIFICATION";
+    public string SourceAuthority { get; set; } = string.Empty;
+    public string SourceDocument { get; set; } = string.Empty;
+    public string SourceUrl { get; set; } = string.Empty;
+    public bool ApprovedForUse { get; set; }
+    public DateOnly? EffectiveFrom { get; set; }
+    public DateOnly? EffectiveTo { get; set; }
+}
+
+public sealed class CurriculumApprovalHistoryEntity
+{
+    public Guid ApprovalId { get; set; } = Guid.NewGuid();
+    public string RecordType { get; set; } = string.Empty;
+    public string RecordId { get; set; } = string.Empty;
+    public string Action { get; set; } = string.Empty;
+    public string ApprovingAuthority { get; set; } = string.Empty;
+    public string ApproverUserId { get; set; } = string.Empty;
+    public string SourceDocument { get; set; } = string.Empty;
+    public string SourceUrl { get; set; } = string.Empty;
+    public string Notes { get; set; } = string.Empty;
+    public DateTime RecordedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class LearnerCurriculumPathwayEntity
+{
+    public Guid PathwayId { get; set; } = Guid.NewGuid();
+    public string LearnerId { get; set; } = string.Empty;
+    public string CountryCode { get; set; } = string.Empty;
+    public Guid? InstitutionId { get; set; }
+    public string FrameworkId { get; set; } = string.Empty;
+    public string? StageId { get; set; }
+    public string LocalGradeLabel { get; set; } = string.Empty;
+    public int AcademicYear { get; set; }
+    public string CurriculumVersion { get; set; } = "UNVERIFIED";
+    public string Status { get; set; } = "PENDING_VERIFICATION";
+    public DateOnly EffectiveFrom { get; set; }
+    public DateOnly? EffectiveTo { get; set; }
+    public Guid? PreviousPathwayId { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }

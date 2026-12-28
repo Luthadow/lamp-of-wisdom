@@ -1,8 +1,10 @@
+using LampOfWisdom.Backend.Data;
 using LampOfWisdom.Backend.Models;
 using LampOfWisdom.Backend.Extensions;
 using LampOfWisdom.Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace LampOfWisdom.Backend.Controllers;
 
@@ -13,15 +15,18 @@ public class AcademicController : ControllerBase
     private readonly IAcademicIntelligenceService _academicService;
     private readonly ICurriculumCatalogueService _curriculumCatalogue;
     private readonly ILogger<AcademicController> _logger;
+    private readonly LampDbContext _db;
 
     public AcademicController(
         IAcademicIntelligenceService academicService,
         ICurriculumCatalogueService curriculumCatalogue,
-        ILogger<AcademicController> logger)
+        ILogger<AcademicController> logger,
+        LampDbContext db)
     {
         _academicService = academicService;
         _curriculumCatalogue = curriculumCatalogue;
         _logger = logger;
+        _db = db;
     }
 
     /// <summary>
@@ -42,15 +47,18 @@ public class AcademicController : ControllerBase
     [AllowAnonymous]
     [ProducesResponseType(typeof(IReadOnlyList<CurriculumSubjectRecordDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetSubjects(
-        [FromQuery] string country = "South Africa",
-        [FromQuery] string educationSystem = "South African National Curriculum Statement (NCS)",
-        [FromQuery] string curriculum = "CAPS",
+        [FromQuery] string? country,
+        [FromQuery] string? educationSystem,
+        [FromQuery] string? curriculum,
         [FromQuery] int? grade = null,
         CancellationToken cancellationToken = default)
     {
-        if (grade is null or < 4 or > 12)
+        if (string.IsNullOrWhiteSpace(country) ||
+            string.IsNullOrWhiteSpace(educationSystem) ||
+            string.IsNullOrWhiteSpace(curriculum) ||
+            grade is null or < 4 or > 12)
         {
-            return BadRequest(new { message = "A grade from 4 through 12 is required." });
+            return BadRequest(new { message = "Country, framework education system, curriculum, and a grade from 4 through 12 are required." });
         }
 
         var subjects = await _curriculumCatalogue.GetSubjectsAsync(country, educationSystem, curriculum, grade.Value, cancellationToken);
@@ -624,14 +632,49 @@ public class AcademicController : ControllerBase
     }
 
     /// <summary>
-    /// Returns global curriculum frameworks (CAPS, IEB, Cambridge, IB, UK GCSE/A-Level, US AP).
+    /// Returns country-specific and international framework metadata with verification status.
     /// </summary>
     [HttpGet("curricula/frameworks")]
-    [ProducesResponseType(typeof(List<GlobalCurriculumFrameworkDto>), StatusCodes.Status200OK)]
-    public IActionResult GetCurriculaFrameworks()
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(IReadOnlyList<CurriculumFrameworkDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetCurriculaFrameworks(
+        [FromQuery] string countryCode,
+        CancellationToken cancellationToken)
     {
-        var result = _academicService.GetGlobalCurriculaFrameworks();
+        if (string.IsNullOrWhiteSpace(countryCode))
+        {
+            return BadRequest(new { message = "The learner's school-attendance country code is required." });
+        }
+
+        var result = await _curriculumCatalogue.GetFrameworksAsync(countryCode, cancellationToken);
         return Ok(result);
+    }
+
+    [HttpGet("curricula/countries")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(IReadOnlyList<CurriculumJurisdictionDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetCurriculumCountries(CancellationToken cancellationToken) =>
+        Ok(await _curriculumCatalogue.GetJurisdictionsAsync(cancellationToken));
+
+    [HttpGet("curricula/frameworks/{frameworkId}/stages")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(IReadOnlyList<CurriculumStageDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetCurriculumStages(
+        string frameworkId,
+        CancellationToken cancellationToken) =>
+        Ok(await _curriculumCatalogue.GetStagesAsync(frameworkId, cancellationToken));
+
+    [HttpGet("curricula/frameworks/{frameworkId}/stages/{stageId}/subjects")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(CurriculumFrameworkCatalogueDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetFrameworkSubjects(
+        string frameworkId,
+        string stageId,
+        CancellationToken cancellationToken)
+    {
+        var catalogue = await _curriculumCatalogue.GetFrameworkCatalogueAsync(
+            frameworkId, stageId, cancellationToken);
+        return catalogue is null ? NotFound(new { message = "The selected framework stage is not in the curriculum registry." }) : Ok(catalogue);
     }
 
     /// <summary>
