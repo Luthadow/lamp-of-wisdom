@@ -14,6 +14,7 @@ public static class AssessmentWorkflowTests
 {
     public static async Task RunAllTestsAsync()
     {
+        RentalCheckoutCalculatorTests.RunAllTests();
         await MemorandumRequiresLearnerSubmittedAttemptAsync();
         await GenerationRequiresApprovedMapAsync();
         await ExtendedResponsesRequireEducatorMarkingAsync();
