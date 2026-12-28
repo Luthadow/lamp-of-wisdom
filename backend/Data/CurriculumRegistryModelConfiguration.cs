@@ -252,5 +252,112 @@ public static class CurriculumRegistryModelConfiguration
                 .OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(item => new { item.LearnerId, item.AcademicYear }).IsUnique();
         });
+
+        modelBuilder.Entity<CurriculumLearningMapEntity>(entity =>
+        {
+            entity.ToTable("curriculum_learning_maps");
+            entity.HasKey(item => item.LearningMapId);
+            entity.Property(item => item.SubjectId).HasMaxLength(180).IsRequired();
+            entity.Property(item => item.Country).HasMaxLength(120).IsRequired();
+            entity.Property(item => item.EducationSystem).HasMaxLength(160).IsRequired();
+            entity.Property(item => item.Curriculum).HasMaxLength(80).IsRequired();
+            entity.Property(item => item.CurriculumVersion).HasMaxLength(80).IsRequired();
+            entity.Property(item => item.PolicyVersion).HasMaxLength(80).IsRequired();
+            entity.Property(item => item.Title).HasMaxLength(180).IsRequired();
+            entity.Property(item => item.Status).HasMaxLength(40).IsRequired();
+            entity.Property(item => item.SourceAuthority).HasMaxLength(240).IsRequired();
+            entity.Property(item => item.SourceDocument).HasMaxLength(300).IsRequired();
+            entity.Property(item => item.SourceUrl).HasMaxLength(2048).IsRequired();
+            entity.HasOne<CurriculumSubjectRecordEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.SubjectId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(item => new { item.SubjectId, item.Grade, item.CurriculumVersion }).IsUnique();
+        });
+
+        modelBuilder.Entity<CurriculumTopicEntity>(entity =>
+        {
+            entity.ToTable("curriculum_topics");
+            entity.HasKey(item => item.TopicId);
+            entity.Property(item => item.ParentTopicId).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.Title).HasMaxLength(180).IsRequired();
+            entity.Property(item => item.Description).HasMaxLength(2000);
+            entity.Property(item => item.Status).HasMaxLength(40).IsRequired();
+            entity.HasOne<CurriculumLearningMapEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.LearningMapId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(item => new { item.LearningMapId, item.SortOrder });
+        });
+
+        modelBuilder.Entity<CurriculumLearningOutcomeEntity>(entity =>
+        {
+            entity.ToTable("curriculum_learning_outcomes");
+            entity.HasKey(item => item.OutcomeId);
+            entity.Property(item => item.OutcomeCode).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.Description).HasMaxLength(2000).IsRequired();
+            entity.Property(item => item.CognitiveLevel).HasMaxLength(40).IsRequired();
+            entity.Property(item => item.Status).HasMaxLength(40).IsRequired();
+            entity.HasOne<CurriculumTopicEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.TopicId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(item => new { item.TopicId, item.SortOrder });
+        });
+
+        modelBuilder.Entity<LearnerResearchNotebookEntity>(entity =>
+        {
+            entity.ToTable("learner_research_notebooks");
+            entity.HasKey(item => item.NotebookEntryId);
+            entity.Property(item => item.LearnerId).HasMaxLength(450).IsRequired();
+            entity.Property(item => item.SubjectId).HasMaxLength(180).IsRequired();
+            entity.Property(item => item.Title).HasMaxLength(180).IsRequired();
+            entity.Property(item => item.UnderstandingNotes).HasMaxLength(8000).IsRequired();
+            entity.Property(item => item.InterestsNotes).HasMaxLength(4000).IsRequired();
+            entity.Property(item => item.ChallengesNotes).HasMaxLength(4000).IsRequired();
+            entity.Property(item => item.QuestionsNotes).HasMaxLength(4000).IsRequired();
+            entity.Property(item => item.SourcesJson).HasColumnType("jsonb").IsRequired();
+            entity.Property(item => item.AiAssistanceJson).HasColumnType("jsonb").IsRequired();
+            entity.Property(item => item.Status).HasMaxLength(40).IsRequired();
+            entity.HasOne<LampUser>()
+                .WithMany()
+                .HasForeignKey(item => item.LearnerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CurriculumSubjectRecordEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.SubjectId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CurriculumTopicEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.TopicId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(item => new { item.LearnerId, item.SubjectId, item.AcademicYear, item.UpdatedAtUtc });
+        });
+
+        modelBuilder.Entity<AcademicIndependenceEvidenceEntity>(entity =>
+        {
+            entity.ToTable("academic_independence_evidence");
+            entity.HasKey(item => item.EvidenceId);
+            entity.Property(item => item.LearnerId).HasMaxLength(450).IsRequired();
+            entity.Property(item => item.SubjectId).HasMaxLength(180).IsRequired();
+            entity.Property(item => item.ServiceName).HasMaxLength(80).IsRequired();
+            entity.Property(item => item.ActivityType).HasMaxLength(80).IsRequired();
+            entity.Property(item => item.AssistanceLevel).HasMaxLength(40).IsRequired();
+            entity.Property(item => item.EvidenceStatus).HasMaxLength(40).IsRequired();
+            entity.Property(item => item.EvidenceJson).HasColumnType("jsonb").IsRequired();
+            entity.HasOne<LampUser>()
+                .WithMany()
+                .HasForeignKey(item => item.LearnerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CurriculumSubjectRecordEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.SubjectId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CurriculumTopicEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.TopicId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(item => new { item.LearnerId, item.SubjectId, item.AcademicYear, item.RecordedAtUtc });
+        });
     }
 }

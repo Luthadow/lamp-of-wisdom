@@ -414,6 +414,42 @@ public class LearnerAcademicProfileDto
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
+public sealed class ResearchSourceDto
+{
+    public string SourceType { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string? Url { get; set; }
+    public string? PublicationDate { get; set; }
+    public string? PassageOrSection { get; set; }
+    public string VerificationStatus { get; set; } = "UNVERIFIED";
+}
+
+public sealed class LearnerResearchNotebookRequest
+{
+    public string SubjectId { get; set; } = string.Empty;
+    public Guid? TopicId { get; set; }
+    public int AcademicYear { get; set; } = DateTime.UtcNow.Year;
+    public string Title { get; set; } = string.Empty;
+    public string UnderstandingNotes { get; set; } = string.Empty;
+    public string InterestsNotes { get; set; } = string.Empty;
+    public string ChallengesNotes { get; set; } = string.Empty;
+    public string QuestionsNotes { get; set; } = string.Empty;
+    public List<ResearchSourceDto> Sources { get; set; } = new();
+}
+
+public sealed class AcademicIndependenceEvidenceRequest
+{
+    public string SubjectId { get; set; } = string.Empty;
+    public Guid? TopicId { get; set; }
+    public int AcademicYear { get; set; } = DateTime.UtcNow.Year;
+    public string ServiceName { get; set; } = string.Empty;
+    public string ActivityType { get; set; } = string.Empty;
+    public string AssistanceLevel { get; set; } = "INDEPENDENT";
+    public bool IndependentlyExplained { get; set; }
+    public bool IndependentlySolved { get; set; }
+    public Dictionary<string, object?> Evidence { get; set; } = new();
+}
+
 public class GlobalCurriculumFrameworkDto
 {
     public string CurriculumId { get; set; } = string.Empty;

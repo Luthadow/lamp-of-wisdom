@@ -58,6 +58,11 @@ public class LampDbContext : IdentityDbContext<LampUser>
     public DbSet<LearnerAdditionalSubjectInterestEntity> LearnerAdditionalSubjectInterests => Set<LearnerAdditionalSubjectInterestEntity>();
     public DbSet<LearnerSubjectSelectionEntity> LearnerSubjectSelections => Set<LearnerSubjectSelectionEntity>();
     public DbSet<LearnerAcademicProfileEntity> LearnerAcademicProfiles => Set<LearnerAcademicProfileEntity>();
+    public DbSet<CurriculumLearningMapEntity> CurriculumLearningMaps => Set<CurriculumLearningMapEntity>();
+    public DbSet<CurriculumTopicEntity> CurriculumTopics => Set<CurriculumTopicEntity>();
+    public DbSet<CurriculumLearningOutcomeEntity> CurriculumLearningOutcomes => Set<CurriculumLearningOutcomeEntity>();
+    public DbSet<LearnerResearchNotebookEntity> LearnerResearchNotebooks => Set<LearnerResearchNotebookEntity>();
+    public DbSet<AcademicIndependenceEvidenceEntity> AcademicIndependenceEvidence => Set<AcademicIndependenceEvidenceEntity>();
     public DbSet<TutorLearnerInvitationEntity> TutorLearnerInvitations => Set<TutorLearnerInvitationEntity>();
     public DbSet<TutorLearnerAssignmentEntity> TutorLearnerAssignments => Set<TutorLearnerAssignmentEntity>();
     public DbSet<ClassroomSessionEntity> ClassroomSessions => Set<ClassroomSessionEntity>();

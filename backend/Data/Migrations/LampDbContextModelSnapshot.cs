@@ -22,6 +22,72 @@ namespace LampOfWisdom.Backend.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.AcademicIndependenceEvidenceEntity", b =>
+                {
+                    b.Property<Guid>("EvidenceId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AcademicYear")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ActivityType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("AssistanceLevel")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("EvidenceJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("EvidenceStatus")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<bool>("IndependentlyExplained")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IndependentlySolved")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LearnerId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTime>("RecordedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ServiceName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("SubjectId")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<Guid?>("TopicId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("EvidenceId");
+
+                    b.HasIndex("SubjectId");
+
+                    b.HasIndex("TopicId");
+
+                    b.HasIndex("LearnerId", "SubjectId", "AcademicYear", "RecordedAtUtc");
+
+                    b.ToTable("academic_independence_evidence", (string)null);
+                });
+
             modelBuilder.Entity("LampOfWisdom.Backend.Data.AccountSecurityTokenEntity", b =>
                 {
                     b.Property<string>("TokenHash")
@@ -3149,6 +3215,87 @@ namespace LampOfWisdom.Backend.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumLearningMapEntity", b =>
+                {
+                    b.Property<Guid>("LearningMapId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Curriculum")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("CurriculumVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("EducationSystem")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<DateOnly?>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Grade")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("SourceAuthority")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<string>("SourceDocument")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("SubjectId")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.HasKey("LearningMapId");
+
+                    b.HasIndex("SubjectId", "Grade", "CurriculumVersion")
+                        .IsUnique();
+
+                    b.ToTable("curriculum_learning_maps", (string)null);
+                });
+
             modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumLearningNodeEntity", b =>
                 {
                     b.Property<string>("NodeId")
@@ -3237,6 +3384,45 @@ namespace LampOfWisdom.Backend.Data.Migrations
                     b.HasIndex("SubjectId", "ParentNodeId", "NodeType");
 
                     b.ToTable("curriculum_learning_nodes", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumLearningOutcomeEntity", b =>
+                {
+                    b.Property<Guid>("OutcomeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CognitiveLevel")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("OutcomeCode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("TopicId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("OutcomeId");
+
+                    b.HasIndex("TopicId", "SortOrder");
+
+                    b.ToTable("curriculum_learning_outcomes", (string)null);
                 });
 
             modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumPolicyRuleEntity", b =>
@@ -3342,7 +3528,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             EducationSystem = "South African National Curriculum Statement (NCS)",
                             EffectiveFrom = new DateOnly(2026, 1, 1),
                             IsActive = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 872, DateTimeKind.Utc).AddTicks(4437),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 18, DateTimeKind.Utc).AddTicks(3203),
                             MaximumGrade = 6,
                             MinimumGrade = 4,
                             PolicyVersion = "2026.NSC.1",
@@ -3364,7 +3550,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             EducationSystem = "South African National Curriculum Statement (NCS)",
                             EffectiveFrom = new DateOnly(2026, 1, 1),
                             IsActive = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 872, DateTimeKind.Utc).AddTicks(6280),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 18, DateTimeKind.Utc).AddTicks(5082),
                             MaximumGrade = 9,
                             MinimumGrade = 7,
                             PolicyVersion = "2026.NSC.1",
@@ -3386,7 +3572,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             EducationSystem = "South African National Curriculum Statement (NCS)",
                             EffectiveFrom = new DateOnly(2026, 1, 1),
                             IsActive = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 872, DateTimeKind.Utc).AddTicks(6286),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 18, DateTimeKind.Utc).AddTicks(5088),
                             MaximumGrade = 12,
                             MinimumGrade = 10,
                             PolicyVersion = "2026.NSC.1",
@@ -3767,7 +3953,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 4,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 860, DateTimeKind.Utc).AddTicks(3089),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 6, DateTimeKind.Utc).AddTicks(4388),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -3795,7 +3981,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 4,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 861, DateTimeKind.Utc).AddTicks(116),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 6, DateTimeKind.Utc).AddTicks(7175),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -3823,7 +4009,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 4,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 861, DateTimeKind.Utc).AddTicks(142),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 6, DateTimeKind.Utc).AddTicks(7201),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -3851,7 +4037,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 4,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 861, DateTimeKind.Utc).AddTicks(4251),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 7, DateTimeKind.Utc).AddTicks(1540),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -3880,7 +4066,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8250),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(7633),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -3909,7 +4095,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8438),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(7745),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -3938,7 +4124,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8464),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(7773),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -3967,7 +4153,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8478),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(7787),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -3996,7 +4182,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8492),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(7800),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4025,7 +4211,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8516),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(7818),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4054,7 +4240,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8529),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(7832),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4083,7 +4269,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8543),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(7846),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4112,7 +4298,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8554),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(7859),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4141,7 +4327,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8566),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(8003),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4170,7 +4356,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8580),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(8017),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4199,7 +4385,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8651),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(8030),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4228,7 +4414,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8665),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(8042),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4257,7 +4443,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8681),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(8059),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4286,7 +4472,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8693),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(8072),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4315,7 +4501,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8705),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(8084),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4344,7 +4530,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8718),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(8094),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4373,7 +4559,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8731),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(8107),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4402,7 +4588,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8748),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(8121),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4431,7 +4617,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8761),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(8201),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4460,7 +4646,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8771),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(8215),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4489,7 +4675,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8819),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(8229),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4518,7 +4704,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 4,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 862, DateTimeKind.Utc).AddTicks(8834),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 8, DateTimeKind.Utc).AddTicks(8243),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4627,7 +4813,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 5,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(8842),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(8397),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4655,7 +4841,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 5,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(8863),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(8417),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4683,7 +4869,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 5,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(8875),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(8431),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4711,7 +4897,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 5,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(8930),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(8568),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4740,7 +4926,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9099),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(8726),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4769,7 +4955,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9300),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(8743),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4798,7 +4984,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9318),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(8759),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4827,7 +5013,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9332),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(8773),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4856,7 +5042,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9343),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(8787),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4885,7 +5071,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9355),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(8801),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4914,7 +5100,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9369),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(8813),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4943,7 +5129,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9382),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(8825),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -4972,7 +5158,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9395),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(8836),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5001,7 +5187,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9408),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(9000),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5030,7 +5216,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9421),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(9016),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5059,7 +5245,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9565),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(9030),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5088,7 +5274,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9581),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(9044),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5117,7 +5303,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9594),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(9057),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5146,7 +5332,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9607),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(9070),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5175,7 +5361,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9620),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(9083),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5204,7 +5390,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9633),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(9095),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5233,7 +5419,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9646),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(9108),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5262,7 +5448,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9660),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(9122),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5291,7 +5477,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9671),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(9136),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5320,7 +5506,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9683),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(9251),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5349,7 +5535,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9696),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(9266),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5378,7 +5564,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 5,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 863, DateTimeKind.Utc).AddTicks(9768),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 9, DateTimeKind.Utc).AddTicks(9281),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5487,7 +5673,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 6,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(682),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(67),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5515,7 +5701,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 6,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(698),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(82),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5543,7 +5729,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 6,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(711),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(96),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5571,7 +5757,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 6,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(724),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(109),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5600,7 +5786,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(749),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(130),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5629,7 +5815,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(769),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(228),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5658,7 +5844,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(782),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(242),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5687,7 +5873,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(867),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(255),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5716,7 +5902,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(881),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(269),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5745,7 +5931,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(895),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(281),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5774,7 +5960,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(908),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(294),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5803,7 +5989,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(921),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(307),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5832,7 +6018,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(931),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(319),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5861,7 +6047,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(944),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(331),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5890,7 +6076,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(957),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(341),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5919,7 +6105,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(970),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(420),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5948,7 +6134,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(982),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(433),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -5977,7 +6163,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1052),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(445),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6006,7 +6192,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1066),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(458),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6035,7 +6221,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1080),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(471),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6064,7 +6250,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1093),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(484),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6093,7 +6279,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1106),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(497),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6122,7 +6308,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1119),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(510),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6151,7 +6337,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1133),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(522),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6180,7 +6366,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1144),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(533),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6209,7 +6395,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1157),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(612),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6238,7 +6424,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 6,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1171),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(626),
                             Phase = "Intermediate",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6347,7 +6533,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 7,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1288),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(680),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6375,7 +6561,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 7,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1302),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(692),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6403,7 +6589,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 7,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1326),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(717),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6431,7 +6617,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 7,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1340),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(731),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6459,7 +6645,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 7,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1355),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(745),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6487,7 +6673,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 7,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1381),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(770),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6515,7 +6701,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 7,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1393),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(852),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6544,7 +6730,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1414),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(873),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6573,7 +6759,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1487),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(884),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6602,7 +6788,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1501),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(895),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6631,7 +6817,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1514),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(909),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6660,7 +6846,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1527),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(922),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6689,7 +6875,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1540),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(935),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6718,7 +6904,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1553),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(948),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6747,7 +6933,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1566),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(961),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6776,7 +6962,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1578),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(975),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6805,7 +6991,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1588),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(986),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6834,7 +7020,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1601),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1068),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6863,7 +7049,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1614),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1081),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6892,7 +7078,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1663),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1095),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6921,7 +7107,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1677),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1107),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6950,7 +7136,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1689),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1118),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -6979,7 +7165,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1702),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1132),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7008,7 +7194,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1714),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1145),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7037,7 +7223,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1724),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1158),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7066,7 +7252,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1736),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1171),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7095,7 +7281,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1747),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1182),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7124,7 +7310,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1760),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1234),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7153,7 +7339,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1773),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1248),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7182,7 +7368,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 7,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(1931),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1262),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7372,7 +7558,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 8,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2007),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1334),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7400,7 +7586,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 8,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2020),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1348),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7428,7 +7614,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 8,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2034),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1361),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7456,7 +7642,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 8,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2133),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1490),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7484,7 +7670,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 8,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2148),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1504),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7512,7 +7698,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 8,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2161),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1517),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7540,7 +7726,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 8,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2174),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1530),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7569,7 +7755,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2195),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1551),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7598,7 +7784,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2209),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1564),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7627,7 +7813,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2222),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1577),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7656,7 +7842,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2233),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1588),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7685,7 +7871,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2246),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1600),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7714,7 +7900,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2259),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1704),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7743,7 +7929,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2271),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1718),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7772,7 +7958,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2342),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1731),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7801,7 +7987,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2356),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1744),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7830,7 +8016,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2369),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1755),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7859,7 +8045,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2380),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1769),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7888,7 +8074,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2393),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1782),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7917,7 +8103,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2404),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1796),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7946,7 +8132,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2416),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1809),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -7975,7 +8161,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2430),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1823),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8004,7 +8190,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2443),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1836),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8033,7 +8219,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2456),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1912),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8062,7 +8248,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2469),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1925),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8091,7 +8277,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2540),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1939),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8120,7 +8306,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2554),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1951),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8149,7 +8335,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2567),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1963),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8178,7 +8364,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2580),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1976),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8207,7 +8393,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 8,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2591),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(1991),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8397,7 +8583,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 9,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2671),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2138),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8425,7 +8611,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 9,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2742),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2150),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8453,7 +8639,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 9,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2766),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2164),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8481,7 +8667,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 9,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2781),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2177),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8509,7 +8695,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 9,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2795),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2190),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8537,7 +8723,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 9,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2808),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2204),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8565,7 +8751,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 9,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2821),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2217),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8594,7 +8780,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2839),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2236),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8623,7 +8809,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2853),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2247),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8652,7 +8838,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2866),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2261),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8681,7 +8867,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2878),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2274),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8710,7 +8896,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2892),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2355),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8739,7 +8925,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2903),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2367),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8768,7 +8954,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2971),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2380),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8797,7 +8983,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2985),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2394),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8826,7 +9012,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(2998),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2407),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8855,7 +9041,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3009),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2420),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8884,7 +9070,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3022),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2434),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8913,7 +9099,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3035),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2447),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8942,7 +9128,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3047),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2458),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -8971,7 +9157,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3060),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2472),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9000,7 +9186,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3073),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2551),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9029,7 +9215,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3084),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2565),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9058,7 +9244,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3095),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2578),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9087,7 +9273,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3169),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2592),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9116,7 +9302,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3183),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2606),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9145,7 +9331,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3194),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2620),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9174,7 +9360,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3206),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2631),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9203,7 +9389,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3219),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2644),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9232,7 +9418,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 9,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3232),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2658),
                             Phase = "Senior",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9422,7 +9608,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3348),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2809),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9450,7 +9636,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3364),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2823),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9478,7 +9664,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3380),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2841),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9506,7 +9692,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3393),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2852),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9535,7 +9721,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3414),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2872),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9564,7 +9750,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3428),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2887),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9593,7 +9779,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3443),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2902),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9622,7 +9808,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3456),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2916),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9651,7 +9837,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3470),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2969),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9680,7 +9866,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3483),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2983),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9709,7 +9895,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3595),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(2997),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9738,7 +9924,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3609),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3011),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9767,7 +9953,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3622),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3024),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9796,7 +9982,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3635),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3034),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9825,7 +10011,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3648),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3048),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9854,7 +10040,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3661),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3062),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9883,7 +10069,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3674),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3076),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9912,7 +10098,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3687),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3089),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9941,7 +10127,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3700),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3213),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9970,7 +10156,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3712),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3227),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -9999,7 +10185,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3848),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3241),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10028,7 +10214,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3861),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3255),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10057,7 +10243,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3874),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3269),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10086,7 +10272,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3888),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3283),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10115,7 +10301,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3899),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3294),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10144,7 +10330,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3910),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3306),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10173,7 +10359,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3923),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3320),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10202,7 +10388,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3936),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3333),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10231,7 +10417,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3949),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3442),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10260,7 +10446,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(3962),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3456),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10289,7 +10475,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4035),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3470),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10318,7 +10504,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4049),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3484),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10347,7 +10533,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4063),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3498),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10376,7 +10562,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4076),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3511),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10405,7 +10591,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4089),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3524),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10434,7 +10620,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4102),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3537),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10463,7 +10649,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4113),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3551),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10492,7 +10678,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4126),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3565),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10521,7 +10707,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4139),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3645),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10550,7 +10736,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4152),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3660),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10579,7 +10765,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4229),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3681),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10608,7 +10794,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4243),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3695),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10637,7 +10823,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4253),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3709),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10666,7 +10852,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4266),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3720),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10695,7 +10881,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4279),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3734),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10724,7 +10910,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4292),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3748),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10753,7 +10939,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4305),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3761),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10782,7 +10968,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4319),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3840),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10811,7 +10997,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4333),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3854),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10840,7 +11026,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4401),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3868),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10869,7 +11055,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4415),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3881),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10898,7 +11084,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4428),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3895),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10927,7 +11113,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4441),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3908),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10956,7 +11142,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 10,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 864, DateTimeKind.Utc).AddTicks(4455),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 10, DateTimeKind.Utc).AddTicks(3920),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -10984,7 +11170,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7150),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7086),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11012,7 +11198,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7191),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7136),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11040,7 +11226,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7206),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7149),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11068,7 +11254,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7218),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7163),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11096,7 +11282,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7231),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7177),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11124,7 +11310,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7260),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7281),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11152,7 +11338,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7274),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7295),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11180,7 +11366,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7347),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7308),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11208,7 +11394,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7362),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7321),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11236,7 +11422,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7375),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7333),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11264,7 +11450,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7387),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7346),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11292,7 +11478,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7402),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7361),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11320,7 +11506,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7415),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7375),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11348,7 +11534,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7430),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7389),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11376,7 +11562,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7443),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7403),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11404,7 +11590,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7457),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7417),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11432,7 +11618,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7471),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7431),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11460,7 +11646,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7484),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7444),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11488,7 +11674,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7498),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7459),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11516,7 +11702,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7512),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7541),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11544,7 +11730,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7525),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7556),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11572,7 +11758,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7538),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7571),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11600,7 +11786,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7550),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7584),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11628,7 +11814,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7599),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7597),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11656,7 +11842,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7613),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7610),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11684,7 +11870,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7626),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7622),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11712,7 +11898,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7639),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7635),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11740,7 +11926,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7652),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7649),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -11768,7 +11954,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 10,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 865, DateTimeKind.Utc).AddTicks(7665),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 11, DateTimeKind.Utc).AddTicks(7662),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12039,7 +12225,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6463),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(2669),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12067,7 +12253,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6486),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(2693),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12095,7 +12281,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6505),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(2710),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12123,7 +12309,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6520),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(2724),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12152,7 +12338,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6578),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(2785),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12181,7 +12367,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6596),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(2802),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12210,7 +12396,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6610),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(2816),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12239,7 +12425,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6626),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3044),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12268,7 +12454,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6640),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3060),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12297,7 +12483,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6728),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3074),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12326,7 +12512,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6743),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3089),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12355,7 +12541,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6756),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3101),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12384,7 +12570,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6770),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3114),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12413,7 +12599,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6783),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3128),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12442,7 +12628,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6797),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3140),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12471,7 +12657,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6811),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3151),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12500,7 +12686,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6824),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3162),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12529,7 +12715,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6836),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3279),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12558,7 +12744,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6946),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3290),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12587,7 +12773,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(6969),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3302),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12616,7 +12802,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7010),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3314),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12645,7 +12831,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7052),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3325),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12674,7 +12860,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7093),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3336),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12703,7 +12889,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7134),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3347),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12732,7 +12918,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7174),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3359),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12761,7 +12947,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7215),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3370),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12790,7 +12976,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7258),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3450),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12819,7 +13005,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7300),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3465),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12848,7 +13034,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7432),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3479),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12877,7 +13063,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7477),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3489),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12906,7 +13092,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7495),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3499),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12935,7 +13121,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7506),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3541),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12964,7 +13150,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7518),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3581),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -12993,7 +13179,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7530),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3608),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13022,7 +13208,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7542),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3620),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13051,7 +13237,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7558),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3631),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13080,7 +13266,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7572),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3715),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13109,7 +13295,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7585),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3729),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13138,7 +13324,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7659),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3742),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13167,7 +13353,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7674),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3754),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13196,7 +13382,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7696),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3774),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13225,7 +13411,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7709),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3786),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13254,7 +13440,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7722),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3798),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13283,7 +13469,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7735),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3811),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13312,7 +13498,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7751),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3826),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13341,7 +13527,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7763),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3838),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13370,7 +13556,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7775),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3920),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13399,7 +13585,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7858),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3933),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13428,7 +13614,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7902),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3945),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13457,7 +13643,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7943),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3956),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13486,7 +13672,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(7985),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3968),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13515,7 +13701,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8027),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3980),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13544,7 +13730,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8069),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(3992),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13573,7 +13759,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 11,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8111),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4003),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13601,7 +13787,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8201),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4124),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13629,7 +13815,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8246),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4144),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13657,7 +13843,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8275),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4156),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13685,7 +13871,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8287),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4168),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13713,7 +13899,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8360),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4210),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13741,7 +13927,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8376),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4235),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13769,7 +13955,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8390),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4248),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13797,7 +13983,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8405),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4262),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13825,7 +14011,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8420),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4274),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13853,7 +14039,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8433),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4287),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13881,7 +14067,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8447),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4300),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13909,7 +14095,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8460),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4313),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13937,7 +14123,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8473),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4326),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13965,7 +14151,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8486),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4337),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -13993,7 +14179,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8499),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4348),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14021,7 +14207,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8513),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4359),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14049,7 +14235,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8528),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4496),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14077,7 +14263,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8541),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4510),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14105,7 +14291,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8554),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4522),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14133,7 +14319,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8790),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4623),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14161,7 +14347,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8805),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4637),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14189,7 +14375,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8927),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4650),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14217,7 +14403,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(8969),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4663),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14245,7 +14431,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9009),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4677),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14273,7 +14459,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9047),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4691),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14301,7 +14487,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9086),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4703),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14329,7 +14515,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9125),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4716),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14357,7 +14543,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9167),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4728),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14385,7 +14571,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 11,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9208),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(4740),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14656,7 +14842,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9545),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5091),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14684,7 +14870,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9561),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5107),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14712,7 +14898,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9577),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5121),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14740,7 +14926,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9591),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5135),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14769,7 +14955,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9620),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5168),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14798,7 +14984,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9634),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5182),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14827,7 +15013,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9647),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5304),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14856,7 +15042,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9682),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5318),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14885,7 +15071,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9795),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5330),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14914,7 +15100,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9837),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5343),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14943,7 +15129,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9878),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5354),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -14972,7 +15158,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9920),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5366),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15001,7 +15187,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 868, DateTimeKind.Utc).AddTicks(9962),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5378),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15030,7 +15216,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(3),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5390),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15059,7 +15245,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(44),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5402),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15088,7 +15274,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(89),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5415),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15117,7 +15303,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(132),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5502),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15146,7 +15332,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(153),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5515),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15175,7 +15361,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(235),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5528),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15204,7 +15390,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(251),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5541),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15233,7 +15419,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(266),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5552),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15262,7 +15448,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(278),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5564),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15291,7 +15477,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(289),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5577),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15320,7 +15506,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(301),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5589),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15349,7 +15535,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(313),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5601),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15378,7 +15564,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(405),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5614),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15407,7 +15593,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(420),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5693),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15436,7 +15622,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(431),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5707),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15465,7 +15651,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(507),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5719),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15494,7 +15680,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(521),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5730),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15523,7 +15709,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(534),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5743),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15552,7 +15738,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(547),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5756),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15581,7 +15767,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(562),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5769),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15610,7 +15796,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(574),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5783),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15639,7 +15825,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(586),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5796),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15668,7 +15854,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "First Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(598),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5810),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15697,7 +15883,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(611),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5889),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15726,7 +15912,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Home Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(625),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5902),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15755,7 +15941,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(699),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5915),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15784,7 +15970,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(713),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5929),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15813,7 +15999,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(733),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5949),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15842,7 +16028,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(746),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5962),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15871,7 +16057,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(760),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5976),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15900,7 +16086,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(773),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(5989),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15929,7 +16115,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(786),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6003),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15958,7 +16144,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(799),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6083),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -15987,7 +16173,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(812),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6096),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16016,7 +16202,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(863),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6108),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16045,7 +16231,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(876),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6120),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16074,7 +16260,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(889),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6132),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16103,7 +16289,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(902),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6144),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16132,7 +16318,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(913),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6156),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16161,7 +16347,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(926),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6169),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16190,7 +16376,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             Grade = 12,
                             IsSelectable = true,
                             LanguageLevel = "Second Additional Language",
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(939),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6183),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16218,7 +16404,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(980),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6299),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16246,7 +16432,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1022),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6315),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16274,7 +16460,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1184),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6328),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16302,7 +16488,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1226),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6341),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16330,7 +16516,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1266),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6354),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16358,7 +16544,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1306),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6366),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16386,7 +16572,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1346),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6378),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16414,7 +16600,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1385),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6390),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16442,7 +16628,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1426),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6416),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16470,7 +16656,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1468),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6426),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16498,7 +16684,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1500),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6436),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16526,7 +16712,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1513),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6447),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16554,7 +16740,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1525),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6457),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16582,7 +16768,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1537),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6469),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16610,7 +16796,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1551),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6481),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16638,7 +16824,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1565),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6541),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16666,7 +16852,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1581),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6556),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16694,7 +16880,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1686),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6568),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16722,7 +16908,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1702),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6582),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16750,7 +16936,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1717),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6597),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16778,7 +16964,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1730),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6611),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16806,7 +16992,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1744),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6623),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16834,7 +17020,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1758),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6636),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16862,7 +17048,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1771),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6649),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16890,7 +17076,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1784),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6661),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16918,7 +17104,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1796),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6674),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16946,7 +17132,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1815),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6687),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -16974,7 +17160,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1856),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6699),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -17002,7 +17188,7 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             FrameworkId = "za.caps",
                             Grade = 12,
                             IsSelectable = true,
-                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 8, 47, 13, 869, DateTimeKind.Utc).AddTicks(1895),
+                            LastVerifiedAtUtc = new DateTime(2026, 12, 28, 9, 13, 52, 16, DateTimeKind.Utc).AddTicks(6712),
                             Phase = "FET",
                             PolicyVersion = "2026.NSC.1",
                             PrerequisitesJson = "[]",
@@ -17258,6 +17444,44 @@ namespace LampOfWisdom.Backend.Data.Migrations
                             VerificationNotes = "Approved for NSC programme subject selection. The school must verify that it offers the chosen elective combination.",
                             VerificationStatus = "PENDING_VERIFICATION"
                         });
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumTopicEntity", b =>
+                {
+                    b.Property<Guid>("TopicId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("LearningMapId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ParentTopicId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.HasKey("TopicId");
+
+                    b.HasIndex("LearningMapId", "SortOrder");
+
+                    b.ToTable("curriculum_topics", (string)null);
                 });
 
             modelBuilder.Entity("LampOfWisdom.Backend.Data.EmailDeliveryAttemptEntity", b =>
@@ -17722,6 +17946,83 @@ namespace LampOfWisdom.Backend.Data.Migrations
                     b.HasIndex("LearnerId", "AcademicYear", "Status");
 
                     b.ToTable("learner_curriculum_pathways", (string)null);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.LearnerResearchNotebookEntity", b =>
+                {
+                    b.Property<Guid>("NotebookEntryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AcademicYear")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AiAssistanceJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("ChallengesNotes")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("InterestsNotes")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("LearnerId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("QuestionsNotes")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("SourcesJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("SubjectId")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<Guid?>("TopicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UnderstandingNotes")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("NotebookEntryId");
+
+                    b.HasIndex("SubjectId");
+
+                    b.HasIndex("TopicId");
+
+                    b.HasIndex("LearnerId", "SubjectId", "AcademicYear", "UpdatedAtUtc");
+
+                    b.ToTable("learner_research_notebooks", (string)null);
                 });
 
             modelBuilder.Entity("LampOfWisdom.Backend.Data.LearnerSubjectEnrollmentEntity", b =>
@@ -20075,6 +20376,26 @@ namespace LampOfWisdom.Backend.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.AcademicIndependenceEvidenceEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumSubjectRecordEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumTopicEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("LampOfWisdom.Backend.Data.AccountSecurityTokenEntity", b =>
                 {
                     b.HasOne("LampOfWisdom.Backend.Models.UserRoleAssignmentEntity", null)
@@ -20150,6 +20471,15 @@ namespace LampOfWisdom.Backend.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumLearningMapEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumSubjectRecordEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumLearningNodeEntity", b =>
                 {
                     b.HasOne("LampOfWisdom.Backend.Data.CurriculumLearningNodeEntity", null)
@@ -20161,6 +20491,15 @@ namespace LampOfWisdom.Backend.Data.Migrations
                         .WithMany()
                         .HasForeignKey("SubjectId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumLearningOutcomeEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumTopicEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
@@ -20195,6 +20534,15 @@ namespace LampOfWisdom.Backend.Data.Migrations
                         .WithMany()
                         .HasForeignKey("StageId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.CurriculumTopicEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumLearningMapEntity", null)
+                        .WithMany()
+                        .HasForeignKey("LearningMapId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("LampOfWisdom.Backend.Data.EmailDeliveryAttemptEntity", b =>
@@ -20314,6 +20662,26 @@ namespace LampOfWisdom.Backend.Data.Migrations
                     b.HasOne("LampOfWisdom.Backend.Data.CurriculumStageEntity", null)
                         .WithMany()
                         .HasForeignKey("StageId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("LampOfWisdom.Backend.Data.LearnerResearchNotebookEntity", b =>
+                {
+                    b.HasOne("LampOfWisdom.Backend.Models.LampUser", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumSubjectRecordEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LampOfWisdom.Backend.Data.CurriculumTopicEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TopicId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 

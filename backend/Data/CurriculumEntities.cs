@@ -292,3 +292,81 @@ public sealed class LearnerAcademicProfileEntity
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }
+
+public sealed class CurriculumLearningMapEntity
+{
+    public Guid LearningMapId { get; set; } = Guid.NewGuid();
+    public string SubjectId { get; set; } = string.Empty;
+    public string Country { get; set; } = "South Africa";
+    public string EducationSystem { get; set; } = string.Empty;
+    public string Curriculum { get; set; } = string.Empty;
+    public string CurriculumVersion { get; set; } = string.Empty;
+    public string PolicyVersion { get; set; } = string.Empty;
+    public int Grade { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Status { get; set; } = "PENDING_VERIFICATION";
+    public string SourceAuthority { get; set; } = string.Empty;
+    public string SourceDocument { get; set; } = string.Empty;
+    public string SourceUrl { get; set; } = string.Empty;
+    public DateOnly? EffectiveFrom { get; set; }
+    public DateOnly? EffectiveTo { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class CurriculumTopicEntity
+{
+    public Guid TopicId { get; set; } = Guid.NewGuid();
+    public Guid LearningMapId { get; set; }
+    public string ParentTopicId { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public int SortOrder { get; set; }
+    public string Status { get; set; } = "PENDING_VERIFICATION";
+}
+
+public sealed class CurriculumLearningOutcomeEntity
+{
+    public Guid OutcomeId { get; set; } = Guid.NewGuid();
+    public Guid TopicId { get; set; }
+    public string OutcomeCode { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string CognitiveLevel { get; set; } = "UNDERSTANDING";
+    public int SortOrder { get; set; }
+    public string Status { get; set; } = "PENDING_VERIFICATION";
+}
+
+public sealed class LearnerResearchNotebookEntity
+{
+    public Guid NotebookEntryId { get; set; } = Guid.NewGuid();
+    public string LearnerId { get; set; } = string.Empty;
+    public string SubjectId { get; set; } = string.Empty;
+    public Guid? TopicId { get; set; }
+    public int AcademicYear { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string UnderstandingNotes { get; set; } = string.Empty;
+    public string InterestsNotes { get; set; } = string.Empty;
+    public string ChallengesNotes { get; set; } = string.Empty;
+    public string QuestionsNotes { get; set; } = string.Empty;
+    public string SourcesJson { get; set; } = "[]";
+    public string AiAssistanceJson { get; set; } = "[]";
+    public string Status { get; set; } = "DRAFT";
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class AcademicIndependenceEvidenceEntity
+{
+    public Guid EvidenceId { get; set; } = Guid.NewGuid();
+    public string LearnerId { get; set; } = string.Empty;
+    public string SubjectId { get; set; } = string.Empty;
+    public Guid? TopicId { get; set; }
+    public int AcademicYear { get; set; }
+    public string ServiceName { get; set; } = string.Empty;
+    public string ActivityType { get; set; } = string.Empty;
+    public string AssistanceLevel { get; set; } = "INDEPENDENT";
+    public bool IndependentlyExplained { get; set; }
+    public bool IndependentlySolved { get; set; }
+    public string EvidenceStatus { get; set; } = "RECORDED";
+    public string EvidenceJson { get; set; } = "{}";
+    public DateTime RecordedAtUtc { get; set; } = DateTime.UtcNow;
+}

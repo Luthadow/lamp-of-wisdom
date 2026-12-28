@@ -1132,6 +1132,314 @@ public class AcademicController : ControllerBase
         });
     }
 
+    [Authorize(Roles = PlatformRoleCodes.Learner)]
+    [HttpGet("learner/subjects/{subjectId}/learning-map")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetSubjectLearningMap(
+        string subjectId,
+        [FromQuery] int? academicYear,
+        CancellationToken cancellationToken)
+    {
+        var learnerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(learnerId))
+        {
+            return Unauthorized();
+        }
+
+        var year = academicYear ?? DateTime.UtcNow.Year;
+        var officialSubjects = await _curriculumCatalogue.GetLearnerOfficialSubjectRecordsAsync(
+            learnerId,
+            year,
+            cancellationToken);
+        var officialSubject = officialSubjects.SingleOrDefault(subject => subject.SubjectId == subjectId);
+        if (officialSubject is null)
+        {
+            return Forbid();
+        }
+
+        var map = await _db.CurriculumLearningMaps
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item =>
+                item.SubjectId == subjectId &&
+                item.Grade == officialSubject.Grade &&
+                item.CurriculumVersion == officialSubject.CurriculumVersion &&
+                item.Status == "APPROVED_FOR_USE",
+                cancellationToken);
+        if (map is null)
+        {
+            return Ok(new
+            {
+                subject = officialSubject,
+                verifiedLearningMapAvailable = false,
+                topics = Array.Empty<object>(),
+                message = "A verified learning map is not yet available for this subject."
+            });
+        }
+
+        var topics = await _db.CurriculumTopics
+            .AsNoTracking()
+            .Where(topic => topic.LearningMapId == map.LearningMapId && topic.Status == "APPROVED_FOR_USE")
+            .OrderBy(topic => topic.SortOrder)
+            .ToListAsync(cancellationToken);
+        var topicIds = topics.Select(topic => topic.TopicId).ToList();
+        var outcomes = await _db.CurriculumLearningOutcomes
+            .AsNoTracking()
+            .Where(outcome => topicIds.Contains(outcome.TopicId) && outcome.Status == "APPROVED_FOR_USE")
+            .OrderBy(outcome => outcome.SortOrder)
+            .ToListAsync(cancellationToken);
+
+        return Ok(new
+        {
+            subject = officialSubject,
+            verifiedLearningMapAvailable = true,
+            learningMap = map,
+            topics = topics.Select(topic => new
+            {
+                topic.TopicId,
+                topic.ParentTopicId,
+                topic.Title,
+                topic.Description,
+                topic.SortOrder,
+                outcomes = outcomes
+                    .Where(outcome => outcome.TopicId == topic.TopicId)
+                    .OrderBy(outcome => outcome.SortOrder)
+                    .Select(outcome => new
+                    {
+                        outcome.OutcomeId,
+                        outcome.OutcomeCode,
+                        outcome.Description,
+                        outcome.CognitiveLevel
+                    })
+            })
+        });
+    }
+
+    [Authorize(Roles = PlatformRoleCodes.Learner)]
+    [HttpPost("learner/research-notebook")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SaveResearchNotebookEntry(
+        [FromBody] LearnerResearchNotebookRequest request,
+        CancellationToken cancellationToken)
+    {
+        var learnerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(learnerId))
+        {
+            return Unauthorized();
+        }
+        if (string.IsNullOrWhiteSpace(request.SubjectId) ||
+            string.IsNullOrWhiteSpace(request.Title) ||
+            request.Title.Trim().Length > 180 ||
+            request.AcademicYear is < 2000 or > 2100)
+        {
+            return BadRequest(new { code = "INVALID_RESEARCH_NOTEBOOK_ENTRY", message = "Provide a subject, title and valid academic year." });
+        }
+
+        var subject = (await _curriculumCatalogue.GetLearnerOfficialSubjectRecordsAsync(
+            learnerId,
+            request.AcademicYear,
+            cancellationToken)).SingleOrDefault(item => item.SubjectId == request.SubjectId);
+        if (subject is null)
+        {
+            return Forbid();
+        }
+
+        var sourcesJson = JsonSerializer.Serialize(request.Sources);
+        var entry = new LearnerResearchNotebookEntity
+        {
+            LearnerId = learnerId,
+            SubjectId = request.SubjectId,
+            TopicId = request.TopicId,
+            AcademicYear = request.AcademicYear,
+            Title = request.Title.Trim(),
+            UnderstandingNotes = request.UnderstandingNotes.Trim(),
+            InterestsNotes = request.InterestsNotes.Trim(),
+            ChallengesNotes = request.ChallengesNotes.Trim(),
+            QuestionsNotes = request.QuestionsNotes.Trim(),
+            SourcesJson = sourcesJson,
+            AiAssistanceJson = "[]",
+            Status = "DRAFT",
+            CreatedAtUtc = DateTime.UtcNow,
+            UpdatedAtUtc = DateTime.UtcNow
+        };
+        _db.LearnerResearchNotebooks.Add(entry);
+        await _db.SaveChangesAsync(cancellationToken);
+        return Ok(new
+        {
+            entry.NotebookEntryId,
+            entry.SubjectId,
+            entry.TopicId,
+            entry.AcademicYear,
+            entry.Title,
+            entry.UnderstandingNotes,
+            entry.InterestsNotes,
+            entry.ChallengesNotes,
+            entry.QuestionsNotes,
+            sources = request.Sources,
+            entry.Status,
+            entry.CreatedAtUtc,
+            entry.UpdatedAtUtc
+        });
+    }
+
+    [Authorize(Roles = PlatformRoleCodes.Learner)]
+    [HttpGet("learner/research-notebook")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetResearchNotebook(
+        [FromQuery] string? subjectId,
+        [FromQuery] int? academicYear,
+        CancellationToken cancellationToken)
+    {
+        var learnerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(learnerId))
+        {
+            return Unauthorized();
+        }
+
+        var year = academicYear ?? DateTime.UtcNow.Year;
+        var query = _db.LearnerResearchNotebooks
+            .AsNoTracking()
+            .Where(entry => entry.LearnerId == learnerId && entry.AcademicYear == year);
+        if (!string.IsNullOrWhiteSpace(subjectId))
+        {
+            query = query.Where(entry => entry.SubjectId == subjectId);
+        }
+
+        var entries = await query
+            .OrderByDescending(entry => entry.UpdatedAtUtc)
+            .ToListAsync(cancellationToken);
+        return Ok(entries.Select(entry => new
+        {
+            entry.NotebookEntryId,
+            entry.SubjectId,
+            entry.TopicId,
+            entry.AcademicYear,
+            entry.Title,
+            entry.UnderstandingNotes,
+            entry.InterestsNotes,
+            entry.ChallengesNotes,
+            entry.QuestionsNotes,
+            sources = JsonSerializer.Deserialize<List<ResearchSourceDto>>(entry.SourcesJson) ?? new List<ResearchSourceDto>(),
+            entry.Status,
+            entry.CreatedAtUtc,
+            entry.UpdatedAtUtc
+        }));
+    }
+
+    [Authorize(Roles = PlatformRoleCodes.Learner)]
+    [HttpPost("learner/independence/evidence")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> RecordIndependenceEvidence(
+        [FromBody] AcademicIndependenceEvidenceRequest request,
+        CancellationToken cancellationToken)
+    {
+        var learnerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(learnerId))
+        {
+            return Unauthorized();
+        }
+        if (request.AssistanceLevel is not ("INDEPENDENT" or "GUIDED" or "SUPPORTED" or "FULLY_ASSISTED"))
+        {
+            return BadRequest(new { code = "INVALID_ASSISTANCE_LEVEL", message = "The assistance level is not recognised." });
+        }
+        if (string.IsNullOrWhiteSpace(request.ServiceName) || string.IsNullOrWhiteSpace(request.ActivityType))
+        {
+            return BadRequest(new { code = "INVALID_LEARNING_EVIDENCE", message = "Service and activity type are required." });
+        }
+
+        var subjects = await _curriculumCatalogue.GetLearnerOfficialSubjectRecordsAsync(
+            learnerId,
+            request.AcademicYear,
+            cancellationToken);
+        if (!subjects.Any(subject => subject.SubjectId == request.SubjectId))
+        {
+            return Forbid();
+        }
+
+        var evidence = new AcademicIndependenceEvidenceEntity
+        {
+            LearnerId = learnerId,
+            SubjectId = request.SubjectId,
+            TopicId = request.TopicId,
+            AcademicYear = request.AcademicYear,
+            ServiceName = request.ServiceName.Trim().ToUpperInvariant(),
+            ActivityType = request.ActivityType.Trim().ToUpperInvariant(),
+            AssistanceLevel = request.AssistanceLevel,
+            IndependentlyExplained = request.IndependentlyExplained,
+            IndependentlySolved = request.IndependentlySolved,
+            EvidenceStatus = "RECORDED",
+            EvidenceJson = JsonSerializer.Serialize(request.Evidence),
+            RecordedAtUtc = DateTime.UtcNow
+        };
+        _db.AcademicIndependenceEvidence.Add(evidence);
+        await _db.SaveChangesAsync(cancellationToken);
+        return Ok(new
+        {
+            evidence.EvidenceId,
+            evidence.SubjectId,
+            evidence.TopicId,
+            evidence.AcademicYear,
+            evidence.ServiceName,
+            evidence.ActivityType,
+            evidence.AssistanceLevel,
+            evidence.IndependentlyExplained,
+            evidence.IndependentlySolved,
+            evidence.EvidenceStatus,
+            evidence.RecordedAtUtc
+        });
+    }
+
+    [Authorize(Roles = PlatformRoleCodes.Learner)]
+    [HttpGet("learner/independence/summary")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetIndependenceSummary(
+        [FromQuery] string? subjectId,
+        [FromQuery] int? academicYear,
+        CancellationToken cancellationToken)
+    {
+        var learnerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(learnerId))
+        {
+            return Unauthorized();
+        }
+
+        var year = academicYear ?? DateTime.UtcNow.Year;
+        var query = _db.AcademicIndependenceEvidence
+            .AsNoTracking()
+            .Where(item => item.LearnerId == learnerId && item.AcademicYear == year);
+        if (!string.IsNullOrWhiteSpace(subjectId))
+        {
+            query = query.Where(item => item.SubjectId == subjectId);
+        }
+
+        var evidence = await query.ToListAsync(cancellationToken);
+        var count = evidence.Count;
+        var independent = evidence.Count(item => item.AssistanceLevel == "INDEPENDENT");
+        var fullyIndependent = evidence.Count(item => item.AssistanceLevel == "INDEPENDENT" &&
+                                                     item.IndependentlySolved &&
+                                                     item.IndependentlyExplained);
+        var independentRate = count == 0 ? 0 : (int)Math.Round(independent * 100.0 / count);
+        var masteryEvidenceRate = count == 0 ? 0 : (int)Math.Round(fullyIndependent * 100.0 / count);
+
+        return Ok(new
+        {
+            academicYear = year,
+            evidenceCount = count,
+            independentEvidenceCount = independent,
+            independentRate,
+            masteryEvidenceRate,
+            stage = count == 0
+                ? "NOT_STARTED"
+                : masteryEvidenceRate >= 60
+                    ? "INDEPENDENT_MASTERY"
+                    : independentRate >= 50
+                        ? "SUPPORTED_PRACTICE"
+                        : "GUIDED_LEARNING",
+            explanation = "Developmental evidence only. Marks and scores do not permanently exclude a learner from a subject pathway."
+        });
+    }
+
     private async Task<LearnerAcademicProfileDto?> BuildAcademicProfileDtoAsync(
         string learnerId,
         int academicYear,
