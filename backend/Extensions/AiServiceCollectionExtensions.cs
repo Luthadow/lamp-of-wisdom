@@ -38,6 +38,7 @@ public static class AiServiceCollectionExtensions
         services.AddSingleton<IValidateOptions<AiOptions>, AiOptionsValidator>();
 
         // 4. Register HttpClient for OpenAiService
+        services.AddSingleton<AiRequestGovernor>();
         services.AddHttpClient<IOpenAiService, OpenAiService>();
 
         // 5. Register Cost Governance Service

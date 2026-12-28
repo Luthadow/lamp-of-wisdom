@@ -1,37 +1,106 @@
+using System.Net;
 using System.Net.Http.Headers;
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Text;
 using System.Text.Json;
+using System.Threading.RateLimiting;
 using LampOfWisdom.Backend.Models;
 using LampOfWisdom.Backend.Options;
 using Microsoft.Extensions.Options;
 
 namespace LampOfWisdom.Backend.Services;
 
+public sealed class AiProviderRateLimitException : Exception
+{
+    public AiProviderRateLimitException()
+        : base("The AI provider request limit has been reached. Try again shortly.")
+    {
+    }
+}
+
+public sealed class AiRequestGovernor : IDisposable
+{
+    private readonly TokenBucketRateLimiter _rateLimiter;
+    private readonly SemaphoreSlim _concurrency;
+
+    public AiRequestGovernor(IOptions<AiOptions> options)
+    {
+        var value = options.Value;
+        _rateLimiter = new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
+        {
+            TokenLimit = value.RequestsPerMinute,
+            TokensPerPeriod = value.RequestsPerMinute,
+            ReplenishmentPeriod = TimeSpan.FromMinutes(1),
+            AutoReplenishment = true,
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            QueueLimit = value.RequestsPerMinute
+        });
+        _concurrency = new SemaphoreSlim(value.MaxConcurrentRequests, value.MaxConcurrentRequests);
+    }
+
+    public async ValueTask<IAsyncDisposable> AcquireAsync(CancellationToken cancellationToken)
+    {
+        using var rateLease = await _rateLimiter.AcquireAsync(1, cancellationToken);
+        if (!rateLease.IsAcquired)
+        {
+            throw new AiProviderRateLimitException();
+        }
+        await _concurrency.WaitAsync(cancellationToken);
+        return new ConcurrencyLease(_concurrency);
+    }
+
+    public void Dispose()
+    {
+        _rateLimiter.Dispose();
+        _concurrency.Dispose();
+    }
+
+    private sealed class ConcurrencyLease(SemaphoreSlim semaphore) : IAsyncDisposable
+    {
+        public ValueTask DisposeAsync()
+        {
+            semaphore.Release();
+            return ValueTask.CompletedTask;
+        }
+    }
+}
+
 public class OpenAiService : IOpenAiService
 {
+    private static readonly Meter Telemetry = new("LampOfWisdom.AI", "1.0.0");
+    private static readonly Counter<long> RequestCounter = Telemetry.CreateCounter<long>("ai.provider.requests");
+    private static readonly Counter<long> RetryCounter = Telemetry.CreateCounter<long>("ai.provider.retries");
+    private static readonly Histogram<double> RequestDuration = Telemetry.CreateHistogram<double>("ai.provider.duration", "ms");
     private readonly AiOptions _options;
     private readonly IAiCostGovernanceService _costGovernance;
     private readonly ILogger<OpenAiService> _logger;
     private readonly HttpClient _httpClient;
+    private readonly AiRequestGovernor _requestGovernor;
 
     public OpenAiService(
         IOptions<AiOptions> options,
         IAiCostGovernanceService costGovernance,
         ILogger<OpenAiService> logger,
-        HttpClient httpClient)
+        HttpClient httpClient,
+        AiRequestGovernor? requestGovernor = null)
     {
         _options = options.Value;
         _costGovernance = costGovernance;
         _logger = logger;
         _httpClient = httpClient;
         _httpClient.Timeout = TimeSpan.FromSeconds(_options.TimeoutSeconds);
+        _requestGovernor = requestGovernor ?? new AiRequestGovernor(options);
     }
 
     public bool IsConfigured() => _options.IsConfigured;
 
     public AiRedactedSummary GetRedactedSummary() => _options.GetRedactedSummary();
 
-    public async Task<AiCompletionResponseDto> GenerateControlledCompletionAsync(AiCompletionRequestDto request, string? reservationId = null)
+    public async Task<AiCompletionResponseDto> GenerateControlledCompletionAsync(
+        AiCompletionRequestDto request,
+        string? reservationId = null,
+        CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.Prompt))
         {
@@ -80,73 +149,116 @@ public class OpenAiService : IOpenAiService
                     "Do not claim alignment to official outcomes or invent curriculum content; state when a question requires verified curriculum material.";
             }
 
-            var payload = new
+            var payload = new Dictionary<string, object>
             {
-                model = targetModel,
-                messages = new[]
+                ["model"] = targetModel,
+                ["messages"] = new[]
                 {
                     new { role = "system", content = tutorPersona },
                     new { role = "user", content = request.Prompt }
                 },
-                max_completion_tokens = request.MaxTokens
+                ["max_completion_tokens"] = request.MaxTokens
             };
+            if (request.ResponseJsonSchema is { } responseSchema)
+            {
+                payload["response_format"] = new
+                {
+                    type = "json_schema",
+                    json_schema = new
+                    {
+                        name = request.ResponseSchemaName ?? "structured_response",
+                        strict = true,
+                        schema = responseSchema
+                    }
+                };
+            }
 
+            var stopwatch = Stopwatch.StartNew();
+            await using var requestLease = await _requestGovernor.AcquireAsync(cancellationToken);
             var jsonContent = JsonSerializer.Serialize(payload);
-            using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "https://api.openai.com/v1/chat/completions");
-
-            var cleanApiKey = _options.OpenAiApiKey?.Trim(' ', '\t', '\r', '\n', '"', '\'') ?? string.Empty;
-            if (cleanApiKey.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            string responseJson;
+            HttpStatusCode? failureStatus = null;
+            var retryCount = 0;
+            for (var attempt = 0; ; attempt++)
             {
-                cleanApiKey = cleanApiKey.Substring(7).Trim();
+                using var httpRequest = CreateCompletionRequest(jsonContent, request.IdempotencyKey);
+                using var response = await _httpClient.SendAsync(httpRequest, cancellationToken);
+                if (response.IsSuccessStatusCode)
+                {
+                    responseJson = await response.Content.ReadAsStringAsync(cancellationToken);
+                    break;
+                }
+
+                if (IsRetryableStatus(response.StatusCode) && attempt < _options.MaxRetries)
+                {
+                    retryCount++;
+                    RetryCounter.Add(1, new KeyValuePair<string, object?>("service", request.ServiceName));
+                    await Task.Delay(GetRetryDelay(response, attempt), cancellationToken);
+                    continue;
+                }
+
+                failureStatus = response.StatusCode;
+                responseJson = string.Empty;
+                break;
             }
-            httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", cleanApiKey);
 
-            if (!string.IsNullOrWhiteSpace(_options.OpenAiOrganizationId))
+            stopwatch.Stop();
+            RequestDuration.Record(
+                stopwatch.Elapsed.TotalMilliseconds,
+                new KeyValuePair<string, object?>("service", request.ServiceName));
+            if (failureStatus is { } finalFailureStatus)
             {
-                var cleanOrgId = _options.OpenAiOrganizationId.Trim(' ', '\t', '\r', '\n', '"', '\'');
-                httpRequest.Headers.Add("OpenAI-Organization", cleanOrgId);
-            }
-            httpRequest.Content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
-
-            var response = await _httpClient.SendAsync(httpRequest);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                var errorBody = await response.Content.ReadAsStringAsync();
-                _logger.LogError("OpenAI API call failed with HTTP status {StatusCode}. Body: {Body}", response.StatusCode, errorBody);
-
+                RequestCounter.Add(1,
+                    new KeyValuePair<string, object?>("service", request.ServiceName),
+                    new KeyValuePair<string, object?>("outcome", "http_error"),
+                    new KeyValuePair<string, object?>("status_code", (int)finalFailureStatus));
+                _logger.LogWarning(
+                    "AI provider request failed with HTTP {StatusCode} after {RetryCount} retries for {ServiceName}.",
+                    (int)finalFailureStatus,
+                    retryCount,
+                    request.ServiceName);
                 _costGovernance.ReconcileReservation(
                     reservationId, requestId, request.IdempotencyKey, request.ServiceName,
-                    request.LearnerId, "OpenAI", targetModel, 0, 0, false, "FAILED_CONFIRMED"
-                );
-
+                    request.LearnerId, "OpenAI", targetModel, 0, 0, false, "FAILED_CONFIRMED");
                 return new AiCompletionResponseDto
                 {
                     Success = false,
-                    Error = $"OpenAI API Error (HTTP {response.StatusCode}): {errorBody}",
+                    Error = $"AI provider request failed (HTTP {(int)finalFailureStatus}).",
                     RequestId = requestId
                 };
             }
 
-            var responseJson = await response.Content.ReadAsStringAsync();
+            RequestCounter.Add(1,
+                new KeyValuePair<string, object?>("service", request.ServiceName),
+                new KeyValuePair<string, object?>("outcome", "success"));
             using var doc = JsonDocument.Parse(responseJson);
             var root = doc.RootElement;
 
-            string generatedText = string.Empty;
-            if (root.TryGetProperty("choices", out var choices) && choices.GetArrayLength() > 0)
+            if (!root.TryGetProperty("choices", out var choices) ||
+                choices.ValueKind != JsonValueKind.Array ||
+                choices.GetArrayLength() == 0 ||
+                !choices[0].TryGetProperty("message", out var message) ||
+                !message.TryGetProperty("content", out var content) ||
+                content.ValueKind != JsonValueKind.String)
             {
-                generatedText = choices[0].GetProperty("message").GetProperty("content").GetString() ?? string.Empty;
+                throw new JsonException("The provider response did not contain completion content.");
+            }
+            var generatedText = content.GetString() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(generatedText))
+            {
+                throw new JsonException("The provider returned empty completion content.");
             }
 
-            int promptTokens = 15;
-            int completionTokens = 25;
-            int totalTokens = 40;
-
-            if (root.TryGetProperty("usage", out var usage))
+            if (!root.TryGetProperty("usage", out var usage) ||
+                !usage.TryGetProperty("prompt_tokens", out var promptTokenElement) ||
+                !usage.TryGetProperty("completion_tokens", out var completionTokenElement) ||
+                !usage.TryGetProperty("total_tokens", out var totalTokenElement) ||
+                !promptTokenElement.TryGetInt32(out var promptTokens) ||
+                !completionTokenElement.TryGetInt32(out var completionTokens) ||
+                !totalTokenElement.TryGetInt32(out var totalTokens) ||
+                promptTokens < 0 || completionTokens < 0 || totalTokens < 0)
             {
-                promptTokens = usage.GetProperty("prompt_tokens").GetInt32();
-                completionTokens = usage.GetProperty("completion_tokens").GetInt32();
-                totalTokens = usage.GetProperty("total_tokens").GetInt32();
+                throw new JsonException("The provider response did not contain valid usage totals.");
             }
 
             string actualModel = targetModel;
@@ -183,10 +295,29 @@ public class OpenAiService : IOpenAiService
                 IsDuplicate = false
             };
         }
-        catch (TaskCanceledException ex)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            _costGovernance.RecordReconciliationException(
+                requestId,
+                request.LearnerId,
+                targetModel,
+                "The caller cancelled the request; provider completion may be unknown.");
+            throw;
+        }
+        catch (AiProviderRateLimitException)
+        {
+            return new AiCompletionResponseDto
+            {
+                Success = false,
+                ModelUsed = targetModel,
+                Error = "The AI provider request limit has been reached. Try again shortly.",
+                RequestId = requestId
+            };
+        }
+        catch (OperationCanceledException)
         {
             _logger.LogWarning("OpenAI API request timed out. Recording UNKNOWN_OUTCOME reconciliation exception.");
-            var excId = _costGovernance.RecordReconciliationException(requestId, request.LearnerId, targetModel, $"Timeout: {ex.Message}");
+            var excId = _costGovernance.RecordReconciliationException(requestId, request.LearnerId, targetModel, "Provider request timed out.");
 
             return new AiCompletionResponseDto
             {
@@ -195,21 +326,99 @@ public class OpenAiService : IOpenAiService
                 RequestId = requestId
             };
         }
-        catch (Exception ex)
+        catch (HttpRequestException)
         {
-            _logger.LogError(ex, "Exception during OpenAI API execution.");
-            _costGovernance.ReconcileReservation(
-                reservationId, requestId, request.IdempotencyKey, request.ServiceName,
-                request.LearnerId, "OpenAI", targetModel, 0, 0, false, "FAILED_CONFIRMED"
-            );
+            _logger.LogWarning("OpenAI API transport failed for {ServiceName}.", request.ServiceName);
+            var exceptionId = _costGovernance.RecordReconciliationException(
+                requestId,
+                request.LearnerId,
+                targetModel,
+                "Provider transport failed; completion outcome may be unknown.");
 
             return new AiCompletionResponseDto
             {
                 Success = false,
-                Error = $"OpenAI Integration Exception: {ex.Message}",
+                Error = $"AI provider transport failed. Reconciliation exception logged ({exceptionId}).",
                 RequestId = requestId
             };
         }
+        catch (JsonException)
+        {
+            _logger.LogWarning("OpenAI API returned invalid completion data for {ServiceName}.", request.ServiceName);
+            var exceptionId = _costGovernance.RecordReconciliationException(
+                requestId,
+                request.LearnerId,
+                targetModel,
+                "Provider response was invalid or omitted usage totals.");
+            return new AiCompletionResponseDto
+            {
+                Success = false,
+                Error = $"AI provider response could not be validated. Reconciliation exception logged ({exceptionId}).",
+                RequestId = requestId
+            };
+        }
+        catch (InvalidOperationException)
+        {
+            _logger.LogWarning("OpenAI API response could not be interpreted for {ServiceName}.", request.ServiceName);
+            var exceptionId = _costGovernance.RecordReconciliationException(
+                requestId,
+                request.LearnerId,
+                targetModel,
+                "Provider response could not be interpreted.");
+            return new AiCompletionResponseDto
+            {
+                Success = false,
+                Error = $"AI provider response could not be processed. Reconciliation exception logged ({exceptionId}).",
+                RequestId = requestId
+            };
+        }
+    }
+
+    private HttpRequestMessage CreateCompletionRequest(string jsonContent, string? idempotencyKey)
+    {
+        var apiKey = _options.OpenAiApiKey?.Trim(' ', '\t', '\r', '\n', '"', '\'') ?? string.Empty;
+        if (apiKey.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        {
+            apiKey = apiKey[7..].Trim();
+        }
+
+        var request = new HttpRequestMessage(HttpMethod.Post, "https://api.openai.com/v1/chat/completions")
+        {
+            Content = new StringContent(jsonContent, Encoding.UTF8, "application/json")
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        if (!string.IsNullOrWhiteSpace(_options.OpenAiOrganizationId))
+        {
+            var organizationId = _options.OpenAiOrganizationId.Trim(' ', '\t', '\r', '\n', '"', '\'');
+            request.Headers.Add("OpenAI-Organization", organizationId);
+        }
+        if (!string.IsNullOrWhiteSpace(idempotencyKey))
+        {
+            request.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
+        }
+        return request;
+    }
+
+    private static bool IsRetryableStatus(HttpStatusCode statusCode) =>
+        statusCode is HttpStatusCode.TooManyRequests or
+            HttpStatusCode.InternalServerError or
+            HttpStatusCode.BadGateway or
+            HttpStatusCode.ServiceUnavailable or
+            HttpStatusCode.GatewayTimeout;
+
+    private static TimeSpan GetRetryDelay(HttpResponseMessage response, int attempt)
+    {
+        var retryAfter = response.Headers.RetryAfter;
+        var requestedDelay = retryAfter?.Delta ??
+            (retryAfter?.Date is { } retryDate ? retryDate - DateTimeOffset.UtcNow : null);
+        if (requestedDelay is { } delay)
+        {
+            return TimeSpan.FromMilliseconds(Math.Clamp(delay.TotalMilliseconds, 0, 10_000));
+        }
+
+        var backoffMilliseconds = Math.Min(500 * Math.Pow(2, attempt), 5_000);
+        var jitter = Random.Shared.NextDouble() * 0.4 + 0.8;
+        return TimeSpan.FromMilliseconds(backoffMilliseconds * jitter);
     }
 
     public async Task<PhotoSolverResponseDto> ProcessPhotoSolverScanAsync(PhotoSolverRequestDto request, string? reservationId = null)

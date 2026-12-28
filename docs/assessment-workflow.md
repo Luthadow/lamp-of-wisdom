@@ -11,6 +11,17 @@
 
 The paper stores the curriculum version, selected outcome IDs, and a fingerprint of the complete approved map content. Publication is blocked if the approved source content no longer matches that fingerprint.
 
+Assessment and curriculum extraction requests use the configured `AiServices__DefaultModel`. The protected provider credential must be supplied through `AiServices__OpenAiApiKey` or `OPENAI_API_KEY`; do not place it in source, appsettings, or build logs. Requests are process-rate-limited by `AiServices__RequestsPerMinute` and `AiServices__MaxConcurrentRequests`. Retry limits are bounded by `AiServices__MaxRetries`; caller cancellation and ambiguous transport failures are not retried.
+
+The assessment entities (`AssessmentPaperEntity`, `AssessmentAttemptEntity`) and curriculum map entities are owned by `LampDbContext`. Use explicit EF context/project arguments when listing or generating migrations:
+
+```powershell
+dotnet ef migrations list --context LampDbContext --project backend\LampOfWisdom.Backend.csproj --startup-project backend\LampOfWisdom.Backend.csproj --no-connect
+dotnet ef migrations add <MigrationName> --context LampDbContext --project backend\LampOfWisdom.Backend.csproj --startup-project backend\LampOfWisdom.Backend.csproj --output-dir Data\Migrations
+```
+
+The design-time factory still requires `DATABASE_URL` or `ConnectionStrings__DefaultConnection` to construct the PostgreSQL provider. For a migration-list inspection only, a local dummy PostgreSQL connection string may be set in that command's process with `--no-connect`; never use a guessed URL for migration application. `dotnet ef database update` is not authorized by these commands.
+
 ## API
 
 - `GET /api/v1/academic/paper/institutions`
@@ -26,6 +37,7 @@ The paper stores the curriculum version, selected outcome IDs, and a fingerprint
 - `PUT /api/v1/academic/paper/attempts/{attemptId}/answers`
 - `POST /api/v1/academic/paper/attempts/{attemptId}/submit`
 - `GET /api/v1/academic/paper/{paperId}/memorandum?attemptId={id}`
+- `GET /api/v1/academic/paper/{paperId}/documents/{documentType}[?attemptId={id}]`
 
 Question generation validates structured provider output and supports objective formats including
 `MULTIPLE_CHOICE`, `NUMERIC`, `SHORT_ANSWER`, `MULTI_SELECT`, and `FILL_IN_GAP`. Rubric-marked

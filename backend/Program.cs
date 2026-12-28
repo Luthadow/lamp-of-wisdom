@@ -28,6 +28,18 @@ if (args.Contains("--test-curriculum-catalogue"))
     return;
 }
 
+if (args.Contains("--test-curriculum-map-governance"))
+{
+    await CurriculumMapGovernanceTests.RunAllTestsAsync();
+    return;
+}
+
+if (args.Contains("--test-assessment-workflow"))
+{
+    await AssessmentWorkflowTests.RunAllTestsAsync();
+    return;
+}
+
 if (args.Contains("--test-platform-nervous-system"))
 {
     PlatformNervousSystemBrokerTests.RunAllTests();
@@ -170,6 +182,8 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IRoleAssignmentService, RoleAssignmentService>();
 builder.Services.AddScoped<ISecurityAuditService, SecurityAuditService>();
 builder.Services.AddScoped<ICurriculumCatalogueService, CurriculumCatalogueService>();
+builder.Services.AddScoped<ICurriculumMapGovernanceService, CurriculumMapGovernanceService>();
+builder.Services.AddScoped<IAssessmentWorkflowService, AssessmentWorkflowService>();
 builder.Services.Configure<PlatformEventDispatcherOptions>(
     builder.Configuration.GetSection("PlatformEvents"));
 builder.Services.AddDbContext<LampDbContext>(options =>

@@ -95,6 +95,10 @@ public class AiCompletionRequestDto
     public string? IdempotencyKey { get; set; }
     public string TutorId { get; set; } = "ralph"; // "ralph" (Male) or "melisa" (Female)
     public string? SystemPromptOverride { get; set; }
+    [JsonIgnore]
+    public string? ResponseSchemaName { get; set; }
+    [JsonIgnore]
+    public System.Text.Json.JsonElement? ResponseJsonSchema { get; set; }
 }
 
 public class AiCompletionResponseDto

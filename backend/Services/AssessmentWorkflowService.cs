@@ -3,7 +3,9 @@ using System.Text;
 using System.Text.Json;
 using LampOfWisdom.Backend.Data;
 using LampOfWisdom.Backend.Models;
+using LampOfWisdom.Backend.Options;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace LampOfWisdom.Backend.Services;
 
@@ -89,17 +91,20 @@ public sealed class AssessmentWorkflowService : IAssessmentWorkflowService
     private readonly IOpenAiService _openAiService;
     private readonly IAiCostGovernanceService _costGovernance;
     private readonly TimeProvider _timeProvider;
+    private readonly string _model;
 
     public AssessmentWorkflowService(
         LampDbContext db,
         IOpenAiService openAiService,
         IAiCostGovernanceService costGovernance,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IOptions<AiOptions>? aiOptions = null)
     {
         _db = db;
         _openAiService = openAiService;
         _costGovernance = costGovernance;
         _timeProvider = timeProvider;
+        _model = aiOptions?.Value.DefaultModel ?? "gpt-4o-mini";
     }
 
     public async Task<IReadOnlyList<AssessmentInstitutionOptionDto>> GetEducatorInstitutionsAsync(
@@ -334,7 +339,7 @@ public sealed class AssessmentWorkflowService : IAssessmentWorkflowService
             {{verifiedContext}}
             """;
 
-        var model = "gpt-4o-mini";
+        var model = _model;
         var reservation = _costGovernance.ReserveBudget(
             actorId,
             model,
@@ -702,7 +707,7 @@ public sealed class AssessmentWorkflowService : IAssessmentWorkflowService
             Rubric:
             {{JsonSerializer.Serialize(rubric, JsonOptions)}}
             """;
-        const string model = "gpt-4o-mini";
+        var model = _model;
         var reservation = _costGovernance.ReserveBudget(
             educatorId,
             model,

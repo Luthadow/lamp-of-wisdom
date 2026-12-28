@@ -18,6 +18,7 @@ public static class AssessmentWorkflowTests
         await GenerationRequiresApprovedMapAsync();
         await ExtendedResponsesRequireEducatorMarkingAsync();
         await StructuredAiOutputUsesProviderSchemaAsync();
+        await ProviderRetriesRateSafelyAndValidatesUsageAsync();
         Console.WriteLine("Assessment workflow tests passed.");
     }
 
@@ -405,6 +406,111 @@ public static class AssessmentWorkflowTests
         }
     }
 
+    private static async Task ProviderRetriesRateSafelyAndValidatesUsageAsync()
+    {
+        var handler = new RetryOnceAiHandler();
+        var options = Microsoft.Extensions.Options.Options.Create(new AiOptions
+        {
+            OpenAiApiKey = "test-key-not-used-outside-handler",
+            MaxRetries = 1,
+            RequestsPerMinute = 60,
+            MaxConcurrentRequests = 2
+        });
+        var costGovernance = new AiCostGovernanceService(options, NullLogger<AiCostGovernanceService>.Instance);
+        var service = new OpenAiService(
+            options,
+            costGovernance,
+            NullLogger<OpenAiService>.Instance,
+            new HttpClient(handler),
+            new AiRequestGovernor(options));
+        var response = await service.GenerateControlledCompletionAsync(new AiCompletionRequestDto
+        {
+            Prompt = "Return one structured response.",
+            ServiceName = "ASSESSMENT_TEST",
+            IdempotencyKey = "assessment-test-1"
+        });
+        if (!response.Success || handler.RequestCount != 2 || !handler.IdempotencyHeaderSeen)
+        {
+            throw new InvalidOperationException("Transient throttling was not retried with the request idempotency key.");
+        }
+
+        var exhaustedHandler = new AlwaysThrottleAiHandler();
+        var exhaustedService = new OpenAiService(
+            options,
+            costGovernance,
+            NullLogger<OpenAiService>.Instance,
+            new HttpClient(exhaustedHandler),
+            new AiRequestGovernor(options));
+        var exhaustedResponse = await exhaustedService.GenerateControlledCompletionAsync(new AiCompletionRequestDto
+        {
+            Prompt = "Return one response.",
+            ServiceName = "ASSESSMENT_TEST"
+        });
+        if (exhaustedResponse.Success || exhaustedHandler.RequestCount != options.Value.MaxRetries + 1)
+        {
+            throw new InvalidOperationException("Provider retries did not stop at the configured maximum.");
+        }
+
+        var cancellationHandler = new CancellableAiHandler();
+        var cancellationService = new OpenAiService(
+            options,
+            costGovernance,
+            NullLogger<OpenAiService>.Instance,
+            new HttpClient(cancellationHandler),
+            new AiRequestGovernor(options));
+        using var cancellation = new CancellationTokenSource();
+        var cancelledRequest = cancellationService.GenerateControlledCompletionAsync(
+            new AiCompletionRequestDto { Prompt = "Return one response." },
+            cancellationToken: cancellation.Token);
+        await cancellationHandler.RequestStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        cancellation.Cancel();
+        try
+        {
+            await cancelledRequest;
+            throw new InvalidOperationException("Caller cancellation was swallowed by the provider service.");
+        }
+        catch (OperationCanceledException)
+        {
+        }
+
+        var timeoutOptions = Microsoft.Extensions.Options.Options.Create(new AiOptions
+        {
+            OpenAiApiKey = "test-key-not-used-outside-handler",
+            TimeoutSeconds = 0.05,
+            MaxRetries = 0
+        });
+        var timeoutHandler = new CancellableAiHandler();
+        var timeoutService = new OpenAiService(
+            timeoutOptions,
+            new AiCostGovernanceService(timeoutOptions, NullLogger<AiCostGovernanceService>.Instance),
+            NullLogger<OpenAiService>.Instance,
+            new HttpClient(timeoutHandler),
+            new AiRequestGovernor(timeoutOptions));
+        var timeoutResponse = await timeoutService.GenerateControlledCompletionAsync(new AiCompletionRequestDto
+        {
+            Prompt = "Return one response."
+        });
+        if (timeoutResponse.Success || timeoutResponse.Error?.Contains("Timeout", StringComparison.OrdinalIgnoreCase) != true)
+        {
+            throw new InvalidOperationException("The configured provider timeout did not produce an explicit failure.");
+        }
+
+        var missingUsage = new AssessmentAiTestHandler("{\"accepted\":true}", includeUsage: false);
+        var missingUsageService = new OpenAiService(
+            options,
+            costGovernance,
+            NullLogger<OpenAiService>.Instance,
+            new HttpClient(missingUsage));
+        var invalidResponse = await missingUsageService.GenerateControlledCompletionAsync(new AiCompletionRequestDto
+        {
+            Prompt = "Return one response."
+        });
+        if (invalidResponse.Success || invalidResponse.Error?.Contains("validated", StringComparison.OrdinalIgnoreCase) != true)
+        {
+            throw new InvalidOperationException("Provider usage was fabricated when the response omitted token totals.");
+        }
+    }
+
     private static AssessmentWorkflowService CreateService(LampDbContext db, HttpMessageHandler? handler = null)
     {
         var aiOptions = Microsoft.Extensions.Options.Options.Create(new AiOptions
@@ -423,7 +529,7 @@ public static class AssessmentWorkflowTests
             TimeProvider.System);
     }
 
-    private sealed class AssessmentAiTestHandler(string generatedText) : HttpMessageHandler
+    private sealed class AssessmentAiTestHandler(string generatedText, bool includeUsage = true) : HttpMessageHandler
     {
         public string? RequestBody { get; private set; }
 
@@ -434,20 +540,89 @@ public static class AssessmentWorkflowTests
             RequestBody = request.Content is null
                 ? null
                 : await request.Content.ReadAsStringAsync(cancellationToken);
-            var responseBody = JsonSerializer.Serialize(new
+            var responseContent = new Dictionary<string, object>
             {
-                id = "req_assessment_test",
-                model = "gpt-4o-mini",
-                choices = new[]
+                ["id"] = "req_assessment_test",
+                ["model"] = "gpt-4o-mini",
+                ["choices"] = new[]
                 {
                     new { message = new { content = generatedText } }
-                },
-                usage = new { prompt_tokens = 20, completion_tokens = 15, total_tokens = 35 }
-            });
+                }
+            };
+            if (includeUsage)
+            {
+                responseContent["usage"] = new { prompt_tokens = 20, completion_tokens = 15, total_tokens = 35 };
+            }
+            var responseBody = JsonSerializer.Serialize(responseContent);
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(responseBody)
             };
+        }
+    }
+
+    private sealed class RetryOnceAiHandler : HttpMessageHandler
+    {
+        public int RequestCount { get; private set; }
+        public bool IdempotencyHeaderSeen { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            _ = await request.Content!.ReadAsStringAsync(cancellationToken);
+            RequestCount++;
+            IdempotencyHeaderSeen |=
+                request.Headers.TryGetValues("Idempotency-Key", out var values) &&
+                values.Contains("assessment-test-1", StringComparer.Ordinal);
+            if (RequestCount == 1)
+            {
+                var throttled = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+                throttled.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.Zero);
+                return throttled;
+            }
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(JsonSerializer.Serialize(new
+                {
+                    id = "req_retry_test",
+                    model = "gpt-4o-mini",
+                    choices = new[] { new { message = new { content = "valid" } } },
+                    usage = new { prompt_tokens = 12, completion_tokens = 3, total_tokens = 15 }
+                }))
+            };
+        }
+    }
+
+    private sealed class AlwaysThrottleAiHandler : HttpMessageHandler
+    {
+        public int RequestCount { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            RequestCount++;
+            var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+            response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.Zero);
+            return Task.FromResult(response);
+        }
+    }
+
+    private sealed class CancellableAiHandler : HttpMessageHandler
+    {
+        public TaskCompletionSource<bool> RequestStarted { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            _ = request;
+            RequestStarted.TrySetResult(true);
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            throw new InvalidOperationException("The cancelled request unexpectedly completed.");
         }
     }
 }
