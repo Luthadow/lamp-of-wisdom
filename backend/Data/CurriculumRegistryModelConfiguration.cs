@@ -176,5 +176,81 @@ public static class CurriculumRegistryModelConfiguration
                 .OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(item => new { item.LearnerId, item.AcademicYear, item.Status });
         });
+
+        modelBuilder.Entity<LearnerSubjectSelectionEntity>(entity =>
+        {
+            entity.ToTable("learner_subject_selections");
+            entity.HasKey(item => item.SelectionId);
+            entity.Property(item => item.LearnerId).HasMaxLength(450).IsRequired();
+            entity.Property(item => item.CountryCode).HasMaxLength(2).IsRequired();
+            entity.Property(item => item.InstitutionName).HasMaxLength(240);
+            entity.Property(item => item.FrameworkId).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.StageId).HasMaxLength(120);
+            entity.Property(item => item.AcademicPathway).HasMaxLength(40).IsRequired();
+            entity.Property(item => item.SubjectIdsJson).HasColumnType("jsonb").IsRequired();
+            entity.Property(item => item.HomeLanguageSubjectId).HasMaxLength(180);
+            entity.Property(item => item.FirstAdditionalLanguageSubjectId).HasMaxLength(180);
+            entity.Property(item => item.PreferredCommunicationLanguage).HasMaxLength(80).IsRequired();
+            entity.Property(item => item.Status).HasMaxLength(40).IsRequired();
+            entity.HasOne<LampUser>()
+                .WithMany()
+                .HasForeignKey(item => item.LearnerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<InstitutionEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.InstitutionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CurriculumFrameworkEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.FrameworkId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CurriculumStageEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.StageId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LearnerSubjectSelectionEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.PreviousSelectionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(item => new { item.LearnerId, item.AcademicYear, item.Status });
+        });
+
+        modelBuilder.Entity<LearnerAcademicProfileEntity>(entity =>
+        {
+            entity.ToTable("learner_academic_profiles");
+            entity.HasKey(item => item.ProfileId);
+            entity.Property(item => item.LearnerId).HasMaxLength(450).IsRequired();
+            entity.Property(item => item.CountryCode).HasMaxLength(2).IsRequired();
+            entity.Property(item => item.InstitutionName).HasMaxLength(240);
+            entity.Property(item => item.InstitutionVerificationStatus).HasMaxLength(40).IsRequired();
+            entity.Property(item => item.FrameworkId).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.StageId).HasMaxLength(120);
+            entity.Property(item => item.AcademicPathway).HasMaxLength(40).IsRequired();
+            entity.Property(item => item.HomeLanguageSubjectId).HasMaxLength(180).IsRequired();
+            entity.Property(item => item.FirstAdditionalLanguageSubjectId).HasMaxLength(180).IsRequired();
+            entity.Property(item => item.PreferredCommunicationLanguage).HasMaxLength(80).IsRequired();
+            entity.Property(item => item.Status).HasMaxLength(40).IsRequired();
+            entity.HasOne<LampUser>()
+                .WithMany()
+                .HasForeignKey(item => item.LearnerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<InstitutionEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.InstitutionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CurriculumFrameworkEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.FrameworkId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CurriculumStageEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.StageId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LearnerSubjectSelectionEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.ActiveSelectionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(item => new { item.LearnerId, item.AcademicYear }).IsUnique();
+        });
     }
 }

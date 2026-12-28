@@ -5,6 +5,7 @@ using LampOfWisdom.Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 
 namespace LampOfWisdom.Backend.Controllers;
 
@@ -698,15 +699,170 @@ public class AcademicController : ControllerBase
     /// </summary>
     [HttpPost("learner/profile/save")]
     [ProducesResponseType(typeof(LearnerAcademicProfileDto), StatusCodes.Status200OK)]
-    public IActionResult SaveProfile([FromBody] LearnerAcademicProfileDto profile)
+    public async Task<IActionResult> SaveProfile([FromBody] LearnerAcademicProfileDto profile, CancellationToken cancellationToken)
     {
-        if (!CanAccessUser(profile.LearnerId))
+        var learnerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(learnerId))
+        {
+            return Unauthorized();
+        }
+        if (!CanAccessUser(learnerId))
         {
             return Forbid();
         }
 
-        var result = _academicService.SaveLearnerAcademicProfile(profile);
-        return Ok(result);
+        if (profile.SubjectIds.Count == 0)
+        {
+            return BadRequest(new { code = "SUBJECT_SELECTION_REQUIRED", message = "Select subject records before submitting an academic profile." });
+        }
+
+        var countryCode = profile.CountryCode?.Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(countryCode) || countryCode.Length != 2)
+        {
+            return BadRequest(new { code = "COUNTRY_REQUIRED", message = "Select a school-attendance country." });
+        }
+        if (profile.AcademicYear is < 2000 or > 2100)
+        {
+            return BadRequest(new { code = "INVALID_ACADEMIC_YEAR", message = "Select a supported academic year." });
+        }
+
+        var pathway = await _curriculumCatalogue.ValidatePathwayAsync(
+            countryCode,
+            profile.FrameworkId,
+            profile.StageId,
+            profile.Grade,
+            profile.AcademicYear,
+            profile.InstitutionId,
+            cancellationToken);
+        if (!pathway.IsValid)
+        {
+            return Conflict(new { code = pathway.ErrorCode, message = pathway.Message });
+        }
+
+        var selectionResult = await _curriculumCatalogue.ValidateFrameworkSelectionAsync(
+            pathway,
+            profile.AcademicYear,
+            profile.SubjectIds,
+            profile.InstitutionId,
+            cancellationToken);
+        if (!selectionResult.IsValid)
+        {
+            return Conflict(new { code = selectionResult.ErrorCode, message = selectionResult.Message });
+        }
+
+        var institutionStatus = "NOT_VERIFIED";
+        if (profile.InstitutionId is not null)
+        {
+            var institution = await _db.Institutions
+                .AsNoTracking()
+                .Join(_db.Organisations.AsNoTracking(),
+                    item => item.OrganisationId,
+                    organisation => organisation.OrganisationId,
+                    (item, organisation) => new { item.InstitutionId, organisation.Status })
+                .SingleOrDefaultAsync(item => item.InstitutionId == profile.InstitutionId, cancellationToken);
+            institutionStatus = institution?.Status == IdentityStatusCodes.Active
+                ? "VERIFIED"
+                : "PENDING_VERIFICATION";
+        }
+
+        var effectiveFrom = new DateOnly(profile.AcademicYear, 1, 1);
+        var previousSelection = await _db.LearnerSubjectSelections
+            .Where(item => item.LearnerId == learnerId &&
+                           item.AcademicYear == profile.AcademicYear &&
+                           item.Status != "WITHDRAWN")
+            .OrderByDescending(item => item.SubmittedAtUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (previousSelection is not null)
+        {
+            previousSelection.Status = "SUPERSEDED";
+            previousSelection.EffectiveTo = effectiveFrom.AddDays(-1);
+            previousSelection.UpdatedAtUtc = DateTime.UtcNow;
+        }
+
+        var selection = new LearnerSubjectSelectionEntity
+        {
+            LearnerId = learnerId,
+            CountryCode = countryCode,
+            InstitutionId = profile.InstitutionId,
+            InstitutionName = string.IsNullOrWhiteSpace(profile.InstitutionName) ? null : profile.InstitutionName.Trim(),
+            FrameworkId = pathway.Framework!.FrameworkId,
+            StageId = pathway.Stage?.StageId,
+            AcademicPathway = profile.AcademicPathway.Trim().ToUpperInvariant(),
+            AcademicYear = profile.AcademicYear,
+            SubjectIdsJson = JsonSerializer.Serialize(profile.SubjectIds),
+            HomeLanguageSubjectId = profile.HomeLanguageSubjectId,
+            FirstAdditionalLanguageSubjectId = profile.FirstAdditionalLanguageSubjectId,
+            PreferredCommunicationLanguage = string.IsNullOrWhiteSpace(profile.PreferredCommunicationLanguage)
+                ? "English"
+                : profile.PreferredCommunicationLanguage.Trim(),
+            Status = "LEARNER_SELECTED",
+            EffectiveFrom = effectiveFrom,
+            PreviousSelectionId = previousSelection?.SelectionId,
+            SubmittedAtUtc = DateTime.UtcNow,
+            UpdatedAtUtc = DateTime.UtcNow
+        };
+        _db.LearnerSubjectSelections.Add(selection);
+
+        var previousProfile = await _db.LearnerAcademicProfiles
+            .SingleOrDefaultAsync(item => item.LearnerId == learnerId && item.AcademicYear == profile.AcademicYear, cancellationToken);
+        if (previousProfile is not null)
+        {
+            previousProfile.CountryCode = countryCode;
+            previousProfile.InstitutionId = profile.InstitutionId;
+            previousProfile.InstitutionName = selection.InstitutionName;
+            previousProfile.InstitutionVerificationStatus = institutionStatus;
+            previousProfile.FrameworkId = selection.FrameworkId;
+            previousProfile.StageId = selection.StageId;
+            previousProfile.AcademicPathway = selection.AcademicPathway;
+            previousProfile.HomeLanguageSubjectId = selection.HomeLanguageSubjectId ?? string.Empty;
+            previousProfile.FirstAdditionalLanguageSubjectId = selection.FirstAdditionalLanguageSubjectId ?? string.Empty;
+            previousProfile.PreferredCommunicationLanguage = selection.PreferredCommunicationLanguage;
+            previousProfile.Status = "LEARNER_SELECTED";
+            previousProfile.ActiveSelectionId = selection.SelectionId;
+            previousProfile.EffectiveFrom = effectiveFrom;
+            previousProfile.UpdatedAtUtc = DateTime.UtcNow;
+        }
+        else
+        {
+            _db.LearnerAcademicProfiles.Add(new LearnerAcademicProfileEntity
+            {
+                LearnerId = learnerId,
+                CountryCode = countryCode,
+                InstitutionId = profile.InstitutionId,
+                InstitutionName = selection.InstitutionName,
+                InstitutionVerificationStatus = institutionStatus,
+                FrameworkId = selection.FrameworkId,
+                StageId = selection.StageId,
+                AcademicPathway = selection.AcademicPathway,
+                AcademicYear = profile.AcademicYear,
+                HomeLanguageSubjectId = selection.HomeLanguageSubjectId ?? string.Empty,
+                FirstAdditionalLanguageSubjectId = selection.FirstAdditionalLanguageSubjectId ?? string.Empty,
+                PreferredCommunicationLanguage = selection.PreferredCommunicationLanguage,
+                Status = "LEARNER_SELECTED",
+                ActiveSelectionId = selection.SelectionId,
+                EffectiveFrom = effectiveFrom,
+                CreatedAtUtc = DateTime.UtcNow,
+                UpdatedAtUtc = DateTime.UtcNow
+            });
+        }
+
+        _db.Set<LearnerCurriculumPathwayEntity>().Add(new LearnerCurriculumPathwayEntity
+        {
+            LearnerId = learnerId,
+            CountryCode = countryCode,
+            InstitutionId = profile.InstitutionId,
+            FrameworkId = selection.FrameworkId,
+            StageId = selection.StageId,
+            LocalGradeLabel = profile.Grade,
+            AcademicYear = profile.AcademicYear,
+            CurriculumVersion = pathway.Framework!.CurriculumVersion,
+            Status = "PENDING_VERIFICATION",
+            EffectiveFrom = effectiveFrom,
+            CreatedAtUtc = DateTime.UtcNow
+        });
+
+        await _db.SaveChangesAsync(cancellationToken);
+        return Ok(await BuildAcademicProfileDtoAsync(learnerId, profile.AcademicYear, cancellationToken));
     }
 
     /// <summary>
@@ -714,14 +870,188 @@ public class AcademicController : ControllerBase
     /// </summary>
     [HttpGet("learner/profile/{learnerId}")]
     [ProducesResponseType(typeof(LearnerAcademicProfileDto), StatusCodes.Status200OK)]
-    public IActionResult GetProfile(string learnerId)
+    public async Task<IActionResult> GetProfile(string learnerId, [FromQuery] int? academicYear, CancellationToken cancellationToken)
     {
         if (!CanAccessUser(learnerId))
         {
             return Forbid();
         }
 
-        var result = _academicService.GetLearnerAcademicProfile(learnerId);
+        var year = academicYear ?? DateTime.UtcNow.Year;
+        var profile = await BuildAcademicProfileDtoAsync(learnerId, year, cancellationToken);
+        if (profile is null)
+        {
+            return NotFound(new { code = "ACADEMIC_PROFILE_NOT_FOUND", message = "No academic profile has been submitted for this learner and academic year." });
+        }
+        return Ok(profile);
+    }
+
+    [AllowAnonymous]
+    [HttpGet("institutions/search")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SearchInstitutions(
+        [FromQuery] string? query,
+        [FromQuery] string? countryCode,
+        CancellationToken cancellationToken)
+    {
+        var search = query?.Trim();
+        var results = await (
+            from institution in _db.Institutions.AsNoTracking()
+            join organisation in _db.Organisations.AsNoTracking()
+                on institution.OrganisationId equals organisation.OrganisationId
+            where organisation.Status == IdentityStatusCodes.Active &&
+                  (string.IsNullOrWhiteSpace(search) ||
+                   organisation.Name.ToLower().Contains(search.ToLower()))
+            select new
+            {
+                institution.InstitutionId,
+                InstitutionName = organisation.Name,
+                institution.InstitutionType,
+                institution.RegistrationNumber
+            }).Take(50).ToListAsync(cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(countryCode))
+        {
+            var normalizedCountry = countryCode.Trim().ToUpperInvariant();
+            results = results.Where(item =>
+                _db.Institutions.AsNoTracking()
+                    .Any(institution => institution.InstitutionId == item.InstitutionId))
+                .ToList();
+        }
+
+        return Ok(results);
+    }
+
+    [Authorize(Roles = PlatformRoleCodes.PlatformOwner + "," +
+                       PlatformRoleCodes.Principal + "," +
+                       PlatformRoleCodes.SchoolAdministrator)]
+    [HttpPost("learner/profile/selections/{selectionId}/school-confirm")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SchoolConfirmSelection(
+        Guid selectionId,
+        CancellationToken cancellationToken)
+    {
+        var selection = await _db.LearnerSubjectSelections
+            .SingleOrDefaultAsync(item => item.SelectionId == selectionId, cancellationToken);
+        if (selection is null)
+        {
+            return NotFound(new { code = "ACADEMIC_SELECTION_NOT_FOUND", message = "The academic subject selection could not be found." });
+        }
+        if (selection.Status is "OFFICIALLY_ENROLLED" or "WITHDRAWN" or "SUPERSEDED")
+        {
+            return Conflict(new { code = "ACADEMIC_SELECTION_STATE_CHANGED", message = "This selection can no longer be school-confirmed." });
+        }
+
+        var reviewerId = User.GetAuthenticatedUserId();
+        selection.Status = "SCHOOL_CONFIRMED";
+        selection.ConfirmedByUserId = reviewerId;
+        selection.ConfirmedAtUtc = DateTime.UtcNow;
+        selection.UpdatedAtUtc = DateTime.UtcNow;
+
+        var profile = await _db.LearnerAcademicProfiles
+            .SingleOrDefaultAsync(item =>
+                item.LearnerId == selection.LearnerId &&
+                item.AcademicYear == selection.AcademicYear,
+                cancellationToken);
+        if (profile is not null)
+        {
+            profile.Status = "SCHOOL_CONFIRMED";
+            profile.UpdatedAtUtc = DateTime.UtcNow;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        var result = await BuildAcademicProfileDtoAsync(selection.LearnerId, selection.AcademicYear, cancellationToken);
+        return Ok(result);
+    }
+
+    [Authorize(Policy = "PlatformOwner")]
+    [HttpPost("learner/profile/selections/{selectionId}/officialise")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> OfficialiseSelection(
+        Guid selectionId,
+        CancellationToken cancellationToken)
+    {
+        var selection = await _db.LearnerSubjectSelections
+            .SingleOrDefaultAsync(item => item.SelectionId == selectionId, cancellationToken);
+        if (selection is null)
+        {
+            return NotFound(new { code = "ACADEMIC_SELECTION_NOT_FOUND", message = "The academic subject selection could not be found." });
+        }
+        if (selection.Status != "SCHOOL_CONFIRMED")
+        {
+            return Conflict(new { code = "SCHOOL_CONFIRMATION_REQUIRED", message = "A selection must be school-confirmed before it becomes an official enrolment." });
+        }
+
+        var subjectIds = JsonSerializer.Deserialize<List<string>>(selection.SubjectIdsJson) ?? new List<string>();
+        var records = await _db.CurriculumSubjectRecords
+            .AsNoTracking()
+            .Where(subject => subjectIds.Contains(subject.SubjectId))
+            .ToListAsync(cancellationToken);
+        if (records.Count != subjectIds.Count ||
+            records.Any(subject =>
+                !subject.IsSelectable ||
+                !subject.ApprovedForSelection ||
+                subject.VerificationStatus != "APPROVED_FOR_USE"))
+        {
+            return Conflict(new { code = "SUBJECT_SELECTION_NOT_APPROVED", message = "The selected subjects cannot be officially enrolled." });
+        }
+
+        var effectiveFrom = selection.EffectiveFrom;
+        var activeEnrollments = await _db.LearnerSubjectEnrollments
+            .Where(item =>
+                item.LearnerId == selection.LearnerId &&
+                item.AcademicYear == selection.AcademicYear &&
+                item.Status == "ACTIVE")
+            .ToListAsync(cancellationToken);
+        foreach (var activeEnrollment in activeEnrollments)
+        {
+            activeEnrollment.Status = "WITHDRAWN";
+            activeEnrollment.EffectiveTo = effectiveFrom.AddDays(-1);
+        }
+
+        foreach (var subjectId in subjectIds)
+        {
+            _db.LearnerSubjectEnrollments.Add(new LearnerSubjectEnrollmentEntity
+            {
+                LearnerId = selection.LearnerId,
+                SubjectId = subjectId,
+                InstitutionId = selection.InstitutionId,
+                AcademicYear = selection.AcademicYear,
+                Status = "ACTIVE",
+                EffectiveFrom = effectiveFrom,
+                CreatedAtUtc = DateTime.UtcNow
+            });
+        }
+
+        selection.Status = "OFFICIALLY_ENROLLED";
+        selection.ConfirmedByUserId = User.GetAuthenticatedUserId();
+        selection.ConfirmedAtUtc = DateTime.UtcNow;
+        selection.UpdatedAtUtc = DateTime.UtcNow;
+
+        var profile = await _db.LearnerAcademicProfiles
+            .SingleOrDefaultAsync(item =>
+                item.LearnerId == selection.LearnerId &&
+                item.AcademicYear == selection.AcademicYear,
+                cancellationToken);
+        if (profile is not null)
+        {
+            profile.Status = "OFFICIALLY_ENROLLED";
+            profile.UpdatedAtUtc = DateTime.UtcNow;
+        }
+
+        var pathways = await _db.Set<LearnerCurriculumPathwayEntity>()
+            .Where(item =>
+                item.LearnerId == selection.LearnerId &&
+                item.AcademicYear == selection.AcademicYear &&
+                item.Status != "SUPERSEDED")
+            .ToListAsync(cancellationToken);
+        foreach (var pathway in pathways)
+        {
+            pathway.Status = "ACTIVE";
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        var result = await BuildAcademicProfileDtoAsync(selection.LearnerId, selection.AcademicYear, cancellationToken);
         return Ok(result);
     }
 
@@ -800,6 +1130,82 @@ public class AcademicController : ControllerBase
         {
             message = "Group study quizzes are unavailable until durable group membership and access checks are configured."
         });
+    }
+
+    private async Task<LearnerAcademicProfileDto?> BuildAcademicProfileDtoAsync(
+        string learnerId,
+        int academicYear,
+        CancellationToken cancellationToken)
+    {
+        var profile = await _db.LearnerAcademicProfiles
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item =>
+                item.LearnerId == learnerId &&
+                item.AcademicYear == academicYear,
+                cancellationToken);
+        if (profile is null)
+        {
+            return null;
+        }
+
+        var selection = profile.ActiveSelectionId is null
+            ? null
+            : await _db.LearnerSubjectSelections
+                .AsNoTracking()
+                .SingleOrDefaultAsync(item => item.SelectionId == profile.ActiveSelectionId, cancellationToken);
+
+        var subjectIds = selection is null
+            ? new List<string>()
+            : JsonSerializer.Deserialize<List<string>>(selection.SubjectIdsJson) ?? new List<string>();
+        var subjects = subjectIds.Count == 0
+            ? new List<CurriculumSubjectRecordEntity>()
+            : await _db.CurriculumSubjectRecords
+                .AsNoTracking()
+                .Where(item => subjectIds.Contains(item.SubjectId))
+                .ToListAsync(cancellationToken);
+
+        var framework = await _db.Set<CurriculumFrameworkEntity>()
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item => item.FrameworkId == profile.FrameworkId, cancellationToken);
+        var stage = profile.StageId is null
+            ? null
+            : await _db.Set<CurriculumStageEntity>()
+                .AsNoTracking()
+                .SingleOrDefaultAsync(item => item.StageId == profile.StageId, cancellationToken);
+        var jurisdiction = await _db.Set<CurriculumJurisdictionEntity>()
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item => item.CountryCode == profile.CountryCode, cancellationToken);
+
+        return new LearnerAcademicProfileDto
+        {
+            LearnerId = learnerId,
+            Country = jurisdiction?.CountryName ?? profile.CountryCode,
+            CountryCode = profile.CountryCode,
+            Curriculum = framework?.FrameworkCode ?? "UNVERIFIED",
+            FrameworkId = profile.FrameworkId,
+            Grade = stage?.LocalGradeLabel ?? string.Empty,
+            StageId = profile.StageId,
+            AcademicYear = academicYear,
+            AcademicPathway = profile.AcademicPathway,
+            InstitutionId = profile.InstitutionId,
+            InstitutionName = profile.InstitutionName,
+            InstitutionVerificationStatus = profile.InstitutionVerificationStatus,
+            SelectedSubjects = subjects
+                .OrderBy(item => item.SubjectName)
+                .Select(item => item.SubjectName)
+                .ToList(),
+            SubjectIds = subjectIds,
+            HomeLanguage = subjects
+                .FirstOrDefault(item => item.SubjectId == profile.HomeLanguageSubjectId)?.SubjectName ?? string.Empty,
+            FirstAdditionalLanguage = subjects
+                .FirstOrDefault(item => item.SubjectId == profile.FirstAdditionalLanguageSubjectId)?.SubjectName ?? string.Empty,
+            HomeLanguageSubjectId = profile.HomeLanguageSubjectId,
+            FirstAdditionalLanguageSubjectId = profile.FirstAdditionalLanguageSubjectId,
+            PreferredCommunicationLanguage = profile.PreferredCommunicationLanguage,
+            ProfileStatus = profile.Status,
+            ActiveSelectionId = profile.ActiveSelectionId,
+            UpdatedAtUtc = profile.UpdatedAtUtc
+        };
     }
 
     private bool CanAccessUser(string userId) =>

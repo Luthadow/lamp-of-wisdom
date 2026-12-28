@@ -244,3 +244,51 @@ public sealed class LearnerCurriculumPathwayEntity
     public Guid? PreviousPathwayId { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
+
+public sealed class LearnerSubjectSelectionEntity
+{
+    public Guid SelectionId { get; set; } = Guid.NewGuid();
+    public string LearnerId { get; set; } = string.Empty;
+    public string CountryCode { get; set; } = string.Empty;
+    public Guid? InstitutionId { get; set; }
+    public string? InstitutionName { get; set; }
+    public string FrameworkId { get; set; } = string.Empty;
+    public string? StageId { get; set; }
+    public string AcademicPathway { get; set; } = "GENERAL";
+    public int AcademicYear { get; set; }
+    public string SubjectIdsJson { get; set; } = "[]";
+    public string? HomeLanguageSubjectId { get; set; }
+    public string? FirstAdditionalLanguageSubjectId { get; set; }
+    public string PreferredCommunicationLanguage { get; set; } = "English";
+    public string Status { get; set; } = "LEARNER_SELECTED";
+    public DateOnly EffectiveFrom { get; set; }
+    public DateOnly? EffectiveTo { get; set; }
+    public Guid? PreviousSelectionId { get; set; }
+    public string? ConfirmedByUserId { get; set; }
+    public DateTime? ConfirmedAtUtc { get; set; }
+    public DateTime SubmittedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class LearnerAcademicProfileEntity
+{
+    public Guid ProfileId { get; set; } = Guid.NewGuid();
+    public string LearnerId { get; set; } = string.Empty;
+    public string CountryCode { get; set; } = string.Empty;
+    public Guid? InstitutionId { get; set; }
+    public string? InstitutionName { get; set; }
+    public string InstitutionVerificationStatus { get; set; } = "NOT_VERIFIED";
+    public string FrameworkId { get; set; } = string.Empty;
+    public string? StageId { get; set; }
+    public string AcademicPathway { get; set; } = "GENERAL";
+    public int AcademicYear { get; set; }
+    public string HomeLanguageSubjectId { get; set; } = string.Empty;
+    public string FirstAdditionalLanguageSubjectId { get; set; } = string.Empty;
+    public string PreferredCommunicationLanguage { get; set; } = "English";
+    public string Status { get; set; } = "LEARNER_SELECTED";
+    public Guid? ActiveSelectionId { get; set; }
+    public DateOnly EffectiveFrom { get; set; }
+    public DateOnly? EffectiveTo { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}

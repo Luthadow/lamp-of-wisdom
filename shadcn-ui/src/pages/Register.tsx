@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Eye, EyeOff, Mail, Lock, User, ArrowLeft } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import Logo from '@/components/ui/logo';
@@ -100,12 +100,15 @@ export default function Register() {
     localGradeLabel: '',
     academicYear: new Date().getFullYear(),
     school: '',
+    institutionId: '',
     subjectIds: [] as string[],
     agreeToTerms: false
   });
 
-  const { register } = useAuth();
+  const { register, user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const isManagingSubjects = searchParams.get('mode') === 'manage';
   const today = new Date().toISOString().slice(0, 10);
   const selectedFramework = frameworks.find(framework => framework.frameworkId === formData.frameworkId);
   const approvedSubjects = (catalogue?.subjects ?? []).filter(subject =>
@@ -116,6 +119,43 @@ export default function Register() {
     (!subject.effectiveFrom || subject.effectiveFrom <= today) &&
     (!subject.effectiveTo || subject.effectiveTo >= today)
   );
+
+  useEffect(() => {
+    if (!isManagingSubjects || !user?.id) return;
+    let active = true;
+    apiFetch(apiUrl(`/api/v1/academic/learner/profile/${encodeURIComponent(user.id)}?academicYear=${new Date().getFullYear()}`))
+      .then(async response => {
+        if (!response.ok) return null;
+        return await response.json() as {
+          countryCode?: string;
+          frameworkId?: string;
+          stageId?: string | null;
+          grade?: string;
+          academicYear?: number;
+          institutionId?: string | null;
+          institutionName?: string | null;
+          academicPathway?: string;
+          subjectIds?: string[];
+        };
+      })
+      .then(profile => {
+        if (!active || !profile) return;
+        setFormData(prev => ({
+          ...prev,
+          role: 'learner',
+          countryCode: profile.countryCode ?? '',
+          frameworkId: profile.frameworkId ?? '',
+          stageId: profile.stageId ?? '',
+          localGradeLabel: profile.grade ?? '',
+          academicYear: profile.academicYear ?? new Date().getFullYear(),
+          school: profile.institutionName ?? '',
+          institutionId: profile.institutionId ?? '',
+          subjectIds: profile.subjectIds ?? []
+        }));
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [isManagingSubjects, user?.id]);
 
   useEffect(() => {
     let active = true;
@@ -273,6 +313,62 @@ export default function Register() {
       return;
     }
 
+    if (isManagingSubjects && user?.id) {
+      if (!formData.countryCode || !formData.frameworkId || !formData.localGradeLabel.trim()) {
+        toast.error('Select the school-attendance country, curriculum and grade.');
+        return;
+      }
+      if (stages.length > 0 && !formData.stageId) {
+        toast.error('Select the learner’s grade or stage.');
+        return;
+      }
+
+      setIsLoading(true);
+      try {
+        const selectedSubjects = (catalogue?.subjects ?? []).filter(subject =>
+          formData.subjectIds.includes(subject.subjectId));
+        const homeLanguage = selectedSubjects.find(subject => subject.languageLevel === 'Home Language');
+        const firstAdditional = selectedSubjects.find(subject => subject.languageLevel === 'First Additional Language');
+        const hasTechnicalMathematics = selectedSubjects.some(subject =>
+          subject.canonicalSubjectId === 'caps.za.ncs.technical_mathematics');
+        const response = await apiFetch(apiUrl('/api/v1/academic/learner/profile/save'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            learnerId: user.id,
+            country: '',
+            countryCode: formData.countryCode,
+            curriculum: selectedFramework?.frameworkCode ?? 'CAPS',
+            frameworkId: formData.frameworkId,
+            grade: formData.localGradeLabel,
+            stageId: formData.stageId || null,
+            academicYear: formData.academicYear,
+            academicPathway: hasTechnicalMathematics ? 'TECHNICAL' : 'ACADEMIC',
+            institutionId: formData.institutionId || null,
+            institutionName: formData.school || null,
+            selectedSubjects: selectedSubjects.map(subject => subject.subjectName),
+            subjectIds: formData.subjectIds,
+            homeLanguage: homeLanguage?.subjectName ?? '',
+            firstAdditionalLanguage: firstAdditional?.subjectName ?? '',
+            homeLanguageSubjectId: homeLanguage?.subjectId ?? null,
+            firstAdditionalLanguageSubjectId: firstAdditional?.subjectId ?? null,
+            preferredCommunicationLanguage: 'English'
+          })
+        });
+        if (!response.ok) {
+          const body = await response.json().catch(() => null) as { message?: string } | null;
+          throw new Error(body?.message ?? 'Unable to submit the academic subject selection.');
+        }
+        toast.success('Subject selection submitted. It is pending school/official confirmation.');
+        navigate('/learner/dashboard', { replace: true });
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Unable to submit the subject selection.');
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
+
     if (!formData.countryCode || !formData.frameworkId || !formData.localGradeLabel.trim()) {
       toast.error('Select the school-attendance country and actual curriculum framework, then enter your local grade or stage.');
       return;
@@ -387,7 +483,7 @@ export default function Register() {
               <Logo size="lg" />
             </div>
             <CardTitle className="text-2xl font-extrabold text-[#11152B]">
-              Create an account
+              {isManagingSubjects ? 'Manage learner academic profile' : 'Create an account'}
             </CardTitle>
             <p className="text-xs text-slate-500 mt-1">
               Choose the role that matches how you use Lamp of Wisdom.
@@ -714,7 +810,9 @@ export default function Register() {
               >
                 {isLoading
                   ? 'Creating Account...'
-                  : formData.role === 'learner'
+                  : isManagingSubjects
+                    ? 'Submit subject selection'
+                    : formData.role === 'learner'
                     ? 'Create learner account'
                     : formData.role === 'parent_guardian'
                       ? 'Create parent / guardian account'

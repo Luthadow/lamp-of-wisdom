@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using System.Globalization;
+using System.Text.Json;
 
 namespace LampOfWisdom.Backend.Controllers;
 
@@ -256,7 +257,7 @@ public sealed class AuthController : ControllerBase
             }
 
             selectedSubjects = selection.Subjects;
-            pathwayStatus = "ACTIVE";
+            pathwayStatus = "PENDING_VERIFICATION";
         }
         else if (request.SubjectIds.Count > 0)
         {
@@ -305,16 +306,6 @@ public sealed class AuthController : ControllerBase
             EffectiveFrom = enrollmentDate,
             CreatedAtUtc = _timeProvider.GetUtcNow().UtcDateTime
         });
-        _db.LearnerSubjectEnrollments.AddRange(selectedSubjects.Select(subject => new LearnerSubjectEnrollmentEntity
-        {
-            LearnerId = user.Id,
-            SubjectId = subject.SubjectId,
-            InstitutionId = request.InstitutionId,
-            AcademicYear = request.AcademicYear,
-            Status = "ACTIVE",
-            EffectiveFrom = enrollmentDate,
-            CreatedAtUtc = _timeProvider.GetUtcNow().UtcDateTime
-        }));
         await IssueSecurityTokenAsync(user, "email-verification", TimeSpan.FromHours(24), saveChanges: false);
 
         var result = await _userManager.CreateAsync(user, request.Password);
@@ -326,6 +317,57 @@ public sealed class AuthController : ControllerBase
             }
 
             return ValidationProblem(ModelState);
+        }
+
+        if (selectedSubjects.Count > 0)
+        {
+            var subjectIds = selectedSubjects.Select(subject => subject.SubjectId).ToArray();
+            var homeLanguage = selectedSubjects.FirstOrDefault(subject =>
+                subject.LanguageLevel == "Home Language");
+            var firstAdditional = selectedSubjects.FirstOrDefault(subject =>
+                subject.LanguageLevel == "First Additional Language");
+
+            var selection = new LearnerSubjectSelectionEntity
+            {
+                LearnerId = user.Id,
+                CountryCode = countryCode,
+                InstitutionId = request.InstitutionId,
+                InstitutionName = request.School?.Trim(),
+                FrameworkId = pathway.Framework!.FrameworkId,
+                StageId = pathway.Stage?.StageId,
+                AcademicPathway = "GENERAL",
+                AcademicYear = request.AcademicYear,
+                SubjectIdsJson = JsonSerializer.Serialize(subjectIds),
+                HomeLanguageSubjectId = homeLanguage?.SubjectId,
+                FirstAdditionalLanguageSubjectId = firstAdditional?.SubjectId,
+                PreferredCommunicationLanguage = "English",
+                Status = "LEARNER_SELECTED",
+                EffectiveFrom = enrollmentDate,
+                SubmittedAtUtc = DateTime.UtcNow,
+                UpdatedAtUtc = DateTime.UtcNow
+            };
+            _db.LearnerSubjectSelections.Add(selection);
+            _db.LearnerAcademicProfiles.Add(new LearnerAcademicProfileEntity
+            {
+                LearnerId = user.Id,
+                CountryCode = countryCode,
+                InstitutionId = request.InstitutionId,
+                InstitutionName = request.School?.Trim(),
+                InstitutionVerificationStatus = request.InstitutionId is null ? "NOT_VERIFIED" : "PENDING_VERIFICATION",
+                FrameworkId = pathway.Framework!.FrameworkId,
+                StageId = pathway.Stage?.StageId,
+                AcademicPathway = "GENERAL",
+                AcademicYear = request.AcademicYear,
+                HomeLanguageSubjectId = homeLanguage?.SubjectId ?? string.Empty,
+                FirstAdditionalLanguageSubjectId = firstAdditional?.SubjectId ?? string.Empty,
+                PreferredCommunicationLanguage = "English",
+                Status = "LEARNER_SELECTED",
+                ActiveSelectionId = selection.SelectionId,
+                EffectiveFrom = enrollmentDate,
+                CreatedAtUtc = DateTime.UtcNow,
+                UpdatedAtUtc = DateTime.UtcNow
+            });
+            await _db.SaveChangesAsync();
         }
 
         await _securityAudit.RecordAsync(

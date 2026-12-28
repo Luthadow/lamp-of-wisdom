@@ -392,12 +392,25 @@ public class LearnerAcademicProfileDto
 {
     public string LearnerId { get; set; } = "learner_001";
     public string Country { get; set; } = "South Africa";
+    public string CountryCode { get; set; } = "ZA";
     public string Curriculum { get; set; } = "CAPS";
+    public string FrameworkId { get; set; } = "za.caps";
     public string Grade { get; set; } = "Grade 12";
+    public string? StageId { get; set; } = "za.caps.grade12";
+    public int AcademicYear { get; set; } = 2026;
+    public string AcademicPathway { get; set; } = "ACADEMIC";
+    public Guid? InstitutionId { get; set; }
+    public string? InstitutionName { get; set; }
+    public string InstitutionVerificationStatus { get; set; } = "NOT_VERIFIED";
     public List<string> SelectedSubjects { get; set; } = new() { "Mathematics", "Physical Sciences", "Life Sciences", "English Home Language", "Afrikaans First Additional Language" };
+    public List<string> SubjectIds { get; set; } = new();
     public string HomeLanguage { get; set; } = "English";
     public string FirstAdditionalLanguage { get; set; } = "Afrikaans";
-    public string ProfileStatus { get; set; } = "ACTIVE";
+    public string? HomeLanguageSubjectId { get; set; }
+    public string? FirstAdditionalLanguageSubjectId { get; set; }
+    public string PreferredCommunicationLanguage { get; set; } = "English";
+    public string ProfileStatus { get; set; } = "LEARNER_SELECTED";
+    public Guid? ActiveSelectionId { get; set; }
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }
 

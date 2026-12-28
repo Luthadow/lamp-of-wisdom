@@ -5,18 +5,64 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useLearnerOfficialSubjects } from '@/hooks/useLearnerOfficialSubjects';
 import { subjectWorkspaceUrl } from '@/lib/academicContext';
+import { useEffect, useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { apiFetch, apiUrl } from '@/lib/api';
 
 export default function LearnerSubjectsPanel() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { subjects, academicYear, isLoading, error } = useLearnerOfficialSubjects();
+  const [profileStatus, setProfileStatus] = useState<string>('LEARNER_SELECTED');
+  const [profileLoaded, setProfileLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    apiFetch(apiUrl(`/api/v1/academic/learner/profile/${encodeURIComponent(user.id)}?academicYear=${academicYear ?? new Date().getFullYear()}`))
+      .then(async response => {
+        if (!response.ok) return null;
+        return await response.json() as { profileStatus?: string };
+      })
+      .then(profile => {
+        if (active && profile?.profileStatus) setProfileStatus(profile.profileStatus);
+      })
+      .finally(() => {
+        if (active) setProfileLoaded(true);
+      });
+    return () => { active = false; };
+  }, [academicYear, user?.id]);
+
+  const profileLabel = profileStatus === 'OFFICIALLY_ENROLLED'
+    ? 'Officially enrolled'
+    : profileStatus === 'SCHOOL_CONFIRMED'
+      ? 'School confirmed'
+      : 'Learner selected · Pending confirmation';
 
   return (
     <Card className="bg-white border-slate-200 shadow-xs rounded-2xl">
       <CardHeader className="border-b border-slate-100 pb-4">
-        <CardTitle className="text-lg font-extrabold text-[#11152B]">My enrolled subjects</CardTitle>
-        <CardDescription className="text-xs text-slate-500">
-          Approved official enrolments for academic year {academicYear ?? '—'}.
-        </CardDescription>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <CardTitle className="text-lg font-extrabold text-[#11152B]">My academic subjects</CardTitle>
+            <CardDescription className="text-xs text-slate-500">
+              Academic year {academicYear ?? '—'}.
+            </CardDescription>
+          </div>
+          {profileLoaded && (
+            <Badge variant={profileStatus === 'OFFICIALLY_ENROLLED' ? 'default' : 'outline'}>
+              {profileLabel}
+            </Badge>
+          )}
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-3"
+          onClick={() => navigate('/register?mode=manage')}
+        >
+          Manage my subjects
+        </Button>
       </CardHeader>
       <CardContent className="p-5">
         {isLoading ? (
