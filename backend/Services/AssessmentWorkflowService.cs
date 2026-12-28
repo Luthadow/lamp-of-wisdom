@@ -849,13 +849,24 @@ public sealed class AssessmentWorkflowService : IAssessmentWorkflowService
         {
             throw NotFound();
         }
+        var paper = await FindPaperAsync(attempt.PaperId, cancellationToken);
+        await EnsureLearnerEnrolledAsync(learnerId, paper, cancellationToken);
         if (attempt.Status != "IN_PROGRESS")
         {
+            if (attempt.SubmittedAtUtc is not null &&
+                attempt.Status is "SUBMITTED" or "TIMED_OUT" or "AWAITING_REVIEW" or "MARKED")
+            {
+                var existingResults = DeserializeRequired<List<AssessmentQuestionMarkingResultDto>>(
+                    attempt.MarkingJson,
+                    "Stored marking data is invalid.");
+                return new AssessmentAttemptResultDto(
+                    ToAttemptDto(attempt, paper.TotalMarks),
+                    existingResults,
+                    MemorandumUnlocked: CanReleaseMemorandum(paper, attempt));
+            }
             throw Conflict("This assessment attempt has already been submitted.");
         }
 
-        var paper = await FindPaperAsync(attempt.PaperId, cancellationToken);
-        await EnsureLearnerEnrolledAsync(learnerId, paper, cancellationToken);
         var timedOut = _timeProvider.GetUtcNow().UtcDateTime >= attempt.StartedAtUtc.AddMinutes(paper.DurationMinutes);
         Dictionary<string, string> answerSet;
         if (timedOut)

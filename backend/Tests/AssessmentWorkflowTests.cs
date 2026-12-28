@@ -86,14 +86,26 @@ public static class AssessmentWorkflowTests
         {
         }
 
-        var timedOut = await service.SaveAttemptAnswersAsync(
+        var timedOut = await service.SubmitAttemptAsync(
             "learner-1",
             attempt.AttemptId,
             new SubmitAssessmentAttemptRequestDto(),
             CancellationToken.None);
-        if (timedOut.Status != "TIMED_OUT" || timedOut.Score != 1)
+        if (timedOut.Attempt.Status != "TIMED_OUT" || timedOut.Attempt.Score != 1)
         {
             throw new InvalidOperationException("The expired attempt was not finalized and marked.");
+        }
+        var replayed = await service.SubmitAttemptAsync(
+            "learner-1",
+            attempt.AttemptId,
+            new SubmitAssessmentAttemptRequestDto(),
+            CancellationToken.None);
+        if (replayed.Attempt.AttemptId != timedOut.Attempt.AttemptId ||
+            replayed.Attempt.Status != timedOut.Attempt.Status ||
+            replayed.Attempt.Score != timedOut.Attempt.Score ||
+            replayed.Marking.Single().MarksAwarded != timedOut.Marking.Single().MarksAwarded)
+        {
+            throw new InvalidOperationException("Retrying a submission did not return the persisted result.");
         }
         var memorandum = await service.GetMemorandumAsync(
             "learner-1",
@@ -201,6 +213,27 @@ public static class AssessmentWorkflowTests
         {
             new AssessmentRubricCriterionDto("C1", "Explain the relationship using evidence.", 4)
         };
+        var responseScenarios = new[]
+        {
+            ("ESSAY", "Analyse the issue and support your interpretation.", "Essay prompt."),
+            ("EXTENDED_RESPONSE", "Explain the scientific relationship.", "Observed evidence: the measured values increased together."),
+            ("EXTENDED_RESPONSE", "Show the mathematical reasoning for your conclusion.", "A learner compares two equivalent ratios."),
+            ("PROOF", "Prove the stated relationship using valid steps.", "Given the stated definitions."),
+            ("SOURCE_BASED", "Use the source to support your conclusion.", "Source: the recorded results support the stated trend."),
+            ("ESSAY", "Analyse the literary passage and explain its meaning.", "Passage: the narrator reflects on a difficult choice."),
+            ("EXTENDED_RESPONSE", "Write a structured response with a claim and evidence.", "Use the supplied classroom observation.")
+        };
+        var questions = responseScenarios.Select((scenario, index) =>
+            new AssessmentQuestionDto(
+                $"Q{index + 1}",
+                Guid.NewGuid(),
+                scenario.Item1,
+                scenario.Item2,
+                [],
+                4,
+                scenario.Item3,
+                rubric)).ToArray();
+        var questionIds = questions.Select(question => question.QuestionId).ToArray();
         var paper = new AssessmentPaperEntity
         {
             InstitutionId = institutionId,
@@ -210,16 +243,11 @@ public static class AssessmentWorkflowTests
             CurriculumVersion = "CAPS-2026",
             AcademicYear = now.Year,
             Title = "Extended response",
-            QuestionsJson = JsonSerializer.Serialize(new[]
-            {
-                new AssessmentQuestionDto("Q1", Guid.NewGuid(), "EXTENDED_RESPONSE", "Explain your reasoning.", [], 4, "", rubric)
-            }),
-            MemorandumJson = JsonSerializer.Serialize(new[]
-            {
-                new AssessmentQuestionMarkDto("Q1", "", "Apply the rubric.", 4, rubric)
-            }),
+            QuestionsJson = JsonSerializer.Serialize(questions),
+            MemorandumJson = JsonSerializer.Serialize(questions.Select(question =>
+                new AssessmentQuestionMarkDto(question.QuestionId, "", "Apply the rubric.", 4, rubric))),
             Status = "PUBLISHED",
-            TotalMarks = 4,
+            TotalMarks = questions.Length * 4,
             DurationMinutes = 30,
             MemorandumMinimumScorePercentage = 60,
             PublishedAtUtc = now,
@@ -230,19 +258,20 @@ public static class AssessmentWorkflowTests
             PaperId = paper.PaperId,
             LearnerId = "learner-rubric",
             Status = "AWAITING_REVIEW",
-            AnswersJson = JsonSerializer.Serialize(new Dictionary<string, string> { ["Q1"] = "Learner explanation" }),
-            MarkingJson = JsonSerializer.Serialize(new[]
-            {
+            AnswersJson = JsonSerializer.Serialize(questionIds.ToDictionary(
+                questionId => questionId,
+                _ => "Learner explanation",
+                StringComparer.Ordinal)),
+            MarkingJson = JsonSerializer.Serialize(questionIds.Select(questionId =>
                 new AssessmentQuestionMarkingResultDto(
-                    "Q1",
+                    questionId,
                     "Learner explanation",
                     IsCorrect: null,
                     MarksAwarded: 0,
                     MarksAvailable: 4,
                     MarkingStatus: "PENDING_EDUCATOR_REVIEW",
                     Feedback: "Awaiting educator review.",
-                    RubricScores: [])
-            }),
+                    RubricScores: []))),
             StartedAtUtc = now.AddMinutes(-10),
             SubmittedAtUtc = now
         };
@@ -291,7 +320,8 @@ public static class AssessmentWorkflowTests
             "{\"confidence\":0.75,\"rationale\":\"The response supports the stated relationship.\",\"criteria\":[{\"criterionId\":\"C1\",\"marksAwarded\":3,\"feedback\":\"Relevant evidence is present.\"}]}");
         var service = CreateService(db, fakeProvider);
         var beforeReview = await service.GetAttemptAsync(attempt.LearnerId, attempt.AttemptId, CancellationToken.None);
-        if (beforeReview.Marking.Single().MarkingStatus != "PENDING_EDUCATOR_REVIEW" ||
+        if (beforeReview.Marking.Count != questions.Length ||
+            beforeReview.Marking.Any(item => item.MarkingStatus != "PENDING_EDUCATOR_REVIEW") ||
             typeof(AssessmentQuestionMarkingResultDto).GetProperty("ExpectedAnswer") is not null)
         {
             throw new InvalidOperationException("The learner received answer-key data before educator marking.");
@@ -311,17 +341,22 @@ public static class AssessmentWorkflowTests
         {
         }
 
-        var proposal = await service.SuggestMarkingAsync(
-            "teacher-reviewer",
-            attempt.AttemptId,
-            "Q1",
-            CancellationToken.None);
+        var proposals = new List<AssessmentAiMarkingProposalDto>();
+        foreach (var questionId in questionIds)
+        {
+            proposals.Add(await service.SuggestMarkingAsync(
+                "teacher-reviewer",
+                attempt.AttemptId,
+                questionId,
+                CancellationToken.None));
+        }
         var reviewQueue = await service.ListAttemptsForReviewAsync(
             "teacher-reviewer",
             paper.PaperId,
             CancellationToken.None);
-        if (proposal.ProposedMarks != 3 ||
-            reviewQueue.Single().AiProposals?.Single().QuestionId != "Q1" ||
+        if (proposals.Count != questions.Length ||
+            proposals.Any(proposal => proposal.ProposedMarks != 3) ||
+            reviewQueue.Single().AiProposals?.Count != questions.Length ||
             (await db.AssessmentAttempts.SingleAsync()).Status != "AWAITING_REVIEW")
         {
             throw new InvalidOperationException("The AI marking proposal was not retained separately from final educator marks.");
@@ -332,26 +367,23 @@ public static class AssessmentWorkflowTests
             attempt.AttemptId,
             new ReviewAssessmentAttemptRequestDto
             {
-                Questions =
-                [
-                    new AssessmentQuestionReviewDto
-                    {
-                        QuestionId = "Q1",
-                        Feedback = "Clear reasoning.",
-                        Criteria =
-                        [
-                            new AssessmentCriterionScoreDto
-                            {
-                                CriterionId = "C1",
-                                MarksAwarded = 3,
-                                Feedback = "Evidence supports the explanation."
-                            }
-                        ]
-                    }
-                ]
+                Questions = questionIds.Select(questionId => new AssessmentQuestionReviewDto
+                {
+                    QuestionId = questionId,
+                    Feedback = "Clear reasoning.",
+                    Criteria =
+                    [
+                        new AssessmentCriterionScoreDto
+                        {
+                            CriterionId = "C1",
+                            MarksAwarded = 3,
+                            Feedback = "Evidence supports the explanation."
+                        }
+                    ]
+                }).ToList()
             },
             CancellationToken.None);
-        if (reviewed.Status != "MARKED" || reviewed.Score != 3)
+        if (reviewed.Status != "MARKED" || reviewed.Score != questions.Length * 3)
         {
             throw new InvalidOperationException("Educator rubric marks were not saved as the final learner score.");
         }
@@ -362,7 +394,8 @@ public static class AssessmentWorkflowTests
             paper.PaperId,
             attempt.AttemptId,
             CancellationToken.None);
-        if (unlocked?.Questions.Single().Rubric?.Single().Marks != 4)
+        if (unlocked?.Questions.Count != questions.Length ||
+            unlocked.Questions.Any(question => question.Rubric?.Single().Marks != 4))
         {
             throw new InvalidOperationException("The approved rubric memorandum did not unlock after human marking.");
         }
