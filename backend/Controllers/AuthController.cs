@@ -294,7 +294,7 @@ public sealed class AuthController : ControllerBase
         if (!Request.Cookies.TryGetValue(RefreshCookieName, out var presentedToken) ||
             string.IsNullOrWhiteSpace(presentedToken))
         {
-            return Unauthorized(new { message = "A valid refresh session is required." });
+            return NoContent();
         }
 
         var tokenHash = HashToken(presentedToken);
