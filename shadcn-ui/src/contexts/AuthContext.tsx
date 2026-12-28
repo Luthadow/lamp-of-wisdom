@@ -32,12 +32,16 @@ export interface RegisterInput {
   password: string;
   grade: string;
   school?: string;
-  country?: string;
-  educationSystem?: string;
-  curriculum?: string;
+  countryCode: string;
+  frameworkId: string;
+  stageId?: string;
   academicYear?: number;
   subjectIds: string[];
-  role?: string;
+  role?: 'learner' | 'parent_guardian' | 'teacher' | 'tutor' | 'principal';
+  institutionName?: string;
+  phoneNumber?: string;
+  relationship?: string;
+  linkedLearnerEmail?: string;
 }
 
 interface AuthContextType {
@@ -46,8 +50,14 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string, selectedRole?: string) => Promise<string>;
   register: {
-    (userData: RegisterInput): Promise<{ emailVerificationRequired: boolean }>;
-    (email: string, password: string, name?: string, grade?: string, subjects?: string[]): Promise<{ emailVerificationRequired: boolean }>;
+    (userData: RegisterInput): Promise<{
+      emailVerificationRequired: boolean;
+      curriculumPathwayStatus: string;
+    }>;
+    (email: string, password: string, name?: string, grade?: string, subjects?: string[]): Promise<{
+      emailVerificationRequired: boolean;
+      curriculumPathwayStatus: string;
+    }>;
   };
   logout: () => Promise<void>;
   mfaChallenge: MfaChallenge | null;
@@ -267,17 +277,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return dashboardDestination(session.user.role);
   };
 
-  const register = async (...args: [RegisterInput] | [string, string, string?, string?, string[]?]): Promise<{ emailVerificationRequired: boolean }> => {
-    const input: RegisterInput = typeof args[0] === 'string'
-      ? {
-          email: args[0],
-          password: args[1],
-          name: args[2] ?? '',
-          grade: args[3] ?? '',
-          subjectIds: args[4] ?? []
-        }
-      : args[0];
-
+  const register = async (...args: [RegisterInput] | [string, string, string?, string?, string[]?]): Promise<{
+    emailVerificationRequired: boolean;
+    curriculumPathwayStatus: string;
+  }> => {
+    if (typeof args[0] === 'string') {
+      throw new Error('Learner registration now requires the school-attendance country and actual curriculum framework. Use the curriculum-aware registration page.');
+    }
+    const input = args[0];
     const response = await apiFetch(apiUrl('/api/v1/auth/register'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -287,11 +294,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         password: input.password,
         grade: input.grade,
         school: input.school,
-        country: input.country ?? 'South Africa',
-        educationSystem: input.educationSystem ?? 'South African National Curriculum Statement (NCS)',
-        curriculum: input.curriculum ?? 'CAPS',
+        countryCode: input.countryCode,
+        frameworkId: input.frameworkId,
+        stageId: input.stageId,
         academicYear: input.academicYear ?? new Date().getFullYear(),
-        subjectIds: input.subjectIds
+        subjectIds: input.subjectIds,
+        role: input.role,
+        institutionName: input.institutionName,
+        phoneNumber: input.phoneNumber,
+        relationship: input.relationship,
+        linkedLearnerEmail: input.linkedLearnerEmail
       })
     });
     if (!response.ok) {
@@ -302,8 +314,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       userId?: string;
       message?: string;
       emailVerificationRequired?: boolean;
+      curriculumPathwayStatus?: string;
     };
-    return { emailVerificationRequired: Boolean(registration.emailVerificationRequired) };
+    return {
+      emailVerificationRequired: Boolean(registration.emailVerificationRequired),
+      curriculumPathwayStatus: registration.curriculumPathwayStatus ?? 'PENDING_VERIFICATION'
+    };
   };
 
   const logout = async (): Promise<void> => {

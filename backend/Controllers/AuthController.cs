@@ -79,6 +79,97 @@ public sealed class AuthController : ControllerBase
             return ValidationProblem(ModelState);
         }
 
+        var requestedRole = request.Role?.Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(requestedRole)) requestedRole = PlatformRoleCodes.Learner;
+        if (requestedRole != PlatformRoleCodes.Learner &&
+            requestedRole != PlatformRoleCodes.ParentGuardian &&
+            requestedRole != PlatformRoleCodes.Teacher &&
+            requestedRole != PlatformRoleCodes.Tutor &&
+            requestedRole != PlatformRoleCodes.Principal)
+        {
+            return BadRequest(new { code = "ROLE_NOT_PUBLICLY_REGISTERABLE", message = "This role cannot be requested through public registration." });
+        }
+
+        if (requestedRole != PlatformRoleCodes.Learner)
+        {
+            if ((requestedRole is PlatformRoleCodes.Teacher or PlatformRoleCodes.Principal) &&
+                string.IsNullOrWhiteSpace(request.InstitutionName))
+            {
+                ModelState.AddModelError(nameof(request.InstitutionName), "Institution name is required for this role.");
+                return ValidationProblem(ModelState);
+            }
+            if (requestedRole == PlatformRoleCodes.ParentGuardian && string.IsNullOrWhiteSpace(request.Relationship))
+            {
+                ModelState.AddModelError(nameof(request.Relationship), "Relationship is required for a parent or guardian.");
+                return ValidationProblem(ModelState);
+            }
+            var existing = await _userManager.FindByEmailAsync(request.Email.Trim());
+            if (existing is not null)
+            {
+                return Conflict(new { code = "EMAIL_ALREADY_REGISTERED", message = "An account already exists for this email address." });
+            }
+
+            var roleUser = new LampUser
+            {
+                UserName = request.Email.Trim(),
+                Email = request.Email.Trim(),
+                DisplayName = request.Name.Trim(),
+                PlatformRole = requestedRole,
+                AccountStatus = IdentityStatusCodes.PendingVerification,
+                EmailConfirmed = false,
+                Grade = requestedRole == PlatformRoleCodes.ParentGuardian ? "PARENT_GUARDIAN" : null,
+                School = string.IsNullOrWhiteSpace(request.InstitutionName) ? null : request.InstitutionName.Trim(),
+                Curriculum = "N/A",
+                SubjectsJson = "[]",
+                CreatedAtUtc = DateTime.UtcNow
+            };
+            _db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+            {
+                UserId = roleUser.Id,
+                RoleId = IdentityCatalog.RoleIdFor(PlatformRoleCodes.Learner),
+                Status = IdentityStatusCodes.Active,
+                LegacyRoleCode = "learner",
+                EffectiveAtUtc = _timeProvider.GetUtcNow().UtcDateTime
+            });
+            var requestedAssignment = new UserRoleAssignmentEntity
+            {
+                UserId = roleUser.Id,
+                RoleId = IdentityCatalog.RoleIdFor(requestedRole),
+                Status = IdentityStatusCodes.PendingApproval,
+                LegacyRoleCode = requestedRole,
+                EffectiveAtUtc = _timeProvider.GetUtcNow().UtcDateTime
+            };
+            _db.UserRoleAssignments.Add(requestedAssignment);
+            _db.RoleAssignmentApprovals.Add(new RoleAssignmentApprovalEntity
+            {
+                AssignmentId = requestedAssignment.AssignmentId,
+                RequestedByUserId = roleUser.Id,
+                Status = IdentityStatusCodes.PendingApproval,
+                DecisionReason = $"PUBLIC_REGISTRATION role={requestedRole}; institution={request.InstitutionName?.Trim()}; phone={request.PhoneNumber?.Trim()}; relationship={request.Relationship?.Trim()}; learnerEmail={request.LinkedLearnerEmail?.Trim()}",
+                RequestedAtUtc = DateTime.UtcNow
+            });
+            await IssueSecurityTokenAsync(roleUser, "email-verification", TimeSpan.FromHours(24));
+            var roleResult = await _userManager.CreateAsync(roleUser, request.Password);
+            if (!roleResult.Succeeded)
+            {
+                foreach (var error in roleResult.Errors) ModelState.AddModelError(error.Code, error.Description);
+                return ValidationProblem(ModelState);
+            }
+            await _db.SaveChangesAsync();
+            await _securityAudit.RecordAsync("account.registration", "SUCCEEDED",
+                Request.Path.Value ?? "api/v1/auth/register", targetUserId: roleUser.Id);
+            var message = requestedRole switch
+            {
+                PlatformRoleCodes.ParentGuardian => "Account created. Verify your email, then link a learner to activate your parent/guardian workspace.",
+                PlatformRoleCodes.Teacher => "Account created. Verify your email. Your principal or school administrator must enroll you in an institution.",
+                PlatformRoleCodes.Tutor => "Account created. Verify your email, sign in, then submit your tutor application for review.",
+                PlatformRoleCodes.Principal => "Account created. Verify your email. A platform administrator must approve your institution workspace.",
+                _ => "Account created. Verify your email."
+            };
+            return StatusCode(StatusCodes.Status201Created,
+                new RegistrationResponse(roleUser.Id, roleUser.AccountNumber, message, true));
+        }
+
         if (request.Subjects is { Count: > 0 })
         {
             ModelState.AddModelError(nameof(request.Subjects), "Submit authoritative curriculum subject IDs; free-text subject names are not accepted.");
@@ -1088,6 +1179,22 @@ public sealed class RegisterRequest
     [System.ComponentModel.DataAnnotations.Required]
     [System.ComponentModel.DataAnnotations.StringLength(128, MinimumLength = 12)]
     public string Password { get; set; } = string.Empty;
+
+    [System.ComponentModel.DataAnnotations.StringLength(40)]
+    public string? Role { get; set; }
+
+    [System.ComponentModel.DataAnnotations.StringLength(160)]
+    public string? InstitutionName { get; set; }
+
+    [System.ComponentModel.DataAnnotations.StringLength(40)]
+    public string? PhoneNumber { get; set; }
+
+    [System.ComponentModel.DataAnnotations.StringLength(40)]
+    public string? Relationship { get; set; }
+
+    [System.ComponentModel.DataAnnotations.EmailAddress]
+    [System.ComponentModel.DataAnnotations.StringLength(256)]
+    public string? LinkedLearnerEmail { get; set; }
 
     [System.ComponentModel.DataAnnotations.Required]
     [System.ComponentModel.DataAnnotations.StringLength(40)]
