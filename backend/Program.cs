@@ -34,6 +34,12 @@ if (args.Contains("--test-platform-nervous-system"))
     return;
 }
 
+if (args.Contains("--test-email"))
+{
+    EmailDeliveryTests.RunAllTests();
+    return;
+}
+
 if (args.Contains("--test-school-admin-enrollment"))
 {
     await SchoolAdminEnrollmentTests.RunAllTestsAsync();
@@ -72,6 +78,8 @@ if (args.Contains("--test"))
     Console.WriteLine();
     PlatformNervousSystemBrokerTests.RunAllTests();
     Console.WriteLine();
+    EmailDeliveryTests.RunAllTests();
+    Console.WriteLine();
     await SchoolAdminEnrollmentTests.RunAllTestsAsync();
     Console.WriteLine();
     await ApiExceptionHandlingTests.RunAllTestsAsync();
@@ -102,6 +110,14 @@ if (string.IsNullOrWhiteSpace(databaseUrl))
     throw new InvalidOperationException("DATABASE_URL or ConnectionStrings__DefaultConnection must be configured before the backend can start.");
 }
 var connectionString = DatabaseConnectionString.FromEnvironment(databaseUrl);
+var emailOptions = EmailOptions.FromConfiguration(builder.Configuration);
+var emailPayloadProtectionOptions = EmailPayloadProtectionOptions.FromConfiguration(builder.Configuration);
+if (!emailPayloadProtectionOptions.HasValidEncryptionKey)
+{
+    throw new InvalidOperationException(
+        $"{EmailPayloadProtectionOptions.EncryptionKeyVariable} must contain at least " +
+        $"{EmailPayloadProtectionOptions.MinimumEncryptionKeyBytes} UTF-8 bytes before the backend can start.");
+}
 
 var jwtOptions = new JwtAuthOptions
 {
@@ -147,6 +163,8 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 builder.Services.AddSingleton(jwtOptions);
+builder.Services.AddSingleton(emailOptions);
+builder.Services.AddSingleton<IOptions<EmailOptions>>(Options.Create(emailOptions));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IRoleAssignmentService, RoleAssignmentService>();
@@ -253,28 +271,28 @@ builder.Services.AddSingleton<IAcademicIntelligenceService, AcademicIntelligence
 
 // Register Platform Nervous System Communication Broker
 builder.Services.AddScoped<IPlatformNervousSystemBroker, PlatformNervousSystemBroker>();
+builder.Services.AddSingleton(emailPayloadProtectionOptions);
+builder.Services.AddSingleton<IEmailPayloadProtection, EmailPayloadProtection>();
+builder.Services.AddSingleton<IEmailTemplateRenderer, EmailTemplateRenderer>();
+builder.Services.AddSingleton<IEmailTransport, MailKitEmailTransport>();
+builder.Services.AddSingleton<EmailWorkerState>();
+builder.Services.AddScoped<IEmailOutbox, EmailOutboxService>();
+builder.Services.AddScoped<EmailOutboxDeliveryProcessor>();
+builder.Services.AddHostedService<EmailOutboxDispatcher>();
 builder.Services.AddHostedService<PlatformEventDispatcher>();
 
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    var migrationDb = scope.ServiceProvider.GetRequiredService<LampDbContext>();
-    var applyMigrations = builder.Configuration.GetValue<bool>("APPLY_DATABASE_MIGRATIONS");
-    if (!applyMigrations)
+    if (builder.Configuration.GetValue<bool>("APPLY_DATABASE_MIGRATIONS"))
     {
-        app.Logger.LogInformation(
-            "Automatic database migration is disabled. Apply reviewed migrations through the approved deployment process.");
+        throw new InvalidOperationException(
+            "Startup database migrations are not supported. Apply reviewed migrations through the approved deployment process.");
     }
 
-    if (applyMigrations && migrationDb.Database.IsRelational())
-    {
-        await migrationDb.Database.MigrateAsync();
-    }
-    else if (applyMigrations)
-    {
-        await migrationDb.Database.EnsureCreatedAsync();
-    }
+    app.Logger.LogInformation(
+        "Startup database migrations are disabled. Apply reviewed migrations through the approved deployment process.");
 
     var bootstrapEmail = builder.Configuration["BOOTSTRAP_OWNER_EMAIL"];
     var bootstrapPassword = builder.Configuration["BOOTSTRAP_OWNER_PASSWORD"];
