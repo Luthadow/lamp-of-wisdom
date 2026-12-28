@@ -264,10 +264,15 @@ public static class CurriculumRegistryModelConfiguration
             entity.Property(item => item.CurriculumVersion).HasMaxLength(80).IsRequired();
             entity.Property(item => item.PolicyVersion).HasMaxLength(80).IsRequired();
             entity.Property(item => item.Title).HasMaxLength(180).IsRequired();
-            entity.Property(item => item.Status).HasMaxLength(40).IsRequired();
+            entity.Property(item => item.Status).HasMaxLength(40).IsRequired().IsConcurrencyToken();
             entity.Property(item => item.SourceAuthority).HasMaxLength(240).IsRequired();
             entity.Property(item => item.SourceDocument).HasMaxLength(300).IsRequired();
             entity.Property(item => item.SourceUrl).HasMaxLength(2048).IsRequired();
+            entity.Property(item => item.SourceDocumentVersion).HasMaxLength(80).IsRequired();
+            entity.Property(item => item.RightsBasis).HasMaxLength(64).IsRequired();
+            entity.Property(item => item.SourceContentSha256).HasMaxLength(64).IsRequired();
+            entity.Property(item => item.ExtractionProvider).HasMaxLength(64).IsRequired();
+            entity.Property(item => item.ExtractionModel).HasMaxLength(120).IsRequired();
             entity.HasOne<CurriculumSubjectRecordEntity>()
                 .WithMany()
                 .HasForeignKey(item => item.SubjectId)
@@ -298,6 +303,8 @@ public static class CurriculumRegistryModelConfiguration
             entity.Property(item => item.Description).HasMaxLength(2000).IsRequired();
             entity.Property(item => item.CognitiveLevel).HasMaxLength(40).IsRequired();
             entity.Property(item => item.Status).HasMaxLength(40).IsRequired();
+            entity.Property(item => item.EvidenceReference).HasMaxLength(240).IsRequired();
+            entity.Property(item => item.ExtractionConfidence).HasPrecision(5, 4);
             entity.HasOne<CurriculumTopicEntity>()
                 .WithMany()
                 .HasForeignKey(item => item.TopicId)

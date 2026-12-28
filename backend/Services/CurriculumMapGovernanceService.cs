@@ -1,6 +1,8 @@
 using LampOfWisdom.Backend.Data;
 using LampOfWisdom.Backend.Models;
+using LampOfWisdom.Backend.Options;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -23,6 +25,7 @@ public sealed class CurriculumMapGovernanceException : Exception
 public interface ICurriculumMapGovernanceService
 {
     Task<IReadOnlyList<CurriculumMapSubjectOptionDto>> GetApprovedSubjectsAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<CurriculumMapCoverageDto>> GetCoverageAsync(CancellationToken cancellationToken);
     Task<IReadOnlyList<CurriculumMapSummaryDto>> ListAsync(string? status, CancellationToken cancellationToken);
     Task<CurriculumMapDetailDto?> GetAsync(Guid learningMapId, CancellationToken cancellationToken);
     Task<CurriculumMapDetailDto> ExtractDraftAsync(string actorUserId, CurriculumMapExtractionRequest request, CancellationToken cancellationToken);
@@ -50,17 +53,20 @@ public sealed class CurriculumMapGovernanceService : ICurriculumMapGovernanceSer
     private readonly TimeProvider _timeProvider;
     private readonly IOpenAiService? _openAiService;
     private readonly IAiCostGovernanceService? _costGovernance;
+    private readonly string _model;
 
     public CurriculumMapGovernanceService(
         LampDbContext db,
         TimeProvider timeProvider,
         IOpenAiService? openAiService = null,
-        IAiCostGovernanceService? costGovernance = null)
+        IAiCostGovernanceService? costGovernance = null,
+        IOptions<AiOptions>? aiOptions = null)
     {
         _db = db;
         _timeProvider = timeProvider;
         _openAiService = openAiService;
         _costGovernance = costGovernance;
+        _model = aiOptions?.Value.DefaultModel ?? "gpt-4o-mini";
     }
 
     public async Task<IReadOnlyList<CurriculumMapSubjectOptionDto>> GetApprovedSubjectsAsync(
@@ -83,6 +89,73 @@ public sealed class CurriculumMapGovernanceService : ICurriculumMapGovernanceSer
                 subject.Grade,
                 subject.CurriculumVersion))
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<CurriculumMapCoverageDto>> GetCoverageAsync(
+        CancellationToken cancellationToken)
+    {
+        var subjects = await _db.CurriculumSubjectRecords
+            .AsNoTracking()
+            .Where(subject =>
+                subject.Country == "South Africa" &&
+                subject.Curriculum == "CAPS" &&
+                subject.Grade >= 4 &&
+                subject.Grade <= 12)
+            .OrderBy(subject => subject.Grade)
+            .ThenBy(subject => subject.SubjectName)
+            .ToListAsync(cancellationToken);
+        var subjectIds = subjects.Select(subject => subject.SubjectId).ToList();
+        var maps = await _db.CurriculumLearningMaps
+            .AsNoTracking()
+            .Where(map => subjectIds.Contains(map.SubjectId))
+            .ToListAsync(cancellationToken);
+        var mapIds = maps.Select(map => map.LearningMapId).ToList();
+        var topics = await _db.CurriculumTopics
+            .AsNoTracking()
+            .Where(topic => mapIds.Contains(topic.LearningMapId))
+            .ToListAsync(cancellationToken);
+        var topicIds = topics.Select(topic => topic.TopicId).ToList();
+        var outcomes = await _db.CurriculumLearningOutcomes
+            .AsNoTracking()
+            .Where(outcome => topicIds.Contains(outcome.TopicId))
+            .ToListAsync(cancellationToken);
+
+        return subjects.Select(subject =>
+        {
+            var map = maps.SingleOrDefault(candidate =>
+                candidate.SubjectId == subject.SubjectId &&
+                candidate.Grade == subject.Grade &&
+                candidate.CurriculumVersion == subject.CurriculumVersion);
+            List<CurriculumTopicEntity> mapTopics = map is null
+                ? []
+                : topics.Where(topic => topic.LearningMapId == map.LearningMapId).ToList();
+            var mapTopicIds = mapTopics.Select(topic => topic.TopicId).ToHashSet();
+            var mapOutcomes = outcomes.Where(outcome => mapTopicIds.Contains(outcome.TopicId)).ToList();
+            var evidenceCount = mapOutcomes.Count(outcome => !string.IsNullOrWhiteSpace(outcome.EvidenceReference));
+            var status = map is null
+                ? "MISSING_MAP"
+                : map.Status switch
+                {
+                    "APPROVED_FOR_USE" when mapTopics.Count == 0 || mapOutcomes.Count == 0 => "INCOMPLETE_MAP",
+                    "APPROVED_FOR_USE" when evidenceCount != mapOutcomes.Count => "MISSING_EVIDENCE",
+                    "APPROVED_FOR_USE" => "VERIFIED",
+                    "CANDIDATE" => "CANDIDATE_REVIEW",
+                    "PENDING_VERIFICATION" => "PENDING_REVIEW",
+                    "REJECTED" => "REJECTED",
+                    _ => "DRAFT"
+                };
+
+            return new CurriculumMapCoverageDto(
+                subject.SubjectId,
+                subject.SubjectName,
+                subject.Grade,
+                subject.CurriculumVersion,
+                status,
+                map?.LearningMapId,
+                mapTopics.Count,
+                mapOutcomes.Count,
+                evidenceCount);
+        }).ToList();
     }
 
     public async Task<IReadOnlyList<CurriculumMapSummaryDto>> ListAsync(
@@ -202,7 +275,7 @@ public sealed class CurriculumMapGovernanceService : ICurriculumMapGovernanceSer
             Source text:
             {{request.SourceText}}
             """;
-        var model = "gpt-4o-mini";
+        var model = _model;
         ReservationResultDto? reservation = null;
         if (_costGovernance is not null)
         {
@@ -562,11 +635,15 @@ public sealed class CurriculumMapGovernanceService : ICurriculumMapGovernanceSer
             request.Title.Trim().Length > 180 ||
             string.IsNullOrWhiteSpace(request.SourceDocument) ||
             request.SourceDocument.Trim().Length > 300 ||
+            string.IsNullOrWhiteSpace(request.SourceDocumentVersion) ||
+            request.SourceDocumentVersion.Trim().Length > 80 ||
+            string.IsNullOrWhiteSpace(request.RightsBasis) ||
+            request.RightsBasis.Trim().Length > 64 ||
             request.EffectiveFrom is not null &&
             request.EffectiveTo is not null &&
             request.EffectiveTo < request.EffectiveFrom)
         {
-            throw Invalid("INVALID_MAP_METADATA", "Provide a subject, title, source document and valid effective dates.");
+            throw Invalid("INVALID_MAP_METADATA", "Provide a subject, title, source document, document version, rights basis and valid effective dates.");
         }
         ValidateTopics(request.Topics);
     }
@@ -625,9 +702,9 @@ public sealed class CurriculumMapGovernanceService : ICurriculumMapGovernanceSer
             string.IsNullOrWhiteSpace(request.SourceDocument) ||
             request.SourceDocument.Trim().Length > 300 ||
             string.IsNullOrWhiteSpace(request.SourceDocumentVersion) ||
-            request.SourceDocumentVersion.Trim().Length > 100 ||
+            request.SourceDocumentVersion.Trim().Length > 80 ||
             string.IsNullOrWhiteSpace(request.RightsBasis) ||
-            request.RightsBasis.Trim().Length > 300 ||
+            request.RightsBasis.Trim().Length > 64 ||
             string.IsNullOrWhiteSpace(request.SourceUrl) ||
             request.SourceUrl.Length > 2048 ||
             !Uri.TryCreate(request.SourceUrl, UriKind.Absolute, out var uri) ||

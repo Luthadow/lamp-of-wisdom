@@ -21,6 +21,8 @@ Every action is recorded in `security_audit_events`. Review requests must includ
   "title": "<map title>",
   "sourceDocument": "<official DBE document title>",
   "sourceUrl": "https://www.education.gov.za/<document-path>",
+  "sourceDocumentVersion": "<publication version or date>",
+  "rightsBasis": "<authorised processing basis, maximum 64 characters>",
   "effectiveFrom": null,
   "effectiveTo": null,
   "topics": [
@@ -48,6 +50,7 @@ Sources must use HTTPS on `education.gov.za` or one of its subdomains. A map can
 
 - `GET /api/v1/admin/curriculum/maps[?status=DRAFT]` lists map records.
 - `GET /api/v1/admin/curriculum/maps/subjects` lists selectable, approved CAPS subjects for the import form.
+- `GET /api/v1/admin/curriculum/maps/coverage` reports catalogue coverage as `MISSING_MAP`, `DRAFT`, `CANDIDATE_REVIEW`, `PENDING_REVIEW`, `REJECTED`, `INCOMPLETE_MAP`, `MISSING_EVIDENCE`, or `VERIFIED`.
 - `GET /api/v1/admin/curriculum/maps/{id}` returns the map, topics, outcomes, and review fingerprint.
 - `POST /api/v1/admin/curriculum/maps/extract` sends supplied, rights-cleared source text to the configured OpenAI provider and creates only `CANDIDATE` content with evidence references and provenance.
 - `PUT /api/v1/admin/curriculum/maps/{id}` replaces a draft or rejected map's content.
@@ -55,3 +58,7 @@ Sources must use HTTPS on `education.gov.za` or one of its subdomains. A map can
 - `POST /api/v1/admin/curriculum/maps/{id}/review` approves or rejects a pending map.
 
 Approval requires review notes (up to 800 characters), the current content fingerprint, and explicit source/content verification confirmations. Map generation and learner assessment access remain blocked until approved map content is loaded; importing a map does not itself verify its accuracy.
+
+Coverage is measured against the subject records currently present in the CAPS catalogue; it is not proof that the catalogue itself contains every official Grade 4-12 subject or every required topic. No missing syllabus content is inferred. `VERIFIED` requires an approved map with topic/outcome content and evidence references for each outcome. Authorized platform owners can supply additional source text through the extraction endpoint; AI output stays a candidate until the independent map-review workflow approves it.
+
+The admin page provides a coverage table and a text-only extraction form. Supply page/section markers in source text for provenance. PDF upload/parsing and durable asynchronous extraction-job tracking are not implemented; extraction is a synchronous request and must not be described as document-ingestion completion.

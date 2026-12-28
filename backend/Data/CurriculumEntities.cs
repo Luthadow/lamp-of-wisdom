@@ -308,6 +308,12 @@ public sealed class CurriculumLearningMapEntity
     public string SourceAuthority { get; set; } = string.Empty;
     public string SourceDocument { get; set; } = string.Empty;
     public string SourceUrl { get; set; } = string.Empty;
+    public string SourceDocumentVersion { get; set; } = string.Empty;
+    public string RightsBasis { get; set; } = string.Empty;
+    public string SourceContentSha256 { get; set; } = string.Empty;
+    public string ExtractionProvider { get; set; } = string.Empty;
+    public string ExtractionModel { get; set; } = string.Empty;
+    public DateTime? ExtractedAtUtc { get; set; }
     public DateOnly? EffectiveFrom { get; set; }
     public DateOnly? EffectiveTo { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
@@ -333,6 +339,8 @@ public sealed class CurriculumLearningOutcomeEntity
     public string CognitiveLevel { get; set; } = "UNDERSTANDING";
     public int SortOrder { get; set; }
     public string Status { get; set; } = "PENDING_VERIFICATION";
+    public string EvidenceReference { get; set; } = string.Empty;
+    public decimal? ExtractionConfidence { get; set; }
 }
 
 public sealed class LearnerResearchNotebookEntity

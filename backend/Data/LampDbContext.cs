@@ -61,6 +61,8 @@ public class LampDbContext : IdentityDbContext<LampUser>
     public DbSet<CurriculumLearningMapEntity> CurriculumLearningMaps => Set<CurriculumLearningMapEntity>();
     public DbSet<CurriculumTopicEntity> CurriculumTopics => Set<CurriculumTopicEntity>();
     public DbSet<CurriculumLearningOutcomeEntity> CurriculumLearningOutcomes => Set<CurriculumLearningOutcomeEntity>();
+    public DbSet<AssessmentPaperEntity> AssessmentPapers => Set<AssessmentPaperEntity>();
+    public DbSet<AssessmentAttemptEntity> AssessmentAttempts => Set<AssessmentAttemptEntity>();
     public DbSet<LearnerResearchNotebookEntity> LearnerResearchNotebooks => Set<LearnerResearchNotebookEntity>();
     public DbSet<AcademicIndependenceEvidenceEntity> AcademicIndependenceEvidence => Set<AcademicIndependenceEvidenceEntity>();
     public DbSet<TutorLearnerInvitationEntity> TutorLearnerInvitations => Set<TutorLearnerInvitationEntity>();
@@ -81,6 +83,52 @@ public class LampDbContext : IdentityDbContext<LampUser>
             entity.Property(user => user.AccountStatus).HasMaxLength(32).IsRequired();
             entity.HasIndex(user => user.AccountNumber).IsUnique();
             entity.HasIndex(user => user.AccountStatus);
+        });
+
+        modelBuilder.Entity<AssessmentPaperEntity>(entity =>
+        {
+            entity.ToTable("assessment_papers");
+            entity.HasKey(item => item.PaperId);
+            entity.Property(item => item.CreatedByUserId).HasMaxLength(450).IsRequired();
+            entity.Property(item => item.SubjectId).HasMaxLength(180).IsRequired();
+            entity.Property(item => item.MapContentFingerprint).HasMaxLength(64).IsRequired();
+            entity.Property(item => item.OutcomeIdsJson).HasColumnType("jsonb").IsRequired();
+            entity.Property(item => item.CurriculumVersion).HasMaxLength(80).IsRequired();
+            entity.Property(item => item.Title).HasMaxLength(240).IsRequired();
+            entity.Property(item => item.AssessmentType).HasMaxLength(32).IsRequired();
+            entity.Property(item => item.QuestionsJson).HasColumnType("jsonb").IsRequired();
+            entity.Property(item => item.MemorandumJson).HasColumnType("jsonb").IsRequired();
+            entity.Property(item => item.Status).HasMaxLength(32).IsRequired().IsConcurrencyToken();
+            entity.Property(item => item.ModerationNotes).HasMaxLength(2000);
+            entity.Property(item => item.ApprovedByUserId).HasMaxLength(450);
+            entity.HasOne<CurriculumSubjectRecordEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.SubjectId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CurriculumLearningMapEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.LearningMapId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(item => new { item.InstitutionId, item.Status, item.CreatedAtUtc });
+            entity.HasIndex(item => new { item.SubjectId, item.AcademicYear, item.Status });
+        });
+
+        modelBuilder.Entity<AssessmentAttemptEntity>(entity =>
+        {
+            entity.ToTable("assessment_attempts");
+            entity.HasKey(item => item.AttemptId);
+            entity.Property(item => item.LearnerId).HasMaxLength(450).IsRequired();
+            entity.Property(item => item.AnswersJson).HasColumnType("jsonb").IsRequired();
+            entity.Property(item => item.MarkingJson).HasColumnType("jsonb").IsRequired();
+            entity.Property(item => item.AiMarkingProposalsJson).HasColumnType("jsonb").IsRequired().IsConcurrencyToken();
+            entity.Property(item => item.Status).HasMaxLength(24).IsRequired().IsConcurrencyToken();
+            entity.Property(item => item.MarkedByUserId).HasMaxLength(450);
+            entity.HasOne<AssessmentPaperEntity>()
+                .WithMany()
+                .HasForeignKey(item => item.PaperId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(item => new { item.PaperId, item.LearnerId }).IsUnique();
+            entity.HasIndex(item => new { item.LearnerId, item.StartedAtUtc });
         });
 
         modelBuilder.Entity<RefreshTokenEntity>(entity =>
@@ -884,6 +932,8 @@ public class LampDbContext : IdentityDbContext<LampUser>
             entity.HasIndex(e => new { e.Status, e.StartsAtUtc }).HasDatabaseName("idx_classroom_sessions_status_start");
             entity.HasIndex(e => e.RoomName).IsUnique().HasDatabaseName("ux_classroom_sessions_room");
         });
+
+
 
         modelBuilder.Entity<ClassroomRoomProvisioningEntity>(entity =>
         {

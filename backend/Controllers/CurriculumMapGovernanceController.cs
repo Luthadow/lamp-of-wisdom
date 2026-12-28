@@ -27,6 +27,15 @@ public sealed class CurriculumMapGovernanceController : ControllerBase
             StatusCodes.Status200OK);
     }
 
+    [HttpGet("coverage")]
+    [ProducesResponseType(typeof(IReadOnlyList<CurriculumMapCoverageDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetCoverage(CancellationToken cancellationToken)
+    {
+        return await ExecuteAsync(
+            () => _service.GetCoverageAsync(cancellationToken),
+            StatusCodes.Status200OK);
+    }
+
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<CurriculumMapSummaryDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> List([FromQuery] string? status, CancellationToken cancellationToken)

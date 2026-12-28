@@ -21,6 +21,11 @@ public static class CurriculumMapGovernanceTests
         var (subject, authorId, reviewerId) = SeedActorsAndSubject(db);
         var service = new CurriculumMapGovernanceService(db, TimeProvider.System);
 
+        var missingCoverage = (await service.GetCoverageAsync(CancellationToken.None))
+            .Single(item => item.SubjectId == subject.SubjectId);
+        Assert(missingCoverage.CoverageStatus == "MISSING_MAP" && missingCoverage.LearningMapId is null,
+            "The coverage report must identify a catalogue subject with no map.");
+
         var draft = await service.ImportDraftAsync(authorId, ValidRequest(subject.SubjectId), CancellationToken.None);
         Assert((await service.GetApprovedSubjectsAsync(CancellationToken.None))
                 .Any(option => option.SubjectId == subject.SubjectId && option.Grade == subject.Grade),
@@ -50,6 +55,10 @@ public static class CurriculumMapGovernanceTests
                 record.ResourceType == "CURRICULUM_LEARNING_MAP" &&
                 record.ResourceId == draft.LearningMapId.ToString()) == 3,
             "Import, submission, and review must each have an audit event.");
+        var approvedCoverage = (await service.GetCoverageAsync(CancellationToken.None))
+            .Single(item => item.SubjectId == subject.SubjectId);
+        Assert(approvedCoverage.CoverageStatus == "MISSING_EVIDENCE",
+            "Approved map records without outcome evidence must remain flagged as incomplete coverage.");
     }
 
     private static async Task VerifyUntrustedSourceAndIncompleteMapsAreRejectedAsync()
@@ -65,6 +74,18 @@ public static class CurriculumMapGovernanceTests
             "UNVERIFIED_MAP_SOURCE");
         Assert(!await db.CurriculumLearningMaps.AnyAsync(),
             "A non-DBE source must not create even a draft map.");
+
+        var missingProvenance = ValidRequest(subject.SubjectId);
+        missingProvenance.SourceDocumentVersion = string.Empty;
+        await AssertGovernanceErrorAsync(
+            () => service.ImportDraftAsync(authorId, missingProvenance, CancellationToken.None),
+            "INVALID_MAP_METADATA");
+
+        var oversizedRightsBasis = ValidRequest(subject.SubjectId);
+        oversizedRightsBasis.RightsBasis = new string('R', 65);
+        await AssertGovernanceErrorAsync(
+            () => service.ImportDraftAsync(authorId, oversizedRightsBasis, CancellationToken.None),
+            "INVALID_MAP_METADATA");
 
         var malformedTopic = ValidRequest(subject.SubjectId);
         malformedTopic.Topics[0].ParentTopicId = null!;
@@ -191,6 +212,8 @@ public static class CurriculumMapGovernanceTests
         Title = "Grade 4 CAPS map",
         SourceDocument = "CAPS Grade 4 official curriculum document",
         SourceUrl = "https://www.education.gov.za/documents/caps-grade-4.pdf",
+        SourceDocumentVersion = "2026",
+        RightsBasis = "Official DBE educational source",
         Topics =
         [
             new CurriculumMapTopicImportRequest

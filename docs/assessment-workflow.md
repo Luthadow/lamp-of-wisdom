@@ -17,10 +17,13 @@ The assessment entities (`AssessmentPaperEntity`, `AssessmentAttemptEntity`) and
 
 ```powershell
 dotnet ef migrations list --context LampDbContext --project backend\LampOfWisdom.Backend.csproj --startup-project backend\LampOfWisdom.Backend.csproj --no-connect
+dotnet ef migrations has-pending-model-changes --context LampDbContext --project backend\LampOfWisdom.Backend.csproj --startup-project backend\LampOfWisdom.Backend.csproj
 dotnet ef migrations add <MigrationName> --context LampDbContext --project backend\LampOfWisdom.Backend.csproj --startup-project backend\LampOfWisdom.Backend.csproj --output-dir Data\Migrations
 ```
 
 The design-time factory still requires `DATABASE_URL` or `ConnectionStrings__DefaultConnection` to construct the PostgreSQL provider. For a migration-list inspection only, a local dummy PostgreSQL connection string may be set in that command's process with `--no-connect`; never use a guessed URL for migration application. `dotnet ef database update` is not authorized by these commands.
+
+`CapsCurriculumSeed` currently assigns `DateTime.UtcNow` to seeded `LastVerifiedAtUtc` fields. Consequently, `has-pending-model-changes` can report changes on each fresh process. Do not apply generated seed-timestamp updates; reconcile those timestamps with authoritative provenance before treating migration validation as clean.
 
 ## API
 
