@@ -1,0 +1,453 @@
+using LampOfWisdom.Backend.Data;
+using LampOfWisdom.Backend.Models;
+using LampOfWisdom.Backend.Options;
+using LampOfWisdom.Backend.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using System.Net;
+using System.Text.Json;
+
+namespace LampOfWisdom.Backend.Tests;
+
+public static class AssessmentWorkflowTests
+{
+    public static async Task RunAllTestsAsync()
+    {
+        await MemorandumRequiresLearnerSubmittedAttemptAsync();
+        await GenerationRequiresApprovedMapAsync();
+        await ExtendedResponsesRequireEducatorMarkingAsync();
+        await StructuredAiOutputUsesProviderSchemaAsync();
+        Console.WriteLine("Assessment workflow tests passed.");
+    }
+
+    private static async Task MemorandumRequiresLearnerSubmittedAttemptAsync()
+    {
+        var dbOptions = new DbContextOptionsBuilder<LampDbContext>()
+            .UseInMemoryDatabase($"assessment-{Guid.NewGuid():N}")
+            .Options;
+        await using var db = new LampDbContext(dbOptions);
+        var now = DateTime.UtcNow;
+        var institutionId = Guid.NewGuid();
+        var paper = new AssessmentPaperEntity
+        {
+            InstitutionId = institutionId,
+            CreatedByUserId = "teacher-1",
+            SubjectId = "caps-g4-mathematics",
+            LearningMapId = Guid.NewGuid(),
+            CurriculumVersion = "CAPS-2026",
+            AcademicYear = now.Year,
+            Title = "Practice",
+            QuestionsJson = JsonSerializer.Serialize(new[]
+            {
+                new AssessmentQuestionDto("Q1", Guid.NewGuid(), "MULTIPLE_CHOICE", "One plus one?", ["2", "3"], 1)
+            }),
+            MemorandumJson = JsonSerializer.Serialize(new[]
+            {
+                new AssessmentQuestionMarkDto("Q1", "2", "Add the two units.", 1)
+            }),
+            Status = "PUBLISHED",
+            TotalMarks = 1,
+            DurationMinutes = 30,
+            PublishedAtUtc = now,
+            CreatedAtUtc = now
+        };
+        var attempt = new AssessmentAttemptEntity
+        {
+            PaperId = paper.PaperId,
+            LearnerId = "learner-1",
+            Status = "IN_PROGRESS",
+            AnswersJson = JsonSerializer.Serialize(new Dictionary<string, string> { ["Q1"] = "2" }),
+            StartedAtUtc = now.AddMinutes(-31)
+        };
+        db.AssessmentPapers.Add(paper);
+        db.AssessmentAttempts.Add(attempt);
+        db.LearnerSubjectEnrollments.Add(new LearnerSubjectEnrollmentEntity
+        {
+            LearnerId = "learner-1",
+            SubjectId = paper.SubjectId,
+            InstitutionId = institutionId,
+            AcademicYear = now.Year,
+            Status = "ACTIVE",
+            EffectiveFrom = DateOnly.FromDateTime(now.AddDays(-1)),
+            CreatedAtUtc = now
+        });
+        await db.SaveChangesAsync();
+
+        var service = CreateService(db);
+
+        try
+        {
+            _ = await service.GetMemorandumAsync("learner-1", false, paper.PaperId, null, CancellationToken.None);
+            throw new InvalidOperationException("An in-progress attempt unlocked the memorandum.");
+        }
+        catch (AssessmentWorkflowException exception) when (exception.StatusCode == StatusCodes.Status403Forbidden)
+        {
+        }
+
+        var timedOut = await service.SaveAttemptAnswersAsync(
+            "learner-1",
+            attempt.AttemptId,
+            new SubmitAssessmentAttemptRequestDto(),
+            CancellationToken.None);
+        if (timedOut.Status != "TIMED_OUT" || timedOut.Score != 1)
+        {
+            throw new InvalidOperationException("The expired attempt was not finalized and marked.");
+        }
+        var memorandum = await service.GetMemorandumAsync(
+            "learner-1",
+            false,
+            paper.PaperId,
+            attempt.AttemptId,
+            CancellationToken.None);
+        if (memorandum?.Questions.Count != 1 || memorandum.Questions[0].ExpectedAnswer != "2")
+        {
+            throw new InvalidOperationException("A submitted learner attempt did not unlock its memorandum.");
+        }
+    }
+
+    private static async Task GenerationRequiresApprovedMapAsync()
+    {
+        var options = new DbContextOptionsBuilder<LampDbContext>()
+            .UseInMemoryDatabase($"assessment-map-gate-{Guid.NewGuid():N}")
+            .Options;
+        await using var db = new LampDbContext(options);
+        var institutionId = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+        var roleId = Guid.NewGuid();
+        var assignmentId = Guid.NewGuid();
+        db.PlatformRoles.Add(new RoleEntity
+        {
+            RoleId = roleId,
+            Code = PlatformRoleCodes.Teacher,
+            DisplayName = "Teacher",
+            IsActive = true
+        });
+        db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+        {
+            AssignmentId = assignmentId,
+            UserId = "teacher-1",
+            RoleId = roleId,
+            Status = IdentityStatusCodes.Active,
+            EffectiveAtUtc = now,
+            ApprovedAtUtc = now
+        });
+        db.InstitutionMemberships.Add(new InstitutionMembershipEntity
+        {
+            UserId = "teacher-1",
+            InstitutionId = institutionId,
+            RoleAssignmentId = assignmentId,
+            Status = IdentityStatusCodes.Active,
+            EffectiveAtUtc = now,
+            AssignedByUserId = "admin-1"
+        });
+        db.CurriculumSubjectRecords.Add(new CurriculumSubjectRecordEntity
+        {
+            SubjectId = "caps-g4-mathematics",
+            Country = "South Africa",
+            Curriculum = "CAPS",
+            CurriculumVersion = "CAPS-2026",
+            Grade = 4,
+            SubjectName = "Mathematics",
+            VerificationStatus = "APPROVED_FOR_USE",
+            ApprovedForSelection = true
+        });
+        db.InstitutionSubjectOfferings.Add(new InstitutionSubjectOfferingEntity
+        {
+            InstitutionId = institutionId,
+            SubjectId = "caps-g4-mathematics",
+            AcademicYear = now.Year,
+            ApprovedForUse = true,
+            VerificationStatus = "APPROVED_FOR_USE"
+        });
+        await db.SaveChangesAsync();
+
+        var service = CreateService(db);
+        try
+        {
+            await service.GenerateAsync("teacher-1", new PaperGenerationRequestDto
+            {
+                InstitutionId = institutionId,
+                SubjectId = "caps-g4-mathematics",
+                LearningMapId = Guid.NewGuid(),
+                OutcomeIds = [Guid.NewGuid()],
+                AcademicYear = now.Year,
+                Title = "Map gate test",
+                DurationMinutes = 30,
+                TotalMarks = 10
+            }, CancellationToken.None);
+            throw new InvalidOperationException("A paper was generated without an approved learning map.");
+        }
+        catch (AssessmentWorkflowException exception) when (exception.Code == "VERIFIED_MAP_REQUIRED")
+        {
+        }
+
+        if (await db.AssessmentPapers.AnyAsync())
+        {
+            throw new InvalidOperationException("A draft paper was persisted without verified map content.");
+        }
+    }
+
+    private static async Task ExtendedResponsesRequireEducatorMarkingAsync()
+    {
+        var dbOptions = new DbContextOptionsBuilder<LampDbContext>()
+            .UseInMemoryDatabase($"assessment-rubric-{Guid.NewGuid():N}")
+            .Options;
+        await using var db = new LampDbContext(dbOptions);
+        var now = DateTime.UtcNow;
+        var institutionId = Guid.NewGuid();
+        var rubric = new[]
+        {
+            new AssessmentRubricCriterionDto("C1", "Explain the relationship using evidence.", 4)
+        };
+        var paper = new AssessmentPaperEntity
+        {
+            InstitutionId = institutionId,
+            CreatedByUserId = "teacher-author",
+            SubjectId = "caps-g4-mathematics",
+            LearningMapId = Guid.NewGuid(),
+            CurriculumVersion = "CAPS-2026",
+            AcademicYear = now.Year,
+            Title = "Extended response",
+            QuestionsJson = JsonSerializer.Serialize(new[]
+            {
+                new AssessmentQuestionDto("Q1", Guid.NewGuid(), "EXTENDED_RESPONSE", "Explain your reasoning.", [], 4, "", rubric)
+            }),
+            MemorandumJson = JsonSerializer.Serialize(new[]
+            {
+                new AssessmentQuestionMarkDto("Q1", "", "Apply the rubric.", 4, rubric)
+            }),
+            Status = "PUBLISHED",
+            TotalMarks = 4,
+            DurationMinutes = 30,
+            MemorandumMinimumScorePercentage = 60,
+            PublishedAtUtc = now,
+            CreatedAtUtc = now
+        };
+        var attempt = new AssessmentAttemptEntity
+        {
+            PaperId = paper.PaperId,
+            LearnerId = "learner-rubric",
+            Status = "AWAITING_REVIEW",
+            AnswersJson = JsonSerializer.Serialize(new Dictionary<string, string> { ["Q1"] = "Learner explanation" }),
+            MarkingJson = JsonSerializer.Serialize(new[]
+            {
+                new AssessmentQuestionMarkingResultDto(
+                    "Q1",
+                    "Learner explanation",
+                    IsCorrect: null,
+                    MarksAwarded: 0,
+                    MarksAvailable: 4,
+                    MarkingStatus: "PENDING_EDUCATOR_REVIEW",
+                    Feedback: "Awaiting educator review.",
+                    RubricScores: [])
+            }),
+            StartedAtUtc = now.AddMinutes(-10),
+            SubmittedAtUtc = now
+        };
+        var teacherRoleId = Guid.NewGuid();
+        var assignmentId = Guid.NewGuid();
+        db.PlatformRoles.Add(new RoleEntity
+        {
+            RoleId = teacherRoleId,
+            Code = PlatformRoleCodes.Teacher,
+            DisplayName = "Teacher",
+            IsActive = true
+        });
+        db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+        {
+            AssignmentId = assignmentId,
+            UserId = "teacher-reviewer",
+            RoleId = teacherRoleId,
+            Status = IdentityStatusCodes.Active,
+            EffectiveAtUtc = now,
+            ApprovedAtUtc = now
+        });
+        db.InstitutionMemberships.Add(new InstitutionMembershipEntity
+        {
+            UserId = "teacher-reviewer",
+            InstitutionId = institutionId,
+            RoleAssignmentId = assignmentId,
+            Status = IdentityStatusCodes.Active,
+            EffectiveAtUtc = now,
+            AssignedByUserId = "admin-1"
+        });
+        db.LearnerSubjectEnrollments.Add(new LearnerSubjectEnrollmentEntity
+        {
+            LearnerId = attempt.LearnerId,
+            SubjectId = paper.SubjectId,
+            InstitutionId = institutionId,
+            AcademicYear = now.Year,
+            Status = "ACTIVE",
+            EffectiveFrom = DateOnly.FromDateTime(now.AddDays(-1)),
+            CreatedAtUtc = now
+        });
+        db.AssessmentPapers.Add(paper);
+        db.AssessmentAttempts.Add(attempt);
+        await db.SaveChangesAsync();
+
+        var fakeProvider = new AssessmentAiTestHandler(
+            "{\"confidence\":0.75,\"rationale\":\"The response supports the stated relationship.\",\"criteria\":[{\"criterionId\":\"C1\",\"marksAwarded\":3,\"feedback\":\"Relevant evidence is present.\"}]}");
+        var service = CreateService(db, fakeProvider);
+        var beforeReview = await service.GetAttemptAsync(attempt.LearnerId, attempt.AttemptId, CancellationToken.None);
+        if (beforeReview.Marking.Single().MarkingStatus != "PENDING_EDUCATOR_REVIEW" ||
+            typeof(AssessmentQuestionMarkingResultDto).GetProperty("ExpectedAnswer") is not null)
+        {
+            throw new InvalidOperationException("The learner received answer-key data before educator marking.");
+        }
+
+        try
+        {
+            _ = await service.GetMemorandumAsync(
+                attempt.LearnerId,
+                false,
+                paper.PaperId,
+                attempt.AttemptId,
+                CancellationToken.None);
+            throw new InvalidOperationException("A pending extended response unlocked its memorandum.");
+        }
+        catch (AssessmentWorkflowException exception) when (exception.StatusCode == StatusCodes.Status403Forbidden)
+        {
+        }
+
+        var proposal = await service.SuggestMarkingAsync(
+            "teacher-reviewer",
+            attempt.AttemptId,
+            "Q1",
+            CancellationToken.None);
+        var reviewQueue = await service.ListAttemptsForReviewAsync(
+            "teacher-reviewer",
+            paper.PaperId,
+            CancellationToken.None);
+        if (proposal.ProposedMarks != 3 ||
+            reviewQueue.Single().AiProposals?.Single().QuestionId != "Q1" ||
+            (await db.AssessmentAttempts.SingleAsync()).Status != "AWAITING_REVIEW")
+        {
+            throw new InvalidOperationException("The AI marking proposal was not retained separately from final educator marks.");
+        }
+
+        var reviewed = await service.ReviewAttemptAsync(
+            "teacher-reviewer",
+            attempt.AttemptId,
+            new ReviewAssessmentAttemptRequestDto
+            {
+                Questions =
+                [
+                    new AssessmentQuestionReviewDto
+                    {
+                        QuestionId = "Q1",
+                        Feedback = "Clear reasoning.",
+                        Criteria =
+                        [
+                            new AssessmentCriterionScoreDto
+                            {
+                                CriterionId = "C1",
+                                MarksAwarded = 3,
+                                Feedback = "Evidence supports the explanation."
+                            }
+                        ]
+                    }
+                ]
+            },
+            CancellationToken.None);
+        if (reviewed.Status != "MARKED" || reviewed.Score != 3)
+        {
+            throw new InvalidOperationException("Educator rubric marks were not saved as the final learner score.");
+        }
+
+        var unlocked = await service.GetMemorandumAsync(
+            attempt.LearnerId,
+            false,
+            paper.PaperId,
+            attempt.AttemptId,
+            CancellationToken.None);
+        if (unlocked?.Questions.Single().Rubric?.Single().Marks != 4)
+        {
+            throw new InvalidOperationException("The approved rubric memorandum did not unlock after human marking.");
+        }
+    }
+
+    private static async Task StructuredAiOutputUsesProviderSchemaAsync()
+    {
+        var handler = new AssessmentAiTestHandler("{\"accepted\":true}");
+        var options = Microsoft.Extensions.Options.Options.Create(new AiOptions
+        {
+            OpenAiApiKey = "test-key-not-used-outside-handler"
+        });
+        var costGovernance = new AiCostGovernanceService(options, NullLogger<AiCostGovernanceService>.Instance);
+        var aiService = new OpenAiService(
+            options,
+            costGovernance,
+            NullLogger<OpenAiService>.Instance,
+            new HttpClient(handler));
+        var schema = JsonSerializer.SerializeToElement(new
+        {
+            type = "object",
+            properties = new { accepted = new { type = "boolean" } },
+            required = new[] { "accepted" },
+            additionalProperties = false
+        });
+        var response = await aiService.GenerateControlledCompletionAsync(new AiCompletionRequestDto
+        {
+            Prompt = "Return the structured response.",
+            SystemPromptOverride = "Return JSON only.",
+            ResponseSchemaName = "assessment_test_v1",
+            ResponseJsonSchema = schema
+        });
+        using var requestJson = JsonDocument.Parse(handler.RequestBody ?? "{}");
+        var responseFormat = requestJson.RootElement.GetProperty("response_format");
+        if (!response.Success ||
+            responseFormat.GetProperty("type").GetString() != "json_schema" ||
+            responseFormat.GetProperty("json_schema").GetProperty("name").GetString() != "assessment_test_v1" ||
+            !responseFormat.GetProperty("json_schema").GetProperty("strict").GetBoolean())
+        {
+            throw new InvalidOperationException("Structured JSON schema output was not sent to the configured AI provider.");
+        }
+    }
+
+    private static AssessmentWorkflowService CreateService(LampDbContext db, HttpMessageHandler? handler = null)
+    {
+        var aiOptions = Microsoft.Extensions.Options.Options.Create(new AiOptions
+        {
+            OpenAiApiKey = handler is null ? string.Empty : "test-key-not-used-outside-handler"
+        });
+        var costGovernance = new AiCostGovernanceService(aiOptions, NullLogger<AiCostGovernanceService>.Instance);
+        return new AssessmentWorkflowService(
+            db,
+            new OpenAiService(
+                aiOptions,
+                costGovernance,
+                NullLogger<OpenAiService>.Instance,
+                new HttpClient(handler ?? new AssessmentAiTestHandler("{}"))),
+            costGovernance,
+            TimeProvider.System);
+    }
+
+    private sealed class AssessmentAiTestHandler(string generatedText) : HttpMessageHandler
+    {
+        public string? RequestBody { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            RequestBody = request.Content is null
+                ? null
+                : await request.Content.ReadAsStringAsync(cancellationToken);
+            var responseBody = JsonSerializer.Serialize(new
+            {
+                id = "req_assessment_test",
+                model = "gpt-4o-mini",
+                choices = new[]
+                {
+                    new { message = new { content = generatedText } }
+                },
+                usage = new { prompt_tokens = 20, completion_tokens = 15, total_tokens = 35 }
+            });
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(responseBody)
+            };
+        }
+    }
+}
