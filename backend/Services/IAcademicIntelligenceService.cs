@@ -8,7 +8,7 @@ public interface IAcademicIntelligenceService
     AcademicDiagnosticReportDto AnalyzePerformance(AcademicResultsSubmissionDto submission);
     List<StudyTimetableSessionDto> GenerateStudyTimetable(string learnerId, List<string> subjects);
     GradeProgressionResultDto EvaluateGradeProgression(AcademicResultsSubmissionDto submission);
-    ApsCareerPathwayDto CalculateApsAndPathways(AcademicResultsSubmissionDto submission);
+    ApsCareerPathwayDto CalculateApsAndPathways(ApsCalculationRequestDto submission);
     GlobalCareerGuidanceResponseDto CalculateGlobalCareerPathways(GlobalCareerGuidanceRequestDto request);
     List<SubjectCatalogueItemDto> GetDynamicSubjectCatalogue(string country, string curriculum, string grade);
     EducationalContentGenerationResponseDto GenerateSubjectAwareContent(EducationalContentGenerationRequestDto request);

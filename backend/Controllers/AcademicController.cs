@@ -173,9 +173,15 @@ public class AcademicController : ControllerBase
     /// Calculates South African APS score and matches university course eligibility & career pathways.
     /// </summary>
     [HttpPost("aps/calculate")]
+    [Authorize]
     [ProducesResponseType(typeof(ApsCareerPathwayDto), StatusCodes.Status200OK)]
-    public IActionResult CalculateAps([FromBody] AcademicResultsSubmissionDto submission)
+    public IActionResult CalculateAps([FromBody] ApsCalculationRequestDto submission)
     {
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            return Unauthorized();
+        }
+
         if (!CanAccessUser(submission.LearnerId))
         {
             return Forbid();

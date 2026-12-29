@@ -56,6 +56,18 @@ public class AcademicResultsSubmissionDto
     public List<LearnerSubjectResultDto> SubjectResults { get; set; } = new();
 }
 
+public class ApsCalculationRequestDto
+{
+    public string LearnerId { get; set; } = string.Empty;
+    public List<ApsSubjectResultInputDto>? SubjectResults { get; set; } = new();
+}
+
+public class ApsSubjectResultInputDto
+{
+    public string? SubjectName { get; set; }
+    public decimal? MarkPercentage { get; set; }
+}
+
 public class AcademicDiagnosticReportDto
 {
     public string LearnerId { get; set; } = string.Empty;
@@ -96,6 +108,7 @@ public class ApsCareerPathwayDto
     public int CalculatedApsScore { get; set; }
     public List<UniversityCourseEligibilityDto> EligibleCourses { get; set; } = new();
     public List<string> RecommendedCareerPathways { get; set; } = new();
+    public string AdmissionDisclaimer { get; set; } = "Meeting APS and subject checks does not guarantee admission. Final decisions belong to each institution.";
 }
 
 public class UniversityCourseEligibilityDto
@@ -103,7 +116,10 @@ public class UniversityCourseEligibilityDto
     public string UniversityName { get; set; } = string.Empty;
     public string CourseName { get; set; } = string.Empty;
     public int MinimumApsRequired { get; set; }
+    public bool MeetsMinimumAps { get; set; }
+    public bool MeetsSubjectPrerequisites { get; set; }
     public bool IsEligible { get; set; }
+    public List<string> FailedPrerequisites { get; set; } = new();
     public string PrerequisiteSubjectNotes { get; set; } = string.Empty;
 }
 

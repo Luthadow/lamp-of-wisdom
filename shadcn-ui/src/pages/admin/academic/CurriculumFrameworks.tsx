@@ -530,7 +530,7 @@ export default function CurriculumFrameworks() {
                     <tr key={`${item.subjectId}-${item.grade}-${item.curriculumVersion}`} className="border-t">
                       <td className="p-3">Grade {item.grade} · {item.subjectName}</td>
                       <td className="p-3">{item.curriculumVersion}</td>
-                      <td className="p-3"><Badge variant={item.coverageStatus === 'VERIFIED' ? 'default' : 'outline'}>{item.coverageStatus.replaceAll('_', ' ')}</Badge></td>
+                      <td className="p-3"><Badge variant={item.coverageStatus === 'VERIFIED' ? 'default' : 'outline'}>{item.coverageStatus.replace(/_/g, ' ')}</Badge></td>
                       <td className="p-3">{item.topicCount}</td>
                       <td className="p-3">{item.evidenceBackedOutcomeCount} / {item.outcomeCount}</td>
                     </tr>

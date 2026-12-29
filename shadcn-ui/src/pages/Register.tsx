@@ -14,6 +14,7 @@ import { apiFetch, apiUrl } from '@/lib/api';
 
 interface CurriculumSubjectRecord {
   subjectId: string;
+  canonicalSubjectId: string;
   subjectName: string;
   category: string;
   classification: string;
@@ -33,6 +34,7 @@ interface CurriculumJurisdiction {
 
 interface CurriculumFramework {
   frameworkId: string;
+  frameworkCode: string;
   frameworkName: string;
   isInternational: boolean;
   verificationStatus: string;

@@ -262,7 +262,7 @@ export default function LearnerSubjectWorkspace() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-lg bg-purple-50 p-3">
                   <p className="text-xs text-slate-500">Current stage</p>
-                  <p className="mt-1 font-bold text-[#44208C]">{independence.stage.replaceAll('_', ' ')}</p>
+                  <p className="mt-1 font-bold text-[#44208C]">{independence.stage.replace(/_/g, ' ')}</p>
                 </div>
                 <div className="rounded-lg bg-slate-50 p-3">
                   <p className="text-xs text-slate-500">Evidence activities</p>

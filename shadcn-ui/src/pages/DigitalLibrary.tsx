@@ -503,7 +503,7 @@ export default function DigitalLibrary() {
                     <div className="text-xs text-slate-600">
                       <p>{plan.includedAssessmentSetsPerSubject} assessment sets per confirmed subject; reset period requires approval.</p>
                       <p>{plan.includedVoiceMinutes} included voice minutes per month.</p>
-                      <p>Included features: {plan.includedFeatures.join(', ').replaceAll('_', ' ')}.</p>
+                      <p>Included features: {plan.includedFeatures.join(', ').replace(/_/g, ' ')}.</p>
                     </div>
                   );
                 })()}
@@ -548,7 +548,7 @@ export default function DigitalLibrary() {
                 </div>
                 {(commercialCatalogue?.addOns ?? []).map((product) => (
                   <p key={product.productId} className="text-xs text-slate-500">
-                    {product.description} Terms: {product.termsStatus.toLowerCase().replaceAll('_', ' ')}.
+                    {product.description} Terms: {product.termsStatus.toLowerCase().replace(/_/g, ' ')}.
                   </p>
                 ))}
               </div>
@@ -586,7 +586,7 @@ export default function DigitalLibrary() {
                     {line.quantity} × {formatMoney(line.unitPriceCents, cart?.quote?.currency ?? 'ZAR')} · {line.entitlementQuantity} {line.productId === 'question_paper_bundle' ? 'papers' : 'lesson(s)'}
                     {line.durationMinutes ? ` · ${line.durationMinutes} minutes each` : ''} · charged once
                   </p>
-                  <p className="text-xs text-amber-700">Purchase terms: {line.termsStatus.toLowerCase().replaceAll('_', ' ')}.</p>
+                  <p className="text-xs text-amber-700">Purchase terms: {line.termsStatus.toLowerCase().replace(/_/g, ' ')}.</p>
                 </div>
                 <Button variant="outline" size="sm" disabled={busy} onClick={() => void removeAddOn(line)}>
                   <Trash2 className="mr-1 h-4 w-4" /> Remove

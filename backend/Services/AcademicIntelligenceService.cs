@@ -127,12 +127,37 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
         };
     }
 
-    public ApsCareerPathwayDto CalculateApsAndPathways(AcademicResultsSubmissionDto submission)
+    public ApsCareerPathwayDto CalculateApsAndPathways(ApsCalculationRequestDto submission)
     {
-        var subjectResults = submission.SubjectResults ?? new List<LearnerSubjectResultDto>();
+        var subjectResults = submission.SubjectResults ?? new List<ApsSubjectResultInputDto>();
         if (subjectResults.Count == 0)
         {
             throw new ArgumentException("At least one subject result is required.", nameof(submission));
+        }
+
+        if (subjectResults.Any(subject =>
+                string.IsNullOrWhiteSpace(subject.SubjectName) ||
+                subject.MarkPercentage is null ||
+                subject.MarkPercentage < 0m ||
+                subject.MarkPercentage > 100m))
+        {
+            throw new ArgumentException("Each subject must have a name and a mark from 0 to 100.", nameof(submission));
+        }
+
+        static string CanonicalSubjectName(string subjectName)
+        {
+            var normalizedName = subjectName.Trim();
+            return normalizedName.Equals("Physical Science", StringComparison.OrdinalIgnoreCase)
+                ? "Physical Sciences"
+                : normalizedName;
+        }
+
+        if (subjectResults
+            .Select(subject => CanonicalSubjectName(subject.SubjectName!))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count() != subjectResults.Count)
+        {
+            throw new ArgumentException("Each subject may only be submitted once.", nameof(submission));
         }
 
         static int Level(decimal mark) => mark switch
@@ -147,59 +172,85 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             _ => throw new ArgumentException("Subject marks must be between 0 and 100.", nameof(mark))
         };
 
-        if (subjectResults.Any(subject =>
-                subject.MarkPercentage < 0m ||
-                subject.MarkPercentage > 100m ||
-                string.IsNullOrWhiteSpace(subject.SubjectName)))
-        {
-            throw new ArgumentException("Each subject must have a name and a mark from 0 to 100.", nameof(submission));
-        }
-
         var topSix = subjectResults
-            .Where(subject => !subject.SubjectName.Contains("Life Orientation", StringComparison.OrdinalIgnoreCase))
-            .Select(subject => new { subject.SubjectName, Level = Level(subject.MarkPercentage) })
+            .Where(subject => !subject.SubjectName!.Contains("Life Orientation", StringComparison.OrdinalIgnoreCase))
+            .Select(subject => new
+            {
+                SubjectName = subject.SubjectName!,
+                Level = Level(subject.MarkPercentage!.Value)
+            })
             .OrderByDescending(subject => subject.Level)
             .Take(6)
             .ToList();
+        if (topSix.Count == 0)
+        {
+            throw new ArgumentException("At least one non-Life-Orientation subject is required.", nameof(submission));
+        }
+
         int totalAps = topSix.Sum(subject => subject.Level);
         int SubjectLevel(string subjectName) => subjectResults
-            .Where(subject => subject.SubjectName.Equals(subjectName, StringComparison.OrdinalIgnoreCase))
-            .Select(subject => Level(subject.MarkPercentage))
+            .Where(subject => CanonicalSubjectName(subject.SubjectName!).Equals(
+                CanonicalSubjectName(subjectName),
+                StringComparison.OrdinalIgnoreCase))
+            .Select(subject => Level(subject.MarkPercentage!.Value))
             .DefaultIfEmpty(0)
             .Max();
 
+        UniversityCourseEligibilityDto BuildCourse(
+            string universityName,
+            string courseName,
+            int minimumAps,
+            params (string SubjectName, int MinimumLevel)[] requirements)
+        {
+            var failedPrerequisites = requirements
+                .Where(requirement => SubjectLevel(requirement.SubjectName) < requirement.MinimumLevel)
+                .Select(requirement =>
+                {
+                    var achievedLevel = SubjectLevel(requirement.SubjectName);
+                    return achievedLevel == 0
+                        ? $"Missing required subject: {requirement.SubjectName}"
+                        : $"{requirement.SubjectName} Level {achievedLevel} achieved (Level {requirement.MinimumLevel} required)";
+                })
+                .ToList();
+            var meetsMinimumAps = totalAps >= minimumAps;
+            var meetsSubjectPrerequisites = failedPrerequisites.Count == 0;
+            var prerequisiteDescription = string.Join(
+                " and ",
+                requirements.Select(requirement => $"{requirement.SubjectName} Level {requirement.MinimumLevel}+"));
+
+            return new UniversityCourseEligibilityDto
+            {
+                UniversityName = universityName,
+                CourseName = courseName,
+                MinimumApsRequired = minimumAps,
+                MeetsMinimumAps = meetsMinimumAps,
+                MeetsSubjectPrerequisites = meetsSubjectPrerequisites,
+                IsEligible = meetsMinimumAps && meetsSubjectPrerequisites,
+                FailedPrerequisites = failedPrerequisites,
+                PrerequisiteSubjectNotes = $"Requires {prerequisiteDescription}; final institutional verification is required."
+            };
+        }
+
         var courses = new List<UniversityCourseEligibilityDto>
         {
-            new UniversityCourseEligibilityDto
-            {
-                UniversityName = "University of the Witwatersrand (Wits)",
-                CourseName = "BSc Computer Science",
-                MinimumApsRequired = 34,
-                IsEligible = totalAps >= 34 &&
-                             SubjectLevel("Mathematics") >= 6 &&
-                             SubjectLevel("Physical Sciences") >= 5,
-                PrerequisiteSubjectNotes = "Requires Mathematics Level 6+ and Physical Sciences Level 5+; final institutional verification is required."
-            },
-            new UniversityCourseEligibilityDto
-            {
-                UniversityName = "University of Cape Town (UCT)",
-                CourseName = "BSc Engineering (Mechanical)",
-                MinimumApsRequired = 36,
-                IsEligible = totalAps >= 36 &&
-                             SubjectLevel("Mathematics") >= 6 &&
-                             SubjectLevel("Physical Sciences") >= 6,
-                PrerequisiteSubjectNotes = "Requires Mathematics Level 6+ and Physical Sciences Level 6+; final institutional verification is required."
-            },
-            new UniversityCourseEligibilityDto
-            {
-                UniversityName = "University of Pretoria (UP)",
-                CourseName = "BCom Accounting Sciences",
-                MinimumApsRequired = 32,
-                IsEligible = totalAps >= 32 &&
-                             SubjectLevel("Mathematics") >= 5 &&
-                             SubjectLevel("Accounting") >= 5,
-                PrerequisiteSubjectNotes = "Requires Mathematics Level 5+ and Accounting Level 5+; final institutional verification is required."
-            }
+            BuildCourse(
+                "University of the Witwatersrand (Wits)",
+                "BSc Computer Science",
+                34,
+                ("Mathematics", 6),
+                ("Physical Sciences", 5)),
+            BuildCourse(
+                "University of Cape Town (UCT)",
+                "BSc Engineering (Mechanical)",
+                36,
+                ("Mathematics", 6),
+                ("Physical Sciences", 6)),
+            BuildCourse(
+                "University of Pretoria (UP)",
+                "BCom Accounting Sciences",
+                32,
+                ("Mathematics", 5),
+                ("Accounting", 5))
         };
 
         var careers = new List<string>
@@ -214,7 +265,8 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
             LearnerId = submission.LearnerId,
             CalculatedApsScore = totalAps,
             EligibleCourses = courses,
-            RecommendedCareerPathways = careers
+            RecommendedCareerPathways = careers,
+            AdmissionDisclaimer = "These results assess only the listed APS thresholds and subject prerequisites. They are not an admission decision or guarantee; final decisions belong to each institution."
         };
     }
 

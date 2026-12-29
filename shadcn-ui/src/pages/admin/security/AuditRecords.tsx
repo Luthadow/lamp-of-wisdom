@@ -24,7 +24,7 @@ interface AuditLogEntry {
 function escapeCsv(value: string | null | undefined): string {
   const text = value ?? '';
   const safeText = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-  return `"${safeText.replaceAll('"', '""')}"`;
+  return `"${safeText.replace(/"/g, '""')}"`;
 }
 
 function formatTimestamp(timestamp: string): string {

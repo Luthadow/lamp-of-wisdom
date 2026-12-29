@@ -46,6 +46,7 @@ export interface RegisterInput {
 
 interface AuthContextType {
   user: User | null;
+  authSessionVersion: number;
   loading: boolean;
   isLoading: boolean;
   login: (email: string, password: string, selectedRole?: string) => Promise<string>;
@@ -120,6 +121,7 @@ async function responseError(response: Response, fallback: string): Promise<Erro
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [authSessionVersion, setAuthSessionVersion] = useState(0);
   const [loading, setLoading] = useState(true);
   const [mfaChallenge, setMfaChallenge] = useState<MfaChallenge | null>(null);
   const [mfaEnrollment, setMfaEnrollment] = useState<MfaEnrollment | null>(null);
@@ -148,6 +150,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .finally(() => {
         if (active) {
+          setAuthSessionVersion(version => version + 1);
           setLoading(false);
         }
       });
@@ -200,12 +203,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       if (selectedRole && session.user.role.toLowerCase() !== selectedRole.toLowerCase()) {
         setApiAccessToken(null);
+        setAuthSessionVersion(version => version + 1);
+        setUser(null);
         await apiFetch(apiUrl('/api/v1/auth/logout'), { method: 'POST' });
         throw new Error('Your account is not authorized for the selected role.');
       }
 
       setApiAccessToken(session.accessToken);
       setUser(session.user);
+      setAuthSessionVersion(version => version + 1);
       setMfaChallenge(null);
       setMfaEnrollment(null);
       return dashboardDestination(session.user.role);
@@ -244,6 +250,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     setApiAccessToken(session.accessToken);
     setUser(session.user);
+    setAuthSessionVersion(version => version + 1);
     setMfaChallenge(null);
     setMfaEnrollment(null);
     return {
@@ -274,6 +281,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setApiAccessToken(session.accessToken);
     setUser(session.user);
+    setAuthSessionVersion(version => version + 1);
     return dashboardDestination(session.user.role);
   };
 
@@ -323,22 +331,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async (): Promise<void> => {
+    let logoutRequest: Promise<Response>;
     try {
-      const response = await apiFetch(apiUrl('/api/v1/auth/logout'), { method: 'POST' });
-      if (!response.ok && response.status !== 401) {
-        throw await responseError(response, 'Server sign-out failed.');
-      }
-    } finally {
+      logoutRequest = apiFetch(apiUrl('/api/v1/auth/logout'), { method: 'POST' });
+    } catch (error) {
       setApiAccessToken(null);
+      setAuthSessionVersion(version => version + 1);
       setUser(null);
       setMfaChallenge(null);
       setMfaEnrollment(null);
+      throw error;
+    }
+
+    setApiAccessToken(null);
+    setAuthSessionVersion(version => version + 1);
+    setUser(null);
+    setMfaChallenge(null);
+    setMfaEnrollment(null);
+
+    const response = await logoutRequest;
+    if (!response.ok && response.status !== 401) {
+      throw await responseError(response, 'Server sign-out failed.');
     }
   };
 
   return (
     <AuthContext.Provider value={{
       user,
+      authSessionVersion,
       loading,
       isLoading: loading,
       login,

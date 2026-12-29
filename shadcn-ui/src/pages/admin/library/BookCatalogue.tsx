@@ -235,7 +235,7 @@ export default function BookCatalogue() {
                 value={status}
                 onChange={event => setStatus(event.target.value)}
               >
-                {statuses.map(item => <option key={item} value={item}>{item.replaceAll('_', ' ')}</option>)}
+                {statuses.map(item => <option key={item} value={item}>{item.replace(/_/g, ' ')}</option>)}
               </select>
               <Button type="submit" variant="outline" disabled={loading}>
                 <Search className="mr-2 h-4 w-4" />
@@ -285,7 +285,7 @@ export default function BookCatalogue() {
                         ? 'No effective approved price'
                         : formatMoney(edition.currentRentalPriceCents, edition.currentRentalPriceCurrency || 'ZAR')}
                     </TableCell>
-                    <TableCell><Badge variant="outline">{edition.status.replaceAll('_', ' ')}</Badge></TableCell>
+                    <TableCell><Badge variant="outline">{edition.status.replace(/_/g, ' ')}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

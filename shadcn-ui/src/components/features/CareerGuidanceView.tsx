@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,16 +39,33 @@ import {
   CheckCircle2,
   Languages
 } from 'lucide-react';
-import { studentCareerGuidanceEngine, SubjectMarkInput, ApsCalculationResult } from '@/lib/studentCareerGuidanceEngine';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiFetch, apiUrl } from '@/lib/api';
+import { ApsRequestLifecycle } from '@/lib/apsRequestLifecycle';
 
 interface ExtendedSubjectInput {
   id: string;
   name: string;
-  percentage: number;
+  percentage: number | null;
   gradeLevel: 'HG' | 'SG';
+}
+
+interface ApsServerResponse {
+  learnerId: string;
+  calculatedApsScore: number;
+  eligibleCourses: Array<{
+    universityName: string;
+    courseName: string;
+    minimumApsRequired: number;
+    meetsMinimumAps: boolean;
+    meetsSubjectPrerequisites: boolean;
+    isEligible: boolean;
+    failedPrerequisites: string[];
+    prerequisiteSubjectNotes: string;
+  }>;
+  recommendedCareerPathways: string[];
+  admissionDisclaimer: string;
 }
 
 interface CareerDetail {
@@ -199,70 +216,81 @@ const CAREER_INTERESTS = [
 ];
 
 export default function CareerGuidanceView() {
-  const { user } = useAuth();
+  const { user, loading, authSessionVersion, logout } = useAuth();
+  const authenticatedLearnerId = loading ? null : user?.id ?? null;
+  const [apsLifecycle] = useState(() => new ApsRequestLifecycle<ApsServerResponse>());
+  const [apsSnapshot, setApsSnapshot] = useState(() => apsLifecycle.snapshot);
   const [activeTab, setActiveTab] = useState<'calculator' | 'universities' | 'careers' | 'analysis'>('calculator');
   const [selectedInterests, setSelectedInterests] = useState<string[]>(['health']);
   const [reportText, setReportText] = useState('');
   const [selectedCareerDetail, setSelectedCareerDetail] = useState<CareerDetail | null>(null);
   const [selectedDoeLanguage, setSelectedDoeLanguage] = useState<string>(OFFICIAL_DOE_LANGUAGES[0]);
-  const [isCalculating, setIsCalculating] = useState(false);
-  const [calculationError, setCalculationError] = useState<string | null>(null);
 
   const [subjectRows, setSubjectRows] = useState<ExtendedSubjectInput[]>([
-    { id: '1', name: 'English Home Language', percentage: 75, gradeLevel: 'HG' },
-    { id: '2', name: 'isiZulu First Additional Language', percentage: 72, gradeLevel: 'HG' },
-    { id: '3', name: 'Mathematics', percentage: 70, gradeLevel: 'HG' },
-    { id: '4', name: 'Physical Science', percentage: 68, gradeLevel: 'HG' },
-    { id: '5', name: 'Life Sciences', percentage: 74, gradeLevel: 'HG' },
-    { id: '6', name: 'Life Orientation', percentage: 85, gradeLevel: 'HG' }
+    { id: '1', name: 'English Home Language', percentage: null, gradeLevel: 'HG' },
+    { id: '2', name: 'isiZulu First Additional Language', percentage: null, gradeLevel: 'HG' },
+    { id: '3', name: 'Mathematics', percentage: null, gradeLevel: 'HG' },
+    { id: '4', name: 'Physical Science', percentage: null, gradeLevel: 'HG' },
+    { id: '5', name: 'Life Sciences', percentage: null, gradeLevel: 'HG' },
+    { id: '6', name: 'Life Orientation', percentage: null, gradeLevel: 'HG' }
   ]);
 
-  const getEngineSubjects = (rows: ExtendedSubjectInput[]): SubjectMarkInput[] => {
-    return rows.map(r => ({
-      subjectName: r.name,
-      percentageMark: r.percentage,
-      isLifeOrientation: r.name.toLowerCase().includes('life orientation'),
-      gradeLevel: r.gradeLevel
-    }));
+  useLayoutEffect(() => {
+    apsLifecycle.setSession(
+      authenticatedLearnerId
+        ? { learnerId: authenticatedLearnerId, version: authSessionVersion }
+        : null
+    );
+    setApsSnapshot(apsLifecycle.snapshot);
+  }, [apsLifecycle, authenticatedLearnerId, authSessionVersion]);
+
+  useEffect(() => () => apsLifecycle.invalidate(), [apsLifecycle]);
+
+  const snapshotMatchesCurrentSession = authenticatedLearnerId !== null &&
+    apsSnapshot.session?.learnerId === authenticatedLearnerId &&
+    apsSnapshot.session.version === authSessionVersion;
+  const apsResult = snapshotMatchesCurrentSession ? apsSnapshot.result : null;
+  const calculationError = snapshotMatchesCurrentSession ? apsSnapshot.error : null;
+  const isCalculating = snapshotMatchesCurrentSession && apsSnapshot.isCalculating;
+
+  const clearApsResult = () => {
+    apsLifecycle.invalidate();
+    setApsSnapshot(apsLifecycle.snapshot);
   };
 
-  const [apsResult, setApsResult] = useState<ApsCalculationResult>(
-    studentCareerGuidanceEngine.evaluateCareerPathways(getEngineSubjects(subjectRows))
-  );
-
-  const handlePercentageChange = (id: string, value: number) => {
+  const handlePercentageChange = (id: string, value: number | null) => {
     const updated = subjectRows.map(r => {
       if (r.id === id) {
-        return { ...r, percentage: Math.max(0, Math.min(100, isNaN(value) ? 0 : value)) };
+        return { ...r, percentage: value === null ? null : Math.max(0, Math.min(100, value)) };
       }
       return r;
     });
     setSubjectRows(updated);
-    setApsResult(studentCareerGuidanceEngine.evaluateCareerPathways(getEngineSubjects(updated)));
+    clearApsResult();
   };
 
   const handleSubjectNameChange = (id: string, name: string) => {
     const updated = subjectRows.map(r => (r.id === id ? { ...r, name } : r));
     setSubjectRows(updated);
-    setApsResult(studentCareerGuidanceEngine.evaluateCareerPathways(getEngineSubjects(updated)));
+    clearApsResult();
   };
 
   const handleGradeLevelChange = (id: string, gradeLevel: 'HG' | 'SG') => {
     const updated = subjectRows.map(r => (r.id === id ? { ...r, gradeLevel } : r));
     setSubjectRows(updated);
-    setApsResult(studentCareerGuidanceEngine.evaluateCareerPathways(getEngineSubjects(updated)));
+    clearApsResult();
   };
 
   const handleAddSubject = () => {
     const newRow: ExtendedSubjectInput = {
       id: `subj-${Date.now()}`,
-      name: 'Additional Subject',
-      percentage: 60,
+      name: '',
+      percentage: null,
       gradeLevel: 'HG'
     };
     const updated = [...subjectRows, newRow];
     setSubjectRows(updated);
-    setApsResult(studentCareerGuidanceEngine.evaluateCareerPathways(getEngineSubjects(updated)));
+    clearApsResult();
     toast.success('Added new subject row.');
   };
 
@@ -270,12 +298,12 @@ export default function CareerGuidanceView() {
     const newRow: ExtendedSubjectInput = {
       id: `lang-${Date.now()}`,
       name: selectedDoeLanguage,
-      percentage: 70,
+      percentage: null,
       gradeLevel: 'HG'
     };
     const updated = [...subjectRows, newRow];
     setSubjectRows(updated);
-    setApsResult(studentCareerGuidanceEngine.evaluateCareerPathways(getEngineSubjects(updated)));
+    clearApsResult();
     toast.success(`Added Department of Education language: ${selectedDoeLanguage}`);
   };
 
@@ -286,7 +314,7 @@ export default function CareerGuidanceView() {
     }
     const updated = subjectRows.filter(r => r.id !== id);
     setSubjectRows(updated);
-    setApsResult(studentCareerGuidanceEngine.evaluateCareerPathways(getEngineSubjects(updated)));
+    clearApsResult();
   };
 
   const handleParseReport = () => {
@@ -321,19 +349,22 @@ export default function CareerGuidanceView() {
       return;
     }
     setSubjectRows(parsedRows);
-    setApsResult(studentCareerGuidanceEngine.evaluateCareerPathways(getEngineSubjects(parsedRows)));
-    setCalculationError(null);
+    clearApsResult();
     toast.success(`Parsed ${parsedRows.length} subject mark${parsedRows.length === 1 ? '' : 's'} locally.`);
   };
 
   const handleServerCalculate = async () => {
-    if (!user?.id) {
+    if (!authenticatedLearnerId) {
       toast.error('Sign in before calculating your authoritative APS result.');
       return;
     }
 
-    setIsCalculating(true);
-    setCalculationError(null);
+    const request = apsLifecycle.begin();
+    if (!request) {
+      return;
+    }
+    setApsSnapshot(apsLifecycle.snapshot);
+
     try {
       const response = await apiFetch(apiUrl('/api/v1/academic/aps/calculate'), {
         method: 'POST',
@@ -342,69 +373,66 @@ export default function CareerGuidanceView() {
           Accept: 'application/json'
         },
         body: JSON.stringify({
-          learnerId: user.id,
-          country: 'South Africa',
-          curriculum: 'CAPS',
-          grade: 'Grade 12',
-          academicYear: String(new Date().getFullYear()),
+          learnerId: request.learnerId,
           subjectResults: subjectRows.map(row => ({
             subjectName: row.name,
-            markPercentage: row.percentage,
-            achievementLevel: 'CALCULATED_FROM_MARK',
-            strengths: '',
-            identifiedWeaknesses: ''
+            markPercentage: row.percentage
           }))
-        })
+        }),
+        signal: request.signal
       });
 
-      const payload = await response.json().catch(() => null) as {
-        calculatedApsScore?: number;
-        eligibleCourses?: Array<{
-          universityName: string;
-          courseName: string;
-          minimumApsRequired: number;
-          isEligible: boolean;
-          prerequisiteSubjectNotes: string;
-        }>;
-        message?: string;
-      } | null;
+      if (!apsLifecycle.isCurrent(request)) {
+        return;
+      }
+      if (response.status === 401) {
+        apsLifecycle.invalidate();
+        setApsSnapshot(apsLifecycle.snapshot);
+        try {
+          await logout();
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : 'Your session expired. Please sign in again.');
+        }
+        return;
+      }
 
-      if (!response.ok || !payload || typeof payload.calculatedApsScore !== 'number') {
+      const payload = await response.json().catch(() => null) as (ApsServerResponse & { message?: string }) | null;
+
+      if (!response.ok ||
+          !payload ||
+          payload.learnerId !== request.learnerId ||
+          typeof payload.calculatedApsScore !== 'number' ||
+          !Array.isArray(payload.eligibleCourses) ||
+          !Array.isArray(payload.recommendedCareerPathways) ||
+          !payload.recommendedCareerPathways.every(pathway => typeof pathway === 'string') ||
+          typeof payload.admissionDisclaimer !== 'string' ||
+          payload.admissionDisclaimer.trim().length === 0 ||
+          !payload.eligibleCourses.every(course =>
+            typeof course.universityName === 'string' &&
+            typeof course.courseName === 'string' &&
+            typeof course.minimumApsRequired === 'number' &&
+            typeof course.meetsMinimumAps === 'boolean' &&
+            typeof course.meetsSubjectPrerequisites === 'boolean' &&
+            typeof course.isEligible === 'boolean' &&
+            course.isEligible === (course.meetsMinimumAps && course.meetsSubjectPrerequisites) &&
+            Array.isArray(course.failedPrerequisites) &&
+            course.failedPrerequisites.every(failure => typeof failure === 'string') &&
+            typeof course.prerequisiteSubjectNotes === 'string')) {
         throw new Error(payload?.message ?? 'The server could not calculate the APS result.');
       }
 
-      const engineResult = studentCareerGuidanceEngine.evaluateCareerPathways(getEngineSubjects(subjectRows));
-      setApsResult({
-        ...engineResult,
-        totalApsScore: payload.calculatedApsScore,
-        evaluations: (payload.eligibleCourses ?? []).map(course => ({
-          programme: {
-            programmeId: `${course.universityName}-${course.courseName}`,
-            universityName: course.universityName,
-            facultyName: 'Programme eligibility',
-            programName: course.courseName,
-            minApsRequired: course.minimumApsRequired,
-            requiredSubjects: [],
-            disclaimerNote: course.prerequisiteSubjectNotes,
-            verificationStatus: 'UNVERIFIED'
-          },
-          outcome: course.isEligible ? 'MEETS_REQUIREMENTS' : 'DOES_NOT_MEET_REQUIREMENTS',
-          calculatedAps: payload.calculatedApsScore,
-          requiredAps: course.minimumApsRequired,
-          apsDifference: payload.calculatedApsScore - course.minimumApsRequired,
-          failedPrerequisites: course.isEligible ? [] : [course.prerequisiteSubjectNotes],
-          explanation: course.isEligible
-            ? `The server-calculated APS meets the listed minimum of ${course.minimumApsRequired}.`
-            : `The server-calculated APS does not meet the listed minimum of ${course.minimumApsRequired}.`
-        }))
-      });
-      toast.success(`Authoritative APS calculated: ${payload.calculatedApsScore} points.`);
+      if (apsLifecycle.complete(request, payload)) {
+        setApsSnapshot(apsLifecycle.snapshot);
+        toast.success(`Authoritative APS calculated: ${payload.calculatedApsScore} points.`);
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'APS calculation failed.';
-      setCalculationError(message);
-      toast.error(message);
+      if (apsLifecycle.fail(request, message)) {
+        setApsSnapshot(apsLifecycle.snapshot);
+        toast.error(message);
+      }
     } finally {
-      setIsCalculating(false);
+      setApsSnapshot(apsLifecycle.snapshot);
     }
   };
 
@@ -576,8 +604,14 @@ export default function CareerGuidanceView() {
                               type="number"
                               min="0"
                               max="100"
-                              value={row.percentage}
-                              onChange={e => handlePercentageChange(row.id, parseInt(e.target.value))}
+                              value={row.percentage ?? ''}
+                              onChange={e => {
+                                const value = e.target.value;
+                                handlePercentageChange(
+                                  row.id,
+                                  value === '' || !Number.isFinite(Number(value)) ? null : Number(value)
+                                );
+                              }}
                               className="text-xs font-bold text-center p-1 bg-white"
                             />
                             <span className="text-xs font-bold text-slate-500">%</span>
@@ -620,12 +654,17 @@ export default function CareerGuidanceView() {
                 <CardContent className="p-5 space-y-6">
                   <div className="text-center py-6 border rounded-2xl bg-purple-50/40 space-y-1">
                     <div className="text-6xl font-black text-[#44208C] tracking-tight">
-                      {apsResult.totalApsScore}
+                      {apsResult ? apsResult.calculatedApsScore : '—'}
                     </div>
                     <Badge className="bg-[#44208C] text-white font-bold text-xs border-0 px-3 py-0.5">
-                      Total APS Points (Including Languages)
+                      Server-calculated APS (Life Orientation excluded)
                     </Badge>
                   </div>
+                  <p className="text-xs text-slate-600">
+                    {apsResult
+                      ? apsResult.admissionDisclaimer
+                      : 'Enter actual subject marks and calculate to receive an authoritative server result.'}
+                  </p>
                 </CardContent>
               </Card>
             </div>
@@ -642,22 +681,46 @@ export default function CareerGuidanceView() {
             </CardHeader>
             <CardContent className="p-6 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {apsResult.evaluations.map((ev, idx) => (
-                  <div key={idx} className="p-4 border rounded-xl bg-slate-50/60 space-y-3 shadow-sm">
+                {apsResult?.eligibleCourses.map(course => (
+                  <div key={`${course.universityName}-${course.courseName}`} className="p-4 border rounded-xl bg-slate-50/60 space-y-3 shadow-sm">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <Badge className="bg-purple-100 text-[#44208C] text-[10px] font-bold mb-1">{ev.programme.universityName}</Badge>
-                        <h4 className="text-sm font-bold text-[#11152B]">{ev.programme.programName}</h4>
+                        <Badge className="bg-purple-100 text-[#44208C] text-[10px] font-bold mb-1">{course.universityName}</Badge>
+                        <h4 className="text-sm font-bold text-[#11152B]">{course.courseName}</h4>
                       </div>
-                      {ev.outcome === 'MEETS_REQUIREMENTS' ? (
-                        <Badge className="bg-emerald-600 text-white text-[10px]">Eligible</Badge>
-                      ) : (
-                        <Badge variant="destructive" className="text-[10px]">Below Target</Badge>
-                      )}
                     </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge className={course.meetsMinimumAps
+                        ? 'bg-emerald-600 text-white text-[10px]'
+                        : 'bg-red-600 text-white text-[10px]'}>
+                        {course.meetsMinimumAps ? 'APS threshold met' : 'Below APS threshold'}
+                      </Badge>
+                      <Badge className={course.meetsSubjectPrerequisites
+                        ? 'bg-emerald-600 text-white text-[10px]'
+                        : 'bg-amber-600 text-white text-[10px]'}>
+                        {course.meetsSubjectPrerequisites ? 'Subject prerequisites met' : 'Subject prerequisites not met'}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-slate-600">
+                      {course.isEligible
+                        ? 'The listed APS threshold and subject prerequisites are met; this is not an admission decision.'
+                        : 'One or more listed eligibility checks are not met.'}
+                    </p>
+                    {course.failedPrerequisites.length > 0 && (
+                      <ul className="list-disc pl-5 text-xs text-slate-600">
+                        {course.failedPrerequisites.map((failure, failureIndex) => (
+                          <li key={failureIndex}>{failure}</li>
+                        ))}
+                      </ul>
+                    )}
+                    <p className="text-[11px] text-slate-500">{course.prerequisiteSubjectNotes}</p>
                   </div>
                 ))}
               </div>
+              {!apsResult && (
+                <p className="text-sm text-slate-600">Submit actual marks using Calculate &amp; Verify APS to view score and prerequisite checks.</p>
+              )}
+              {apsResult && <p className="text-xs text-slate-600">{apsResult.admissionDisclaimer}</p>}
             </CardContent>
           </Card>
         </TabsContent>
@@ -732,9 +795,22 @@ export default function CareerGuidanceView() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="p-4 border rounded-xl bg-slate-50 text-center space-y-1">
                   <div className="text-xs font-bold text-slate-500 uppercase">Your Score</div>
-                  <div className="text-3xl font-black text-[#44208C]">{apsResult.totalApsScore} points</div>
+                  <div className="text-3xl font-black text-[#44208C]">
+                    {apsResult ? `${apsResult.calculatedApsScore} points` : 'Not calculated'}
+                  </div>
                 </div>
               </div>
+              {apsResult && (
+                <>
+                  <div className="space-y-2">
+                    <h3 className="text-xs font-bold uppercase text-slate-500">Career pathways to explore</h3>
+                    <ul className="list-disc pl-5 text-sm text-slate-700">
+                      {apsResult.recommendedCareerPathways.map(pathway => <li key={pathway}>{pathway}</li>)}
+                    </ul>
+                  </div>
+                  <p className="text-xs text-slate-600">{apsResult.admissionDisclaimer}</p>
+                </>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
