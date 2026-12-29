@@ -1,5 +1,85 @@
 # Independent PostgreSQL backup and restore runbook
 
+## Production Railway PostgreSQL protection decision (2026-12-29)
+
+**Decision: HOLD — NOT AUTHORISED. Production PostgreSQL disaster-recovery readiness is not established.** This section records the production protection decision only. The independent backup procedure below has a separate scope and its prior findings remain in force.
+
+No backup, backup schedule, archive bucket, PITR configuration, or production redeployment was initiated as part of the readiness decision. This Git change records the decision only; it does not change application code or Railway resources, configuration, credentials, or traffic.
+
+### Verified production evidence
+
+The following identities and settings were checked read-only on 2026-12-29. No learner application rows or credential values were accessed or recorded.
+
+| Resource or check | Observed evidence |
+|---|---|
+| Railway project | `pretty-optimism` (`b06272fe-9ea2-4982-9751-83b9c3fdf6b1`) |
+| Environment | `production` (`1861ae47-f404-433a-94b5-6ac9dbbb84a8`) |
+| PostgreSQL service | `Postgres-Go4d` (`183b2332-f5f6-4465-b1a1-b39bd18bba88`), one running replica, no HA |
+| Database and volume | Database `railway`; `postgres-volume-G6NK` (`1819d11b-18b5-4b56-a255-f591dc108cc3`), mounted at `/var/lib/postgresql/data`, 5,000 MB capacity and approximately 164.4 MB in use |
+| PostgreSQL image | Railway PostgreSQL image `ghcr.io/railwayapp-templates/postgres-ssl:18` |
+| PITR status | Disabled; archive bucket not wired; service is not an HA cluster |
+| Volume backups | Manual backup inventory empty; daily/weekly/monthly schedule inventory empty |
+| Bucket inventory | Empty in both the production and staging environments |
+
+A prior read-only metadata inspection recorded PostgreSQL 18.7, a logical database size of approximately 13 MB, 69 application tables, and 16 EF migration records. Those figures are historical metadata evidence, not proof of backup contents or recoverability; the production data was not queried for this readiness record.
+
+The workspace UI showed the Hobby plan and one listed Admin at the time of inspection. Railway documents a combined Hobby bucket capacity limit of 1 TB. The listed Admin's identity and organisational authority have not been confirmed. No bucket was listed in the checked production or staging environments; this does not prove a specific monthly bill or a zero-cost protection configuration.
+
+The manual-backup feature's production availability is unresolved. A previous CLI create attempt was rejected as unavailable under the then-current plan; that attempt predates this plan review and was not repeated against production. Railway's current volume-backup documentation describes a limit of 10 manual backups and a maximum manual-backup size of 50% of volume capacity (2,500 MB for this 5,000 MB volume). Confirm current service eligibility before relying on a manual pre-change snapshot.
+
+### Proposed protection configuration (not authorised)
+
+The proposed strategy is to use both Railway volume backups and PostgreSQL PITR. These mechanisms are complementary and can coexist:
+
+1. If manual backups are currently supported for this service, create one manual volume backup before changing protection settings, after approval. If not, stop and resolve the protection/entitlement plan; do not bypass the restriction.
+2. Configure daily, weekly, and monthly volume backup schedules. Railway's documented retention is 6 days, 27 days, and 89 days, respectively.
+3. Enable PostgreSQL PITR using Railway's native setting. Railway creates the `Postgres-PITR` archive bucket, manages the `WAL_ARCHIVE_*` variable family, and redeploys the database service. Railway documents a rolling PITR history of roughly four weeks after the initial base backup and archive are available.
+4. Do not copy or record archive credential values. The PITR archive credential has read/write access and no read-only variant is documented. Limit access to production service variables and to variables on any restored service.
+
+Enabling PITR on this single-replica database can interrupt application connections during the service redeployment. No downtime duration has been measured or guaranteed. No production maintenance window has been approved.
+
+### Costs and unvalidated targets
+
+Published Railway rates reviewed for this plan are:
+
+| Meter | Published rate |
+|---|---:|
+| Volume storage | $0.15/GB-month |
+| Bucket storage | $0.015/GB-month |
+| Service network egress, including uploads to a bucket | $0.05/GB |
+
+Volume backups are incremental and copy-on-write. At the observed 164.4 MB volume usage, a fully unique single-copy illustration is approximately $0.025/month; thirteen fully unique copies would be approximately $0.32/month. Actual charges depend on exclusive snapshot blocks and data churn.
+
+PITR charges depend on compressed WAL volume and base backups. For illustration only, 1–3 GB/day of compressed WAL would mean approximately $1.50–$4.50/month in upload egress and $0.42–$1.26/month in steady-state 28-day WAL bucket storage, before base-backup storage. No production WAL rate was measured, so this is not an account-specific estimate. The current approved incremental spend limit is **R0.00/month**; therefore no paid backup setting or resource may be enabled until a revised budget is explicitly approved.
+
+Railway documents bucket egress and restore downloads as free; database-service uploads to the bucket are billed as service egress. A temporary restored service and volume accrue normal resource charges while running; no drill duration or resource profile has been measured, so no restore-drill cost is estimated here.
+
+Proposed recovery objectives, not approved or measured: RPO up to 15 minutes with functioning PITR and monitored archive lag; RTO up to 4 hours following a successful restore drill. Neither objective is currently demonstrated.
+
+### Approval and ownership blockers
+
+- Incremental backup expenditure approval remains **R0.00/month**.
+- Backup and incident monitoring owner: **unassigned**.
+- Restore-drill operator: **unassigned**.
+- Implementation approver: **unconfirmed**.
+- Production redeployment approver: **unconfirmed**.
+- Production maintenance window: **none approved**. South Africa Standard Time (SAST, UTC+02:00) is recorded for future scheduling only.
+- No verified production recovery point exists, and no isolated restore drill has been completed.
+- The workspace plan and access review is complete as an investigation only. One Admin was listed in the UI, but this does not establish that the Admin is the organisational approver or operational owner. Review and document who can read production service variables before configuring PITR.
+
+### Acceptance gate and safety boundary
+
+Do not claim production disaster-recovery readiness until all of the following are evidenced:
+
+- The initial PITR base backup has completed and archive activity is confirmed, if PITR is approved.
+- A usable recovery timestamp exists and archive lag is within an explicitly approved target.
+- The configured volume backup schedule is visible and successful backup evidence exists.
+- Monitoring and failure-alert ownership is assigned; missed backups, archive failures/lag, and missing recovery points have defined alerts or checks.
+- Production variable access and archive credential exposure are reviewed and documented.
+- A restore has been verified in an isolated environment. A Railway-native PITR restore creates a sibling service in the same project/environment and carries source variables; that alone is not a separate security boundary.
+
+**Production must remain unchanged until all required approvals are explicitly obtained.** Manual backup creation, schedule changes, PITR and bucket creation, redeployment, migration, production routing changes, and restore operations remain unauthorised.
+
 ## Status and safety boundary
 
 **Status: NOT READY. No real backup has been created, transferred, or restored.**
