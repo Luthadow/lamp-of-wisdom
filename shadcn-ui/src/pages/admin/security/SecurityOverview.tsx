@@ -1,107 +1,112 @@
-import React from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { ShieldCheck, AlertTriangle, Fingerprint, Lock } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { AlertTriangle, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { apiFetch, apiUrl } from '@/lib/api';
+
+interface AuditEvent {
+  auditId: string;
+  actorId: string;
+  action: string;
+  result: string;
+  module: string;
+  details: string;
+  timestamp: string;
+}
+
+function formatTimestamp(timestamp: string): string {
+  const date = new Date(timestamp);
+  return Number.isNaN(date.getTime()) ? timestamp : date.toLocaleString('en-ZA');
+}
 
 export default function SecurityOverview() {
+  const [events, setEvents] = useState<AuditEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const response = await apiFetch(apiUrl('/api/v1/admin/audit-logs?limit=25'));
+      if (!response.ok) {
+        throw new Error(`Security event request failed with HTTP ${response.status}.`);
+      }
+      setEvents(await response.json() as AuditEvent[]);
+    } catch (error) {
+      setEvents([]);
+      setLoadError(error instanceof Error ? error.message : 'Security events are unavailable.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-[#11152B]">Security & Threat Overview</h2>
-        <p className="text-sm text-slate-500">Global dashboard for platform security, data privacy (POPIA), and access anomalies.</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-[#11152B]">Security &amp; Threat Overview</h2>
+          <p className="text-sm text-slate-500">Recent server-recorded governance events; not a complete security assessment.</p>
+        </div>
+        <Button variant="outline" onClick={() => void refresh()} disabled={loading}>
+          <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          Refresh
+        </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="bg-emerald-50 border-emerald-200">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-emerald-800 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4" /> Platform Security Posture
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-emerald-900">Secure</div>
-            <p className="text-xs text-emerald-700 mt-1">
-              All infrastructure policies passing
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500 flex items-center gap-2">
-              <Fingerprint className="w-4 h-4" /> Active Sessions (24h)
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-[#11152B]">42,108</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500 flex items-center gap-2">
-              <Lock className="w-4 h-4" /> Failed Logins (24h)
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-[#11152B]">1,042</div>
-            <p className="text-xs text-slate-500 mt-1">Within normal threshold</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-500" /> Active Threat Flags
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-[#11152B]">0</div>
-            <p className="text-xs text-slate-500 mt-1">No API abuse detected</p>
-          </CardContent>
-        </Card>
+      <div role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+        Session totals, failed-login analytics, geographic anomaly detection, and privacy-retention evidence are not backed by verified telemetry. This screen makes no security-posture or compliance certification claim.
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="bg-white">
-          <CardHeader>
-            <CardTitle>POPIA Data Minimization Compliance</CardTitle>
-            <CardDescription>Automated rules for learner and parent data retention.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="p-4 border rounded-xl bg-slate-50">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-semibold text-sm">Expired Accounts Purged (30d)</span>
-                  <Badge variant="outline" className="bg-emerald-50 text-emerald-700">142 Accounts</Badge>
-                </div>
-                <p className="text-xs text-slate-500">Automatically scrubbed PII from databases following 365 days of account inactivity in accordance with South African privacy laws.</p>
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800">
+          Security events could not be loaded: {loadError}
+        </div>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ShieldCheck className="h-5 w-5 text-[#44208C]" />
+            Recent server-recorded events
+          </CardTitle>
+          <CardDescription>Latest 25 durable audit events returned by the owner-authorized API.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {loading && <p role="status" className="py-6 text-center text-sm text-slate-500">Loading security events…</p>}
+            {!loading && events.length === 0 && (
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+                <AlertTriangle className="mb-2 h-8 w-8 text-amber-500" />
+                <p className="text-sm font-medium text-slate-700">
+                  {loadError ? 'Security events are unavailable.' : 'No audit events are currently recorded.'}
+                </p>
               </div>
-              <div className="p-4 border rounded-xl bg-slate-50">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-semibold text-sm">Cross-District Strict Scoping</span>
-                  <Badge variant="outline" className="bg-emerald-50 text-emerald-700">Enforced</Badge>
+            )}
+            {!loading && events.map((event) => (
+              <div key={event.auditId} className="flex flex-col justify-between gap-3 rounded-lg border p-4 sm:flex-row">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-slate-800">{event.action}</span>
+                    <Badge variant="outline">{event.result}</Badge>
+                    {event.module && <Badge variant="secondary">{event.module}</Badge>}
+                  </div>
+                  <p className="mt-1 break-words text-sm text-slate-600">{event.details || 'No details recorded.'}</p>
+                  <p className="mt-2 text-xs text-slate-500">Actor: {event.actorId || 'Not recorded'}</p>
                 </div>
-                <p className="text-xs text-slate-500">PostgreSQL Row-Level Security (RLS) policies successfully blocked 0 unauthorized cross-tenant queries.</p>
+                <time className="shrink-0 text-xs text-slate-500" dateTime={event.timestamp}>
+                  {formatTimestamp(event.timestamp)}
+                </time>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white">
-          <CardHeader>
-            <CardTitle>Recent Geographic Anomalies</CardTitle>
-            <CardDescription>Logins originating from unexpected or sanctioned regions.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col items-center justify-center p-8 text-center border-2 border-dashed border-slate-200 rounded-xl bg-slate-50">
-              <ShieldCheck className="w-8 h-8 text-emerald-400 mb-2" />
-              <p className="text-sm font-medium text-slate-600">No Geographic Anomalies Detected</p>
-              <p className="text-xs text-slate-400 mt-1">All successful authentications originated from known regional vectors.</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

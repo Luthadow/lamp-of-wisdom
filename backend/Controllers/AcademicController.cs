@@ -800,7 +800,7 @@ public class AcademicController : ControllerBase
     }
 
     [HttpPost("library/catalogue/books")]
-    [Authorize(Roles = PlatformRoleCodes.Teacher + "," + PlatformRoleCodes.SchoolAdministrator + "," + PlatformRoleCodes.PlatformOwner)]
+    [Authorize(Policy = "LibraryBookSubmitter")]
     public async Task<IActionResult> SubmitLibraryBook(
         [FromBody] SubmitLibraryBookRequest request,
         CancellationToken cancellationToken)
@@ -822,7 +822,7 @@ public class AcademicController : ControllerBase
     }
 
     [HttpPost("library/catalogue/books/{bookId}/prices")]
-    [Authorize(Roles = PlatformRoleCodes.PlatformOwner)]
+    [Authorize(Policy = "PlatformOwner")]
     public async Task<IActionResult> SubmitLibraryRentalPrice(
         [FromRoute] string bookId,
         [FromBody] SubmitLibraryRentalPriceRequest request,
@@ -849,7 +849,7 @@ public class AcademicController : ControllerBase
     }
 
     [HttpPost("library/catalogue/books/{bookId}/review")]
-    [Authorize(Roles = PlatformRoleCodes.PlatformOwner)]
+    [Authorize(Policy = "PlatformOwner")]
     public async Task<IActionResult> ReviewLibraryBook(
         [FromRoute] string bookId,
         [FromBody] ReviewLibraryCatalogueRequest request,
@@ -872,7 +872,7 @@ public class AcademicController : ControllerBase
     }
 
     [HttpPost("library/catalogue/prices/{priceId:guid}/review")]
-    [Authorize(Roles = PlatformRoleCodes.PlatformOwner)]
+    [Authorize(Policy = "PlatformOwner")]
     public async Task<IActionResult> ReviewLibraryRentalPrice(
         [FromRoute] Guid priceId,
         [FromBody] ReviewLibraryCatalogueRequest request,
@@ -895,7 +895,7 @@ public class AcademicController : ControllerBase
     }
 
     [HttpPost("library/premium-products")]
-    [Authorize(Roles = PlatformRoleCodes.PlatformOwner)]
+    [Authorize(Policy = "PlatformOwner")]
     public async Task<IActionResult> SubmitLibraryPremiumProduct(
         [FromBody] SubmitLibraryPremiumProductRequest request,
         CancellationToken cancellationToken)
@@ -917,7 +917,7 @@ public class AcademicController : ControllerBase
     }
 
     [HttpPost("library/premium-products/{productId}/review")]
-    [Authorize(Roles = PlatformRoleCodes.PlatformOwner)]
+    [Authorize(Policy = "PlatformOwner")]
     public async Task<IActionResult> ReviewLibraryPremiumProduct(
         [FromRoute] string productId,
         [FromBody] ReviewLibraryCatalogueRequest request,
@@ -940,7 +940,7 @@ public class AcademicController : ControllerBase
     }
 
     [HttpGet("library/catalogue/pending-review")]
-    [Authorize(Roles = PlatformRoleCodes.PlatformOwner)]
+    [Authorize(Policy = "PlatformOwner")]
     public async Task<IActionResult> GetPendingLibraryCatalogueReviews(CancellationToken cancellationToken)
     {
         var pendingBooks = await _db.LibraryBookEditions
@@ -1300,9 +1300,7 @@ public class AcademicController : ControllerBase
         return Ok(results);
     }
 
-    [Authorize(Roles = PlatformRoleCodes.PlatformOwner + "," +
-                       PlatformRoleCodes.Principal + "," +
-                       PlatformRoleCodes.SchoolAdministrator)]
+    [Authorize(Policy = "SchoolGovernance")]
     [HttpPost("learner/profile/selections/{selectionId}/school-confirm")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> SchoolConfirmSelection(

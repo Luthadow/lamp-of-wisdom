@@ -967,6 +967,13 @@ public sealed class LibraryRentalService(
             SubmittedByUserId = submitterId,
             SubmittedAtUtc = timeProvider.GetUtcNow()
         });
+        AddLibraryAuditEvent(
+            "library.book.submit",
+            "SUCCEEDED",
+            submitterId,
+            "Book edition submitted for review.",
+            "LIBRARY_BOOK_EDITION",
+            bookId);
         await db.SaveChangesAsync(cancellationToken);
         return bookId;
     }
@@ -986,17 +993,33 @@ public sealed class LibraryRentalService(
         {
             throw Conflict("Only a pending book edition can be reviewed.");
         }
-        if (request.Approve &&
-            (book.PublisherLicenseExpiresAtUtc <= timeProvider.GetUtcNow() ||
-             string.IsNullOrWhiteSpace(book.PublisherLicenseReference) ||
-             string.IsNullOrWhiteSpace(book.ContentStorageReference)))
+        if (request.Approve)
         {
-            throw Conflict("A current publisher licence and private content-storage reference are required.");
+            var reason = "Approval is blocked until protected content storage and file verification are configured.";
+            AddLibraryAuditEvent(
+                "library.book.review",
+                "BLOCKED",
+                reviewerId,
+                reason,
+                "LIBRARY_BOOK_EDITION",
+                book.BookId);
+            await db.SaveChangesAsync(cancellationToken);
+            throw new LibraryRentalWorkflowException(
+                StatusCodes.Status503ServiceUnavailable,
+                "LIBRARY_CONTENT_PROVIDER_UNAVAILABLE",
+                reason);
         }
-        book.Status = request.Approve ? "APPROVED_FOR_USE" : "REJECTED";
+        book.Status = "REJECTED";
         book.RightsReviewedByUserId = reviewerId;
         book.RightsReviewedAtUtc = timeProvider.GetUtcNow();
         book.RightsReviewNotes = request.Notes.Trim();
+        AddLibraryAuditEvent(
+            "library.book.review",
+            "REJECTED",
+            reviewerId,
+            request.Notes.Trim(),
+            "LIBRARY_BOOK_EDITION",
+            book.BookId);
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -1032,6 +1055,13 @@ public sealed class LibraryRentalService(
             SubmittedAtUtc = timeProvider.GetUtcNow()
         };
         db.LibraryRentalPrices.Add(price);
+        AddLibraryAuditEvent(
+            "library.price.submit",
+            "SUCCEEDED",
+            submitterId,
+            "Rental price submitted for review.",
+            "LIBRARY_RENTAL_PRICE",
+            price.PriceId.ToString("D"));
         await db.SaveChangesAsync(cancellationToken);
         return price.PriceId;
     }
@@ -1069,6 +1099,13 @@ public sealed class LibraryRentalService(
         price.ApprovedByUserId = reviewerId;
         price.ApprovedAtUtc = timeProvider.GetUtcNow();
         price.ReviewNotes = request.Notes.Trim();
+        AddLibraryAuditEvent(
+            "library.price.review",
+            request.Approve ? "APPROVED" : "REJECTED",
+            reviewerId,
+            request.Notes.Trim(),
+            "LIBRARY_RENTAL_PRICE",
+            price.PriceId.ToString("D"));
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -1094,6 +1131,13 @@ public sealed class LibraryRentalService(
             SubmittedAtUtc = timeProvider.GetUtcNow()
         };
         db.LibraryPremiumProducts.Add(product);
+        AddLibraryAuditEvent(
+            "library.premium_product.submit",
+            "SUCCEEDED",
+            submitterId,
+            "Premium product submitted for review.",
+            "LIBRARY_PREMIUM_PRODUCT",
+            product.PremiumProductId);
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -1116,7 +1160,36 @@ public sealed class LibraryRentalService(
         product.ApprovedByUserId = reviewerId;
         product.ApprovedAtUtc = timeProvider.GetUtcNow();
         product.ReviewNotes = request.Notes.Trim();
+        AddLibraryAuditEvent(
+            "library.premium_product.review",
+            request.Approve ? "APPROVED" : "REJECTED",
+            reviewerId,
+            request.Notes.Trim(),
+            "LIBRARY_PREMIUM_PRODUCT",
+            product.PremiumProductId);
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private void AddLibraryAuditEvent(
+        string action,
+        string result,
+        string actorUserId,
+        string reason,
+        string resourceType,
+        string resourceId)
+    {
+        db.SecurityAuditEvents.Add(new SecurityAuditEventEntity
+        {
+            OccurredAtUtc = timeProvider.GetUtcNow().UtcDateTime,
+            ActorUserId = actorUserId,
+            Action = action,
+            Result = result,
+            CorrelationId = Guid.NewGuid().ToString("N"),
+            SourceContext = "library.catalogue",
+            ResourceType = resourceType,
+            ResourceId = resourceId,
+            Reason = reason
+        });
     }
 
     private async Task<AcademicContext> GetAcademicContextAsync(

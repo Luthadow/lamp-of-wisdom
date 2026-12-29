@@ -109,6 +109,88 @@ public class SuperAdminEnterpriseController : ControllerBase
         });
     }
 
+    [HttpGet("institutions")]
+    [ProducesResponseType(typeof(SuperAdminInstitutionDirectoryDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetInstitutions(
+        [FromQuery] string? search,
+        [FromQuery] int limit = 50,
+        [FromQuery] int offset = 0,
+        CancellationToken cancellationToken = default)
+    {
+        if (limit is < 1 or > 100)
+        {
+            return BadRequest(new { message = "Limit must be between 1 and 100." });
+        }
+        if (offset is < 0 or > 100_000)
+        {
+            return BadRequest(new { message = "Offset must be between 0 and 100000." });
+        }
+        if (search is not null && search.Trim().Length > 120)
+        {
+            return BadRequest(new { message = "Search must not exceed 120 characters." });
+        }
+
+        var query = _db.Institutions
+            .AsNoTracking()
+            .Join(
+                _db.Organisations.AsNoTracking(),
+                institution => institution.OrganisationId,
+                organisation => organisation.OrganisationId,
+                (institution, organisation) => new { Institution = institution, Organisation = organisation });
+        var normalizedSearch = search?.Trim().ToLowerInvariant();
+        if (!string.IsNullOrWhiteSpace(normalizedSearch))
+        {
+            query = query.Where(item =>
+                item.Organisation.Name.ToLower().Contains(normalizedSearch) ||
+                item.Institution.InstitutionType.ToLower().Contains(normalizedSearch) ||
+                item.Organisation.Status.ToLower().Contains(normalizedSearch));
+        }
+
+        var totalCount = await query.LongCountAsync(cancellationToken);
+        var institutions = await query
+            .OrderBy(item => item.Organisation.Name)
+            .ThenBy(item => item.Institution.InstitutionId)
+            .Skip(offset)
+            .Take(limit)
+            .Select(item => new
+            {
+                item.Institution.InstitutionId,
+                item.Organisation.Name,
+                item.Institution.InstitutionType,
+                item.Institution.RegistrationNumber,
+                item.Organisation.Status
+            })
+            .ToListAsync(cancellationToken);
+        var institutionIds = institutions.Select(item => item.InstitutionId).ToArray();
+        var learnerCounts = await _db.LearnerSubjectEnrollments
+            .AsNoTracking()
+            .Where(item =>
+                item.InstitutionId.HasValue &&
+                institutionIds.Contains(item.InstitutionId.Value) &&
+                item.Status == "ACTIVE")
+            .GroupBy(item => item.InstitutionId)
+            .Select(group => new
+            {
+                InstitutionId = group.Key!.Value,
+                LearnerCount = group.Select(item => item.LearnerId).Distinct().LongCount()
+            })
+            .ToDictionaryAsync(item => item.InstitutionId, item => item.LearnerCount, cancellationToken);
+        var records = institutions.Select(item => new SuperAdminInstitutionRecordDto(
+            item.InstitutionId,
+            item.Name,
+            item.InstitutionType,
+            item.RegistrationNumber,
+            item.Status,
+            learnerCounts.GetValueOrDefault(item.InstitutionId)));
+
+        return Ok(new SuperAdminInstitutionDirectoryDto(
+            _timeProvider.GetUtcNow(),
+            offset,
+            limit,
+            totalCount,
+            records.ToArray()));
+    }
+
     /// <summary>
     /// Returns backend-reported health telemetry; unimplemented dependency checks are marked unverified.
     /// </summary>
@@ -355,6 +437,21 @@ public sealed class EnterpriseOverviewDto
     public long DatabaseQueryLatencyMs { get; set; }
     public CommercialSwitchStatusDto CommercialSwitches { get; set; } = new();
 }
+
+public sealed record SuperAdminInstitutionDirectoryDto(
+    DateTimeOffset AsOfUtc,
+    int Offset,
+    int Limit,
+    long TotalCount,
+    IReadOnlyList<SuperAdminInstitutionRecordDto> Institutions);
+
+public sealed record SuperAdminInstitutionRecordDto(
+    Guid InstitutionId,
+    string Name,
+    string InstitutionType,
+    string? RegistrationNumber,
+    string Status,
+    long LearnersWithActiveSubjectEnrollments);
 
 public sealed class CommercialSwitchStatusDto
 {

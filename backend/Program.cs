@@ -94,6 +94,12 @@ if (args.Contains("--test-enterprise-overview"))
     return;
 }
 
+if (args.Contains("--test-super-admin-library"))
+{
+    await SuperAdminLibraryControllerTests.RunAllTestsAsync();
+    return;
+}
+
 if (args.Contains("--test-livekit"))
 {
     LiveKitIntegrationTests.RunAllTests();
@@ -256,6 +262,26 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("PlatformOwner", policy =>
     {
         policy.RequireRole(PlatformRoleCodes.PlatformOwner);
+        policy.RequireAssertion(context =>
+            PlatformOwnerMfaAuthorization.IsVerifiedWithinWindow(context.User, DateTimeOffset.UtcNow));
+    });
+    options.AddPolicy("LibraryBookSubmitter", policy =>
+    {
+        policy.RequireRole(
+            PlatformRoleCodes.Teacher,
+            PlatformRoleCodes.SchoolAdministrator,
+            PlatformRoleCodes.PlatformOwner);
+        policy.RequireAssertion(context =>
+            (!context.User.IsInRole(PlatformRoleCodes.SchoolAdministrator) &&
+             !context.User.IsInRole(PlatformRoleCodes.PlatformOwner)) ||
+            PlatformOwnerMfaAuthorization.IsVerifiedWithinWindow(context.User, DateTimeOffset.UtcNow));
+    });
+    options.AddPolicy("SchoolGovernance", policy =>
+    {
+        policy.RequireRole(
+            PlatformRoleCodes.PlatformOwner,
+            PlatformRoleCodes.Principal,
+            PlatformRoleCodes.SchoolAdministrator);
         policy.RequireAssertion(context =>
             PlatformOwnerMfaAuthorization.IsVerifiedWithinWindow(context.User, DateTimeOffset.UtcNow));
     });

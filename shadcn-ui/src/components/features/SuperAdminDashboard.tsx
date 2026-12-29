@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -789,24 +789,63 @@ export default function SuperAdminDashboard() {
                     </ScrollArea>
                   </CardContent>
                 </Card>
-              ) : (
+              ) : activeSubId === 'command_centre' || activeSubId === 'executive_overview' ? (
                 <Card className="bg-white">
                   <CardHeader>
                     <CardTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
-                      <Building2 className="h-5 w-5 text-[#44208C]" />
-                      Workspace: {activeItemName}
+                      <ShieldCheck className="h-5 w-5 text-[#44208C]" />
+                      Platform Owner Command Centre
                     </CardTitle>
-                    <CardDescription className="text-xs text-slate-500">
-                      Navigation placeholder for {activeItemName}. This module does not yet have implemented management actions.
+                    <CardDescription>
+                      Operational counts are loaded from Lamp records. Green or healthy states are shown only when supported by live backend data.
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-4 text-xs">
-                    <div className="p-4 border rounded-xl bg-slate-50 space-y-2">
-                      <div className="font-bold text-[#11152B] text-sm">Management actions unavailable</div>
-                      <p className="text-slate-600">
-                        Backend operations and durable audit logging for this module are not configured.
-                      </p>
+                  <CardContent className="space-y-5">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      <div className="rounded-lg border p-3">
+                        <div className="text-xs text-slate-500">Database</div>
+                        <div className="font-semibold">{overview?.databaseStatus ?? 'UNAVAILABLE'}</div>
+                        {overview && <div className="text-xs text-slate-500">{overview.databaseQueryLatencyMs} ms query time</div>}
+                      </div>
+                      <div className="rounded-lg border p-3">
+                        <div className="text-xs text-slate-500">Active accounts</div>
+                        <div className="font-semibold">{overview ? overview.activeUsers.toLocaleString('en-ZA') : '—'}</div>
+                      </div>
+                      <div className="rounded-lg border p-3">
+                        <div className="text-xs text-slate-500">Platform event backlog</div>
+                        <div className="font-semibold">{overview ? overview.outboxBacklog.toLocaleString('en-ZA') : '—'}</div>
+                      </div>
+                      <div className="rounded-lg border p-3">
+                        <div className="text-xs text-slate-500">Commercial launch gate</div>
+                        <div className="font-semibold">{launchGateStatus}</div>
+                      </div>
                     </div>
+                    {telemetryError && (
+                      <p role="alert" className="text-sm text-amber-800">Some live telemetry is unavailable: {telemetryError}</p>
+                    )}
+                    <div>
+                      <h3 className="mb-2 font-semibold text-[#11152B]">Connected control surfaces</h3>
+                      <div className="flex flex-wrap gap-2">
+                        <Button asChild variant="outline"><Link to="/admin/library/overview">Library governance</Link></Button>
+                        <Button asChild variant="outline"><Link to="/admin/library/catalogue">Catalogue review</Link></Button>
+                        <Button asChild variant="outline"><Link to="/admin/identity/users">User directory</Link></Button>
+                        <Button asChild variant="outline"><Link to="/admin/security/audit-records">Audit records</Link></Button>
+                        <Button asChild variant="outline"><Link to="/admin/launch-gate/overview">Launch gate</Link></Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card className="bg-white">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-bold text-[#11152B]">{activeItemName}</CardTitle>
+                    <CardDescription>
+                      No authoritative API workflow is connected to this administration module, so it is not displaying sample records or offering simulated actions.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-wrap gap-2">
+                    <Button asChild variant="outline"><Link to="/admin/library/overview">Open library governance</Link></Button>
+                    <Button asChild variant="outline"><Link to="/admin/security/audit-records">Open audit records</Link></Button>
                   </CardContent>
                 </Card>
               )}

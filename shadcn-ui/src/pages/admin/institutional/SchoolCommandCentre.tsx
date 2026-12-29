@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { useEffect, useState } from 'react';
+import { Building, Search } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Search, Building, MoreHorizontal, CheckCircle2, GraduationCap } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import {
   Table,
   TableBody,
@@ -11,80 +11,112 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from '@/components/ui/table';
+import { apiFetch, apiUrl } from '@/lib/api';
 
-const MOCK_SCHOOLS = [
-  { id: 'SCH-001', name: 'Springfield High School', district: 'Tshwane South', type: 'Public', students: 1240, status: 'Active' },
-  { id: 'SCH-002', name: 'Pretoria Boys High', district: 'Tshwane South', type: 'Public', students: 1520, status: 'Active' },
-  { id: 'SCH-003', name: 'Crawford College', district: 'Sandton', type: 'Private', students: 850, status: 'Active' },
-  { id: 'SCH-004', name: 'Mamelodi Secondary', district: 'Tshwane East', type: 'Public', students: 1800, status: 'Onboarding' },
-];
+interface InstitutionRecord {
+  institutionId: string;
+  name: string;
+  institutionType: string;
+  registrationNumber: string | null;
+  status: string;
+  learnersWithActiveSubjectEnrollments: number;
+}
+
+interface InstitutionDirectory {
+  totalCount: number;
+  institutions: InstitutionRecord[];
+}
+
+const PAGE_SIZE = 50;
 
 export default function SchoolCommandCentre() {
   const [search, setSearch] = useState('');
+  const [offset, setOffset] = useState(0);
+  const [directory, setDirectory] = useState<InstitutionDirectory | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const filteredSchools = MOCK_SCHOOLS.filter(s =>
-    s.name.toLowerCase().includes(search.toLowerCase()) ||
-    s.district.toLowerCase().includes(search.toLowerCase())
-  );
+  useEffect(() => {
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      const load = async () => {
+        setLoading(true);
+        setLoadError(null);
+        const query = new URLSearchParams({
+          limit: String(PAGE_SIZE),
+          offset: String(offset),
+        });
+        if (search.trim()) query.set('search', search.trim());
+
+        try {
+          const response = await apiFetch(apiUrl(`/api/v1/admin/institutions?${query.toString()}`));
+          if (!response.ok) {
+            throw new Error(`Institution directory request failed with HTTP ${response.status}.`);
+          }
+          const result = await response.json() as InstitutionDirectory;
+          if (!cancelled) setDirectory(result);
+        } catch (error) {
+          if (!cancelled) {
+            setDirectory(null);
+            setLoadError(error instanceof Error ? error.message : 'Institution directory is unavailable.');
+          }
+        } finally {
+          if (!cancelled) setLoading(false);
+        }
+      };
+
+      void load();
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [offset, search]);
+
+  const institutions = directory?.institutions ?? [];
+  const totalCount = directory?.totalCount ?? 0;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-[#11152B]">School Command Centre</h2>
-          <p className="text-sm text-slate-500">Directory and management of all onboarded schools and institutions.</p>
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight text-[#11152B]">School Command Centre</h2>
+        <p className="text-sm text-slate-500">Read-only institution directory from the platform records.</p>
+      </div>
+
+      <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+        School onboarding and institution edits are unavailable until a verified approval workflow is implemented.
+      </div>
+
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800">
+          Institution records could not be loaded: {loadError}
         </div>
-        <Button className="bg-[#44208C] hover:bg-[#33186B]">Onboard New School</Button>
-      </div>
+      )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500 flex items-center gap-2">
-              <Building className="w-4 h-4" /> Total Schools
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-[#11152B]">428</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500 flex items-center gap-2">
-              <GraduationCap className="w-4 h-4" /> Total Enrolled Students
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-[#11152B]">145,290</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Active Platform Utilization
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-[#11152B]">87%</div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card className="bg-white">
+      <Card>
         <CardHeader>
-          <div className="flex flex-col sm:flex-row justify-between gap-4">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row">
             <div>
-              <CardTitle>School Directory</CardTitle>
-              <CardDescription>Manage individual school portals and administrative access.</CardDescription>
+              <CardTitle className="flex items-center gap-2">
+                <Building className="h-5 w-5 text-[#44208C]" />
+                Institution Directory
+              </CardTitle>
+              <CardDescription>
+                {loading ? 'Loading authoritative institution records…' : `${totalCount.toLocaleString()} institutions`}
+              </CardDescription>
             </div>
-            <div className="relative w-64">
+            <div className="relative w-full sm:w-72">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
               <Input
-                placeholder="Search schools or districts..."
+                placeholder="Search name, type, or status"
                 className="pl-9 bg-slate-50"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setOffset(0);
+                }}
               />
             </div>
           </div>
@@ -94,43 +126,57 @@ export default function SchoolCommandCentre() {
             <Table>
               <TableHeader className="bg-slate-50">
                 <TableRow>
-                  <TableHead>Registration ID</TableHead>
-                  <TableHead>Institution Name</TableHead>
-                  <TableHead>District</TableHead>
+                  <TableHead>Institution ID</TableHead>
+                  <TableHead>Institution</TableHead>
                   <TableHead>Type</TableHead>
-                  <TableHead>Students</TableHead>
+                  <TableHead>Learners with active subject enrolments</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredSchools.map((school) => (
-                  <TableRow key={school.id}>
-                    <TableCell className="font-mono text-xs text-slate-600">{school.id}</TableCell>
-                    <TableCell className="font-medium text-[#11152B]">{school.name}</TableCell>
-                    <TableCell>{school.district}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{school.type}</Badge>
+                {institutions.map((institution) => (
+                  <TableRow key={institution.institutionId}>
+                    <TableCell className="font-mono text-xs text-slate-600">
+                      {institution.registrationNumber || institution.institutionId}
                     </TableCell>
-                    <TableCell>{school.students.toLocaleString()}</TableCell>
-                    <TableCell>
-                      {school.status === 'Active' ? (
-                        <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">
-                          Active
-                        </Badge>
-                      ) : (
-                        <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-                          {school.status}
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
-                    </TableCell>
+                    <TableCell className="font-medium text-[#11152B]">{institution.name}</TableCell>
+                    <TableCell>{institution.institutionType || 'Not recorded'}</TableCell>
+                    <TableCell>{institution.learnersWithActiveSubjectEnrollments.toLocaleString()}</TableCell>
+                    <TableCell><Badge variant="outline">{institution.status}</Badge></TableCell>
                   </TableRow>
                 ))}
+                {!loading && institutions.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={5} className="py-8 text-center text-slate-500">
+                      {loadError ? 'Institution records are unavailable.' : 'No institutions match this search.'}
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
+          </div>
+          <div className="mt-4 flex items-center justify-between">
+            <span className="text-xs text-slate-500">
+              {totalCount === 0 ? 'No records' : `Showing ${offset + 1}–${Math.min(offset + institutions.length, totalCount)} of ${totalCount}`}
+            </span>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+                disabled={loading || offset === 0}
+              >
+                Previous
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setOffset(offset + PAGE_SIZE)}
+                disabled={loading || offset + PAGE_SIZE >= totalCount}
+              >
+                Next
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>

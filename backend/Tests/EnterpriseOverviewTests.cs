@@ -20,11 +20,36 @@ public static class EnterpriseOverviewTests
         await db.Database.EnsureCreatedAsync();
 
         var activeOrganisation = new OrganisationEntity { Name = "Active school", Status = IdentityStatusCodes.Active };
-        var inactiveOrganisation = new OrganisationEntity { Name = "Inactive school", Status = IdentityStatusCodes.Suspended };
+        var inactiveOrganisation = new OrganisationEntity { Name = "Suspended school", Status = IdentityStatusCodes.Suspended };
+        var activeInstitution = new InstitutionEntity { OrganisationId = activeOrganisation.OrganisationId, InstitutionType = "PUBLIC" };
+        var inactiveInstitution = new InstitutionEntity { OrganisationId = inactiveOrganisation.OrganisationId, InstitutionType = "PRIVATE" };
         db.Organisations.AddRange(activeOrganisation, inactiveOrganisation);
-        db.Institutions.AddRange(
-            new InstitutionEntity { OrganisationId = activeOrganisation.OrganisationId },
-            new InstitutionEntity { OrganisationId = inactiveOrganisation.OrganisationId });
+        db.Institutions.AddRange(activeInstitution, inactiveInstitution);
+        db.LearnerSubjectEnrollments.AddRange(
+            new LearnerSubjectEnrollmentEntity
+            {
+                LearnerId = "learner-1",
+                SubjectId = "math",
+                InstitutionId = activeInstitution.InstitutionId,
+                AcademicYear = now.Year,
+                Status = "ACTIVE"
+            },
+            new LearnerSubjectEnrollmentEntity
+            {
+                LearnerId = "learner-1",
+                SubjectId = "science",
+                InstitutionId = activeInstitution.InstitutionId,
+                AcademicYear = now.Year,
+                Status = "ACTIVE"
+            },
+            new LearnerSubjectEnrollmentEntity
+            {
+                LearnerId = "learner-2",
+                SubjectId = "math",
+                InstitutionId = activeInstitution.InstitutionId,
+                AcademicYear = now.Year,
+                Status = "WITHDRAWN"
+            });
         db.Users.AddRange(
             new LampUser { Id = "active-user", UserName = "active@example.test", AccountStatus = IdentityStatusCodes.Active },
             new LampUser { Id = "suspended-user", UserName = "suspended@example.test", AccountStatus = IdentityStatusCodes.Suspended });
@@ -87,6 +112,25 @@ public static class EnterpriseOverviewTests
                !response.CommercialSwitches.TutorPayoutActivation &&
                !response.CommercialSwitches.BankTransferActivation,
             "Commercial switches must be reported as disabled in the safe test configuration.");
+
+        var directoryAction = await controller.GetInstitutions(null, 50, 0, CancellationToken.None);
+        var directory = (SuperAdminInstitutionDirectoryDto)((OkObjectResult)directoryAction).Value!;
+        var activeSchool = directory.Institutions.Single(item => item.InstitutionId == activeInstitution.InstitutionId);
+        var inactiveSchool = directory.Institutions.Single(item => item.InstitutionId == inactiveInstitution.InstitutionId);
+        Assert(directory.TotalCount == 2 &&
+               activeSchool.Name == activeOrganisation.Name &&
+               activeSchool.Status == IdentityStatusCodes.Active &&
+               activeSchool.LearnersWithActiveSubjectEnrollments == 1 &&
+               inactiveSchool.LearnersWithActiveSubjectEnrollments == 0,
+            "The institution directory must report stored organisation data and count distinct learners with active enrolments.");
+
+        var filteredDirectoryAction = await controller.GetInstitutions("ACTIVE SCHOOL", 50, 0, CancellationToken.None);
+        var filteredDirectory = (SuperAdminInstitutionDirectoryDto)((OkObjectResult)filteredDirectoryAction).Value!;
+        Assert(filteredDirectory.TotalCount == 1 &&
+               filteredDirectory.Institutions.Single().InstitutionId == activeInstitution.InstitutionId,
+            $"Institution search must be case-insensitive and filter the authoritative directory. Found {filteredDirectory.TotalCount}: {string.Join(", ", filteredDirectory.Institutions.Select(item => item.Name))}.");
+        Assert(await controller.GetInstitutions(null, 101, 0, CancellationToken.None) is BadRequestObjectResult,
+            "Institution directory limits outside the supported range must be rejected.");
 
         Console.WriteLine("All enterprise overview tests passed.");
     }

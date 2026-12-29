@@ -15,7 +15,64 @@ public static class LibraryRentalWorkflowTests
         await PersistsPackageOnlyOrderWithoutActivationAsync();
         await RejectsOrdersOwnedByAnotherLearnerAsync();
         await RejectsEnrolmentsFromAnotherSchoolAsync();
+        await BlocksBookApprovalWithoutVerifiedContentAsync();
         Console.WriteLine("Library rental workflow tests passed.");
+    }
+
+    private static async Task BlocksBookApprovalWithoutVerifiedContentAsync()
+    {
+        var now = new DateTimeOffset(2026, 12, 29, 12, 0, 0, TimeSpan.Zero);
+        await using var db = CreateDatabase();
+        var book = new LibraryBookEditionEntity
+        {
+            BookId = "pending-book",
+            SubjectId = "caps-math-10",
+            EditionIdentifier = "pending-book-2026",
+            Title = "Pending title",
+            Author = "Author",
+            Publisher = "Publisher",
+            Isbn = "9780000000000",
+            Language = "English",
+            AcademicYearFrom = 2026,
+            AcademicYearTo = 2027,
+            PublisherLicenseReference = "license-reference",
+            PublisherLicenseExpiresAtUtc = now.AddYears(1),
+            SourceDocument = "Licence record",
+            SourceUrl = "https://publisher.example.test/licence",
+            ContentStorageReference = "private/reference",
+            Status = "PENDING_REVIEW",
+            SubmittedByUserId = "submitter",
+            SubmittedAtUtc = now
+        };
+        db.LibraryBookEditions.Add(book);
+        await db.SaveChangesAsync();
+        var service = CreateService(db, new FixedTimeProvider(now));
+
+        await ExpectWorkflowErrorAsync(
+            () => service.ReviewBookAsync(
+                "reviewer",
+                book.BookId,
+                new ReviewLibraryCatalogueRequest { Approve = true, Notes = "Rights reviewed" },
+                CancellationToken.None),
+            StatusCodes.Status503ServiceUnavailable);
+        Assert(book.Status == "PENDING_REVIEW" &&
+               await db.SecurityAuditEvents.AnyAsync(item =>
+                   item.Action == "library.book.review" &&
+                   item.Result == "BLOCKED" &&
+                   item.ResourceId == book.BookId),
+            "Book approval must remain blocked and the attempt must be audited until protected assets can be verified.");
+
+        await service.ReviewBookAsync(
+            "reviewer",
+            book.BookId,
+            new ReviewLibraryCatalogueRequest { Approve = false, Notes = "Licence evidence needs correction." },
+            CancellationToken.None);
+        Assert(book.Status == "REJECTED" &&
+               await db.SecurityAuditEvents.AnyAsync(item =>
+                   item.Action == "library.book.review" &&
+                   item.Result == "REJECTED" &&
+                   item.ResourceId == book.BookId),
+            "A rejection must persist together with its audit event.");
     }
 
     private static async Task PersistsOwnedCartAndExactCheckoutSnapshotAsync()
