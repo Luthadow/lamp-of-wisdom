@@ -9,7 +9,8 @@ public sealed class LampDbContextFactory : IDesignTimeDbContextFactory<LampDbCon
 {
     public LampDbContext CreateDbContext(string[] args)
     {
-        var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL")
+        var databaseUrl = Environment.GetEnvironmentVariable("STAGING_TEST_DATABASE_URL")
+            ?? Environment.GetEnvironmentVariable("DATABASE_URL")
             ?? Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection");
         var optionsBuilder = new DbContextOptionsBuilder<LampDbContext>();
         if (string.IsNullOrWhiteSpace(databaseUrl))

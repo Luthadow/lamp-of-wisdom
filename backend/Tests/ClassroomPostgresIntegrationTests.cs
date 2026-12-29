@@ -23,6 +23,8 @@ public static class ClassroomPostgresIntegrationTests
 
     public static async Task RunAllTestsAsync(CancellationToken cancellationToken = default)
     {
+        VerifyTestDatabaseTargetGuard();
+        VerifyStagingTestConnectionSelection();
         var connectionString = GetSafeTestConnectionString();
         await VerifyDatabaseSchemaAsync(connectionString, cancellationToken);
 
@@ -48,16 +50,69 @@ public static class ClassroomPostgresIntegrationTests
 
         var connectionString = DatabaseConnectionString.FromEnvironment(databaseUrl);
         var builder = new NpgsqlConnectionStringBuilder(connectionString);
-        var localHost = builder.Host is "localhost" or "127.0.0.1" or "::1";
-        if (!localHost ||
-            string.IsNullOrWhiteSpace(builder.Database) ||
-            !builder.Database.Contains("_test_", StringComparison.OrdinalIgnoreCase))
+        if (!IsSafeTestDatabaseTarget(builder.Host, builder.Database))
         {
             throw new InvalidOperationException(
-                "Classroom PostgreSQL tests only run against localhost and a database name containing '_test_'.");
+                "Classroom PostgreSQL tests only run against localhost and a database name containing '_test_' or ending in '_test'.");
         }
 
         return builder.ConnectionString;
+    }
+
+    private static bool IsSafeTestDatabaseTarget(string? host, string? database)
+    {
+        var localHost = host is "localhost" or "127.0.0.1" or "::1";
+        var testDatabase = !string.IsNullOrWhiteSpace(database) &&
+            (database.Contains("_test_", StringComparison.OrdinalIgnoreCase) ||
+             database.EndsWith("_test", StringComparison.OrdinalIgnoreCase));
+        return localHost && testDatabase;
+    }
+
+    private static void VerifyTestDatabaseTargetGuard()
+    {
+        Assert(
+            IsSafeTestDatabaseTarget("127.0.0.1", "lamp_staging_test"),
+            "The requested isolated lamp_staging_test database is accepted.");
+        Assert(
+            !IsSafeTestDatabaseTarget("postgres.railway.internal", "lamp_staging_test"),
+            "Remote PostgreSQL endpoints are rejected by the integration-test guard.");
+        Assert(
+            !IsSafeTestDatabaseTarget("127.0.0.1", "railway"),
+            "The original staging database is rejected by the integration-test guard.");
+        Assert(
+            !IsSafeTestDatabaseTarget("127.0.0.1", "lamp_production"),
+            "Production-named databases are rejected by the integration-test guard.");
+    }
+
+    private static void VerifyStagingTestConnectionSelection()
+    {
+        var originalTestUrl = Environment.GetEnvironmentVariable("STAGING_TEST_DATABASE_URL");
+        var originalDatabaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL");
+        var originalConnectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection");
+        try
+        {
+            Environment.SetEnvironmentVariable(
+                "STAGING_TEST_DATABASE_URL",
+                "Host=127.0.0.1;Database=lamp_staging_test");
+            Environment.SetEnvironmentVariable(
+                "DATABASE_URL",
+                "Host=127.0.0.1;Database=railway");
+            Environment.SetEnvironmentVariable(
+                "ConnectionStrings__DefaultConnection",
+                "Host=127.0.0.1;Database=railway");
+
+            using var db = new LampDbContextFactory().CreateDbContext([]);
+            var builder = new NpgsqlConnectionStringBuilder(db.Database.GetDbConnection().ConnectionString);
+            Assert(
+                builder.Database == "lamp_staging_test",
+                "EF design-time configuration prefers STAGING_TEST_DATABASE_URL over the staging connection.");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("STAGING_TEST_DATABASE_URL", originalTestUrl);
+            Environment.SetEnvironmentVariable("DATABASE_URL", originalDatabaseUrl);
+            Environment.SetEnvironmentVariable("ConnectionStrings__DefaultConnection", originalConnectionString);
+        }
     }
 
     private static async Task VerifyDatabaseSchemaAsync(
@@ -740,6 +795,14 @@ public static class ClassroomPostgresIntegrationTests
                 DisplayName = id
             });
             db.Users.AddRange(users);
+            db.Set<CurriculumCanonicalSubjectEntity>().Add(new CurriculumCanonicalSubjectEntity
+            {
+                CanonicalSubjectId = SubjectId,
+                DisplayName = "Mathematics",
+                Description = "Synthetic classroom integration subject.",
+                VerificationStatus = "VERIFIED",
+                ApprovedForCrossFrameworkEquivalence = false
+            });
             db.CurriculumSubjectRecords.Add(subject);
             db.TutorApplications.Add(new TutorApplicationEntity
             {
@@ -976,7 +1039,8 @@ public static class ClassroomPostgresIntegrationTests
                 "DELETE FROM tutor_applications WHERE \"UserId\" = @tutor",
                 "DELETE FROM user_role_assignments WHERE \"UserId\" = ANY(@users)",
                 "DELETE FROM \"AspNetUsers\" WHERE \"Id\" = ANY(@users)",
-                "DELETE FROM curriculum_subject_records WHERE \"SubjectId\" = @subject"
+                "DELETE FROM curriculum_subject_records WHERE \"SubjectId\" = @subject",
+                "DELETE FROM curriculum_canonical_subjects WHERE \"CanonicalSubjectId\" = @subject"
             };
 
             foreach (var sql in cleanupStatements)

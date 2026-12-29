@@ -850,6 +850,14 @@ public static class ClassroomWorkflowTests
                 GradeLevelsJson = "[\"Grade 9\"]",
                 CurriculaJson = "[\"CAPS\"]"
             });
+            Db.Set<CurriculumCanonicalSubjectEntity>().Add(new CurriculumCanonicalSubjectEntity
+            {
+                CanonicalSubjectId = SubjectId,
+                DisplayName = "Mathematics",
+                Description = "Synthetic classroom workflow subject.",
+                VerificationStatus = "VERIFIED",
+                ApprovedForCrossFrameworkEquivalence = false
+            });
             Db.CurriculumSubjectRecords.Add(new CurriculumSubjectRecordEntity
             {
                 SubjectId = SubjectId,
@@ -923,6 +931,8 @@ public static class ClassroomWorkflowTests
                 Db.UserRoleAssignments.RemoveRange(Db.UserRoleAssignments.Where(item =>
                     item.UserId == TutorId || item.UserId == LearnerId));
                 Db.CurriculumSubjectRecords.RemoveRange(Db.CurriculumSubjectRecords.Where(item => item.SubjectId == SubjectId));
+                Db.Set<CurriculumCanonicalSubjectEntity>().RemoveRange(
+                    Db.Set<CurriculumCanonicalSubjectEntity>().Where(item => item.CanonicalSubjectId == SubjectId));
                 Db.Users.RemoveRange(Db.Users.Where(item => item.Id == TutorId || item.Id == LearnerId));
                 Db.SaveChanges();
             }
