@@ -28,6 +28,12 @@ if (args.Contains("--test-curriculum-catalogue"))
     return;
 }
 
+if (args.Contains("--test-career-guidance"))
+{
+    CareerGuidanceTests.RunAllTests();
+    return;
+}
+
 if (args.Contains("--test-curriculum-map-governance"))
 {
     await CurriculumMapGovernanceTests.RunAllTestsAsync();
@@ -111,6 +117,8 @@ if (args.Contains("--test"))
     TutorApplicationWorkflowTests.RunAllTests();
     Console.WriteLine();
     CurriculumCatalogueTests.RunAllTests();
+    Console.WriteLine();
+    CareerGuidanceTests.RunAllTests();
     Console.WriteLine();
     PlatformNervousSystemBrokerTests.RunAllTests();
     Console.WriteLine();

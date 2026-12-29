@@ -181,8 +181,15 @@ public class AcademicController : ControllerBase
             return Forbid();
         }
 
-        var result = _academicService.CalculateApsAndPathways(submission);
-        return Ok(result);
+        try
+        {
+            var result = _academicService.CalculateApsAndPathways(submission);
+            return Ok(result);
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
     }
 
     /// <summary>

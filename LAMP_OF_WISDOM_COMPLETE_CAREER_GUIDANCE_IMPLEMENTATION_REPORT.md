@@ -1,6 +1,6 @@
 # LAMP OF WISDOM™ — COMPLETE AI CAREER GUIDANCE, CAREER PATH DISCOVERY & UNIVERSITY MATCHING SYSTEM IMPLEMENTATION REPORT
 
-**Status:** COMPLETED & DEPLOYED TO STAGING/PRODUCTION  
+**Status:** IMPLEMENTED WITH STAGING AND PRODUCTION VERIFICATION OPEN
 **Product:** Lamp of Wisdom™  
 **Workspace:** Learner Universe → Career & Guidance → Career Guidance Centre  
 **Backend:** ASP.NET Core 8 / Entity Framework Core / PostgreSQL 15  
@@ -73,8 +73,11 @@ The Career Guidance Centre (`CareerGuidanceView.tsx`) is structured around four 
 
 ---
 
-## 6. Automated Testing & Real-Browser Staging Verification
+## 6. Automated Testing & Deployment Evidence
 
-- **Automated Tests:** Verified via TypeScript static analysis and Vite production build (`pnpm --prefix shadcn-ui run build` — 2,338 modules transformed successfully).
-- **Staging Verification:** Deployed and verified via CLI (`railway up`) to staging/production on [https://www.lampofwisdom.com](https://www.lampofwisdom.com).
-- **Evidence Classification:** `VERIFIED IN SOURCE`, `VERIFIED BY AUTOMATED TEST`, `DEPLOYED AND VERIFIED IN STAGING`.
+- **Frontend build:** The React/Vite production build passed after the calculator integration (2,593 modules transformed).
+- **Backend build:** The ASP.NET Core 8 Release build passed with zero warnings and zero errors.
+- **Automated career tests:** Five focused server-side APS assertions passed, covering top-six calculation, candidate prerequisites, invalid marks, and missing subject results.
+- **Staging status:** Railway staging backend is currently reachable but **unready**, reporting 10 pending migrations. The staging frontend service is online.
+- **Production status:** [https://www.lampofwisdom.com](https://www.lampofwisdom.com) is reachable, but no authenticated real-browser learner workflow, real OpenAI verification, or production database migration verification has been completed.
+- **Evidence classification:** `IMPLEMENTED`, `AUTOMATED TEST VERIFIED`, `BLOCKED — STAGING MIGRATIONS PENDING`, `BLOCKED — REAL PRODUCTION WORKFLOW NOT VERIFIED`.

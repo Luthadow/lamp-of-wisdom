@@ -129,46 +129,77 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
 
     public ApsCareerPathwayDto CalculateApsAndPathways(AcademicResultsSubmissionDto submission)
     {
-        if (submission.SubjectResults == null || submission.SubjectResults.Count == 0)
+        var subjectResults = submission.SubjectResults ?? new List<LearnerSubjectResultDto>();
+        if (subjectResults.Count == 0)
         {
-            submission = new AcademicResultsSubmissionDto
-            {
-                LearnerId = submission.LearnerId,
-                SubjectResults = new List<LearnerSubjectResultDto>
-                {
-                    new LearnerSubjectResultDto { SubjectName = "Mathematics", MarkPercentage = 68m },
-                    new LearnerSubjectResultDto { SubjectName = "Physical Sciences", MarkPercentage = 65m },
-                    new LearnerSubjectResultDto { SubjectName = "English Home Language", MarkPercentage = 75m },
-                    new LearnerSubjectResultDto { SubjectName = "Life Sciences", MarkPercentage = 72m },
-                    new LearnerSubjectResultDto { SubjectName = "Accounting", MarkPercentage = 70m },
-                    new LearnerSubjectResultDto { SubjectName = "Life Orientation", MarkPercentage = 82m }
-                }
-            };
+            throw new ArgumentException("At least one subject result is required.", nameof(submission));
         }
 
-        // Calculate South African APS Score (Level 1 to 7 per subject, max 42 excl LO)
-        int totalAps = 0;
-        foreach (var sub in submission.SubjectResults)
+        static int Level(decimal mark) => mark switch
         {
-            if (sub.SubjectName.Equals("Life Orientation", StringComparison.OrdinalIgnoreCase)) continue; // LO excluded in South African APS calculation
-            int level = sub.MarkPercentage switch
-            {
-                >= 80m => 7,
-                >= 70m => 6,
-                >= 60m => 5,
-                >= 50m => 4,
-                >= 40m => 3,
-                >= 30m => 2,
-                _ => 1
-            };
-            totalAps += level;
+            >= 80m => 7,
+            >= 70m => 6,
+            >= 60m => 5,
+            >= 50m => 4,
+            >= 40m => 3,
+            >= 30m => 2,
+            >= 0m => 1,
+            _ => throw new ArgumentException("Subject marks must be between 0 and 100.", nameof(mark))
+        };
+
+        if (subjectResults.Any(subject =>
+                subject.MarkPercentage < 0m ||
+                subject.MarkPercentage > 100m ||
+                string.IsNullOrWhiteSpace(subject.SubjectName)))
+        {
+            throw new ArgumentException("Each subject must have a name and a mark from 0 to 100.", nameof(submission));
         }
+
+        var topSix = subjectResults
+            .Where(subject => !subject.SubjectName.Contains("Life Orientation", StringComparison.OrdinalIgnoreCase))
+            .Select(subject => new { subject.SubjectName, Level = Level(subject.MarkPercentage) })
+            .OrderByDescending(subject => subject.Level)
+            .Take(6)
+            .ToList();
+        int totalAps = topSix.Sum(subject => subject.Level);
+        int SubjectLevel(string subjectName) => subjectResults
+            .Where(subject => subject.SubjectName.Equals(subjectName, StringComparison.OrdinalIgnoreCase))
+            .Select(subject => Level(subject.MarkPercentage))
+            .DefaultIfEmpty(0)
+            .Max();
 
         var courses = new List<UniversityCourseEligibilityDto>
         {
-            new UniversityCourseEligibilityDto { UniversityName = "University of the Witwatersrand (Wits)", CourseName = "BSc Computer Science", MinimumApsRequired = 34, IsEligible = totalAps >= 34, PrerequisiteSubjectNotes = "Maths >= Level 6 & Physical Sciences >= Level 5" },
-            new UniversityCourseEligibilityDto { UniversityName = "University of Cape Town (UCT)", CourseName = "BSc Engineering (Mechanical)", MinimumApsRequired = 36, IsEligible = totalAps >= 36, PrerequisiteSubjectNotes = "Maths >= Level 6 & Physical Sciences >= Level 6" },
-            new UniversityCourseEligibilityDto { UniversityName = "University of Pretoria (UP)", CourseName = "BCom Accounting Sciences", MinimumApsRequired = 32, IsEligible = totalAps >= 32, PrerequisiteSubjectNotes = "Maths >= Level 5 & Accounting >= Level 5" }
+            new UniversityCourseEligibilityDto
+            {
+                UniversityName = "University of the Witwatersrand (Wits)",
+                CourseName = "BSc Computer Science",
+                MinimumApsRequired = 34,
+                IsEligible = totalAps >= 34 &&
+                             SubjectLevel("Mathematics") >= 6 &&
+                             SubjectLevel("Physical Sciences") >= 5,
+                PrerequisiteSubjectNotes = "Requires Mathematics Level 6+ and Physical Sciences Level 5+; final institutional verification is required."
+            },
+            new UniversityCourseEligibilityDto
+            {
+                UniversityName = "University of Cape Town (UCT)",
+                CourseName = "BSc Engineering (Mechanical)",
+                MinimumApsRequired = 36,
+                IsEligible = totalAps >= 36 &&
+                             SubjectLevel("Mathematics") >= 6 &&
+                             SubjectLevel("Physical Sciences") >= 6,
+                PrerequisiteSubjectNotes = "Requires Mathematics Level 6+ and Physical Sciences Level 6+; final institutional verification is required."
+            },
+            new UniversityCourseEligibilityDto
+            {
+                UniversityName = "University of Pretoria (UP)",
+                CourseName = "BCom Accounting Sciences",
+                MinimumApsRequired = 32,
+                IsEligible = totalAps >= 32 &&
+                             SubjectLevel("Mathematics") >= 5 &&
+                             SubjectLevel("Accounting") >= 5,
+                PrerequisiteSubjectNotes = "Requires Mathematics Level 5+ and Accounting Level 5+; final institutional verification is required."
+            }
         };
 
         var careers = new List<string>

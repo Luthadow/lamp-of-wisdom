@@ -41,6 +41,8 @@ import {
 } from 'lucide-react';
 import { studentCareerGuidanceEngine, SubjectMarkInput, ApsCalculationResult } from '@/lib/studentCareerGuidanceEngine';
 import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
+import { apiFetch, apiUrl } from '@/lib/api';
 
 interface ExtendedSubjectInput {
   id: string;
@@ -197,11 +199,14 @@ const CAREER_INTERESTS = [
 ];
 
 export default function CareerGuidanceView() {
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'calculator' | 'universities' | 'careers' | 'analysis'>('calculator');
   const [selectedInterests, setSelectedInterests] = useState<string[]>(['health']);
   const [reportText, setReportText] = useState('');
   const [selectedCareerDetail, setSelectedCareerDetail] = useState<CareerDetail | null>(null);
   const [selectedDoeLanguage, setSelectedDoeLanguage] = useState<string>(OFFICIAL_DOE_LANGUAGES[0]);
+  const [isCalculating, setIsCalculating] = useState(false);
+  const [calculationError, setCalculationError] = useState<string | null>(null);
 
   const [subjectRows, setSubjectRows] = useState<ExtendedSubjectInput[]>([
     { id: '1', name: 'English Home Language', percentage: 75, gradeLevel: 'HG' },
@@ -290,18 +295,117 @@ export default function CareerGuidanceView() {
       return;
     }
 
-    const parsedRows: ExtendedSubjectInput[] = [
-      { id: 'p1', name: 'English Home Language', percentage: 82, gradeLevel: 'HG' },
-      { id: 'p2', name: 'isiZulu First Additional Language', percentage: 78, gradeLevel: 'HG' },
-      { id: 'p3', name: 'Mathematics', percentage: 80, gradeLevel: 'HG' },
-      { id: 'p4', name: 'Physical Science', percentage: 75, gradeLevel: 'HG' },
-      { id: 'p5', name: 'Life Sciences', percentage: 85, gradeLevel: 'HG' },
-      { id: 'p6', name: 'Life Orientation', percentage: 90, gradeLevel: 'HG' }
-    ];
+    const parsedRows: ExtendedSubjectInput[] = [];
+    const lines = reportText
+      .replace(/\r/g, '')
+      .split(/\n|;/)
+      .map(line => line.trim())
+      .filter(Boolean);
 
+    for (const line of lines) {
+      const match = line.match(/^(.{2,80}?)[\t,:=\- ]+(\d{1,3})(?:\s*%|\s*marks?)?(?:\s*$)/i);
+      if (!match) continue;
+      const name = match[1].replace(/^\s*(?:subject|module)\s*:?\s*/i, '').replace(/\s+/g, ' ').trim();
+      const percentage = Number(match[2]);
+      if (!name || !Number.isFinite(percentage) || percentage < 0 || percentage > 100) continue;
+      parsedRows.push({
+        id: `report-${parsedRows.length + 1}-${Date.now()}`,
+        name,
+        percentage,
+        gradeLevel: 'HG'
+      });
+    }
+
+    if (parsedRows.length === 0) {
+      toast.error('No subject marks could be read. Use a format such as "Mathematics: 75%" or "English - 82%".');
+      return;
+    }
     setSubjectRows(parsedRows);
     setApsResult(studentCareerGuidanceEngine.evaluateCareerPathways(getEngineSubjects(parsedRows)));
-    toast.success('Academic Report successfully parsed! APS Score updated with DoE languages.');
+    setCalculationError(null);
+    toast.success(`Parsed ${parsedRows.length} subject mark${parsedRows.length === 1 ? '' : 's'} locally.`);
+  };
+
+  const handleServerCalculate = async () => {
+    if (!user?.id) {
+      toast.error('Sign in before calculating your authoritative APS result.');
+      return;
+    }
+
+    setIsCalculating(true);
+    setCalculationError(null);
+    try {
+      const response = await apiFetch(apiUrl('/api/v1/academic/aps/calculate'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          learnerId: user.id,
+          country: 'South Africa',
+          curriculum: 'CAPS',
+          grade: 'Grade 12',
+          academicYear: String(new Date().getFullYear()),
+          subjectResults: subjectRows.map(row => ({
+            subjectName: row.name,
+            markPercentage: row.percentage,
+            achievementLevel: 'CALCULATED_FROM_MARK',
+            strengths: '',
+            identifiedWeaknesses: ''
+          }))
+        })
+      });
+
+      const payload = await response.json().catch(() => null) as {
+        calculatedApsScore?: number;
+        eligibleCourses?: Array<{
+          universityName: string;
+          courseName: string;
+          minimumApsRequired: number;
+          isEligible: boolean;
+          prerequisiteSubjectNotes: string;
+        }>;
+        message?: string;
+      } | null;
+
+      if (!response.ok || !payload || typeof payload.calculatedApsScore !== 'number') {
+        throw new Error(payload?.message ?? 'The server could not calculate the APS result.');
+      }
+
+      const engineResult = studentCareerGuidanceEngine.evaluateCareerPathways(getEngineSubjects(subjectRows));
+      setApsResult({
+        ...engineResult,
+        totalApsScore: payload.calculatedApsScore,
+        evaluations: (payload.eligibleCourses ?? []).map(course => ({
+          programme: {
+            programmeId: `${course.universityName}-${course.courseName}`,
+            universityName: course.universityName,
+            facultyName: 'Programme eligibility',
+            programName: course.courseName,
+            minApsRequired: course.minimumApsRequired,
+            requiredSubjects: [],
+            disclaimerNote: course.prerequisiteSubjectNotes,
+            verificationStatus: 'UNVERIFIED'
+          },
+          outcome: course.isEligible ? 'MEETS_REQUIREMENTS' : 'DOES_NOT_MEET_REQUIREMENTS',
+          calculatedAps: payload.calculatedApsScore,
+          requiredAps: course.minimumApsRequired,
+          apsDifference: payload.calculatedApsScore - course.minimumApsRequired,
+          failedPrerequisites: course.isEligible ? [] : [course.prerequisiteSubjectNotes],
+          explanation: course.isEligible
+            ? `The server-calculated APS meets the listed minimum of ${course.minimumApsRequired}.`
+            : `The server-calculated APS does not meet the listed minimum of ${course.minimumApsRequired}.`
+        }))
+      });
+      toast.success(`Authoritative APS calculated: ${payload.calculatedApsScore} points.`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'APS calculation failed.';
+      setCalculationError(message);
+      toast.error(message);
+    } finally {
+      setIsCalculating(false);
+    }
   };
 
   const toggleInterest = (id: string) => {
@@ -430,8 +534,21 @@ export default function CareerGuidanceView() {
                       onClick={handleParseReport}
                       className="w-full bg-[#11152B] hover:bg-[#1C2242] text-white font-bold text-xs py-2 flex items-center justify-center gap-2"
                     >
-                      <Upload className="h-4 w-4" /> Parse Report with AI (Including Languages)
+                      <Upload className="h-4 w-4" /> Parse Subject Marks Locally
                     </Button>
+                    <Button
+                      onClick={handleServerCalculate}
+                      disabled={isCalculating}
+                      className="w-full bg-[#44208C] hover:bg-[#33186B] text-white font-bold text-xs py-2 flex items-center justify-center gap-2"
+                    >
+                      <Calculator className="h-4 w-4" />
+                      {isCalculating ? 'Calculating on Server…' : 'Calculate & Verify APS'}
+                    </Button>
+                    {calculationError && (
+                      <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2">
+                        {calculationError}
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-3 pt-2">
