@@ -1,0 +1,9 @@
+bin/
+obj/
+.git/
+.env
+.env.*
+*.dump
+*.dump.age
+*.manifest.json
+*.manifest.age

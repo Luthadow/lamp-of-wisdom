@@ -35,6 +35,36 @@ interface EligibleClassroom {
   maxLearners: number;
 }
 
+interface LessonWorkspace {
+  sessionId: string;
+  title: string;
+  subjectId: string;
+  canonicalSubjectId: string;
+  curriculum: string;
+  curriculumVersion: string;
+  grade: number;
+  academicYear: number;
+  sessionStatus: string;
+  startsAtUtc: string;
+  durationMinutes: number;
+  lessonPlan: {
+    topic: string;
+    subtopic: string;
+    teachingLanguage: string;
+    learningObjectives: string[];
+    preparationInstructions: string;
+    status: string;
+    updatedAtUtc: string;
+    publishedAtUtc: string | null;
+  } | null;
+  questions: Array<{
+    questionId: string;
+    learnerId: string;
+    questionText: string;
+    createdAtUtc: string;
+  }>;
+}
+
 async function readList<T>(response: Response, action: string): Promise<T[]> {
   if (!response.ok) {
     throw new Error(`${action} failed (${response.status}).`);
@@ -50,6 +80,13 @@ export default function LearnerClassroomPanel() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [admission, setAdmission] = useState<LiveKitAdmission | null>(null);
+  const [lessonWorkspaces, setLessonWorkspaces] = useState<Record<string, LessonWorkspace>>({});
+  const [lessonQuestions, setLessonQuestions] = useState<Record<string, string>>({});
+  const [lessonQuestionRequestIds, setLessonQuestionRequestIds] = useState<Record<string, string>>({});
+  const [lessonBusyId, setLessonBusyId] = useState<string | null>(null);
+  const [lessonAiPrompts, setLessonAiPrompts] = useState<Record<string, string>>({});
+  const [lessonAiResponses, setLessonAiResponses] = useState<Record<string, string>>({});
+  const [lessonAiBusyId, setLessonAiBusyId] = useState<string | null>(null);
 
   const loadClassrooms = useCallback(async () => {
     setError(null);
@@ -114,6 +151,97 @@ export default function LearnerClassroomPanel() {
     }
   };
 
+  const loadLessonWorkspace = async (sessionId: string) => {
+    setLessonBusyId(sessionId);
+    try {
+      const response = await apiFetch(apiUrl(`/api/v1/classroom/sessions/${encodeURIComponent(sessionId)}/lesson`));
+      if (!response.ok) throw new Error(`Loading lesson preparation failed (${response.status}).`);
+      const workspace = await response.json() as LessonWorkspace;
+      setLessonWorkspaces(current => ({ ...current, [sessionId]: workspace }));
+    } catch (lessonError) {
+      toast.error(lessonError instanceof Error ? lessonError.message : 'Unable to load lesson preparation.');
+    } finally {
+      setLessonBusyId(null);
+    }
+  };
+
+  const submitLessonQuestion = async (sessionId: string) => {
+    const questionText = lessonQuestions[sessionId]?.trim();
+    if (!questionText) {
+      toast.error('Write a question before submitting it to your tutor.');
+      return;
+    }
+    setLessonBusyId(sessionId);
+    const questionId = lessonQuestionRequestIds[sessionId] ?? crypto.randomUUID();
+    if (!lessonQuestionRequestIds[sessionId]) {
+      setLessonQuestionRequestIds(current => ({ ...current, [sessionId]: questionId }));
+    }
+    try {
+      const response = await apiFetch(apiUrl(`/api/v1/classroom/sessions/${encodeURIComponent(sessionId)}/lesson/questions`), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ questionId, questionText })
+      });
+      if (!response.ok) throw new Error(`Submitting your question failed (${response.status}).`);
+      const workspace = await response.json() as LessonWorkspace;
+      setLessonWorkspaces(current => ({ ...current, [sessionId]: workspace }));
+      setLessonQuestions(current => ({ ...current, [sessionId]: '' }));
+      setLessonQuestionRequestIds(current => {
+        const remaining = { ...current };
+        delete remaining[sessionId];
+        return remaining;
+      });
+      toast.success('Your question was shared with the tutor for this lesson.');
+    } catch (lessonError) {
+      toast.error(lessonError instanceof Error ? lessonError.message : 'Unable to submit your question.');
+    } finally {
+      setLessonBusyId(null);
+    }
+  };
+
+  const askLessonAi = async (sessionId: string) => {
+    const workspace = lessonWorkspaces[sessionId];
+    const prompt = lessonAiPrompts[sessionId]?.trim();
+    if (!user?.id || !workspace || !prompt) {
+      toast.error('Load the lesson and enter a question for the AI assistant.');
+      return;
+    }
+    setLessonAiBusyId(sessionId);
+    try {
+      const response = await apiFetch(apiUrl('/api/v1/ai/completion'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          learnerId: user.id,
+          subjectId: workspace.subjectId,
+          canonicalSubjectId: workspace.canonicalSubjectId,
+          academicYear: workspace.academicYear,
+          serviceName: 'LESSON_AI_ASSISTANT',
+          maxTokens: 400,
+          idempotencyKey: crypto.randomUUID(),
+          prompt: [
+            `Lesson: ${workspace.title}; ${workspace.curriculum} Grade ${workspace.grade}.`,
+            `Tutor-published topic: ${workspace.lessonPlan?.topic ?? 'not supplied'}.`,
+            `Tutor-published objectives: ${workspace.lessonPlan?.learningObjectives.join('; ') ?? 'not supplied'}.`,
+            'Give a short, age-appropriate explanation or a hint. Do not invent official curriculum requirements or claim mastery.',
+            'If this is assigned work, guide the learner to attempt it rather than giving a complete answer.',
+            `Learner question: ${prompt}`
+          ].join('\n')
+        })
+      });
+      const result = await response.json() as { success?: boolean; generatedText?: string; error?: string };
+      const generatedText = result.generatedText;
+      if (!response.ok || !result.success || !generatedText) {
+        throw new Error(result.error || `AI help failed (${response.status}).`);
+      }
+      setLessonAiResponses(current => ({ ...current, [sessionId]: generatedText }));
+    } catch (aiError) {
+      toast.error(aiError instanceof Error ? aiError.message : 'AI help is currently unavailable.');
+    } finally {
+      setLessonAiBusyId(null);
+    }
+  };
+
   return (
     <section className="space-y-5" aria-labelledby="learner-classroom-heading">
       <div>
@@ -158,7 +286,8 @@ export default function LearnerClassroomPanel() {
               : sessions.map(session => {
                 const live = session.status.toUpperCase() === 'LIVE';
                 return (
-                  <div key={session.sessionId} className="flex flex-wrap items-center justify-between gap-3 rounded border p-3">
+                  <div key={session.sessionId} className="space-y-3 rounded border p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <p className="font-medium">{session.title}</p>
                       <p className="text-xs text-muted-foreground">{session.subjectName} · Grade {session.grade} · {session.curriculum} {session.curriculumVersion}</p>
@@ -167,6 +296,90 @@ export default function LearnerClassroomPanel() {
                     <Button type="button" size="sm" disabled={!live || busyId === session.sessionId} onClick={() => void joinClassroom(session)}>
                       <Video className="mr-1 h-4 w-4" />{live ? 'Join live room' : 'Not live yet'}
                     </Button>
+                    <Button type="button" size="sm" variant="outline" disabled={lessonBusyId === session.sessionId} onClick={() => void loadLessonWorkspace(session.sessionId)}>
+                      {lessonBusyId === session.sessionId ? 'Loading…' : lessonWorkspaces[session.sessionId] ? 'Refresh preparation' : 'Lesson preparation'}
+                    </Button>
+                  </div>
+                  {lessonWorkspaces[session.sessionId] && (
+                    <div className="rounded-md bg-muted/50 p-3 text-sm">
+                      {lessonWorkspaces[session.sessionId].lessonPlan ? (
+                        <>
+                          <h4 className="font-semibold">
+                            {lessonWorkspaces[session.sessionId].lessonPlan?.topic}
+                            {lessonWorkspaces[session.sessionId].lessonPlan?.subtopic
+                              ? ` · ${lessonWorkspaces[session.sessionId].lessonPlan?.subtopic}`
+                              : ''}
+                          </h4>
+                          <p className="text-xs text-muted-foreground">
+                            {session.curriculum} Grade {session.grade} · taught in {lessonWorkspaces[session.sessionId].lessonPlan?.teachingLanguage}
+                          </p>
+                          <h5 className="mt-3 font-medium">Learning objectives</h5>
+                          <ul className="ml-5 list-disc">
+                            {lessonWorkspaces[session.sessionId].lessonPlan?.learningObjectives.map((objective, index) => (
+                              <li key={`${session.sessionId}-objective-${index}`}>{objective}</li>
+                            ))}
+                          </ul>
+                          {lessonWorkspaces[session.sessionId].lessonPlan?.preparationInstructions && (
+                            <>
+                              <h5 className="mt-3 font-medium">Prepare before class</h5>
+                              <p className="whitespace-pre-wrap">{lessonWorkspaces[session.sessionId].lessonPlan?.preparationInstructions}</p>
+                            </>
+                          )}
+                          <div className="mt-3 grid gap-2">
+                            <label className="font-medium" htmlFor={`lesson-question-${session.sessionId}`}>Ask your tutor a question</label>
+                            <textarea
+                              id={`lesson-question-${session.sessionId}`}
+                              className="min-h-20 rounded-md border bg-background p-3"
+                              value={lessonQuestions[session.sessionId] ?? ''}
+                              onChange={event => {
+                                setLessonQuestions(current => ({ ...current, [session.sessionId]: event.target.value }));
+                                setLessonQuestionRequestIds(current => ({ ...current, [session.sessionId]: crypto.randomUUID() }));
+                              }}
+                              maxLength={2000}
+                              placeholder="What would you like help understanding?"
+                            />
+                            <Button type="button" size="sm" className="w-fit" disabled={lessonBusyId === session.sessionId} onClick={() => void submitLessonQuestion(session.sessionId)}>
+                              Send question to tutor
+                            </Button>
+                          </div>
+                          <div className="mt-4 grid gap-2 border-t pt-3">
+                            <label className="font-medium" htmlFor={`lesson-ai-${session.sessionId}`}>AI explanation (optional)</label>
+                            <textarea
+                              id={`lesson-ai-${session.sessionId}`}
+                              className="min-h-20 rounded-md border bg-background p-3"
+                              value={lessonAiPrompts[session.sessionId] ?? ''}
+                              onChange={event => setLessonAiPrompts(current => ({ ...current, [session.sessionId]: event.target.value }))}
+                              maxLength={2000}
+                              placeholder="Ask for a hint or a simpler explanation."
+                            />
+                            <Button type="button" size="sm" variant="outline" className="w-fit" disabled={lessonAiBusyId === session.sessionId} onClick={() => void askLessonAi(session.sessionId)}>
+                              {lessonAiBusyId === session.sessionId ? 'Thinking…' : 'Ask lesson AI'}
+                            </Button>
+                            {lessonAiResponses[session.sessionId] && (
+                              <div className="rounded border bg-background p-3">
+                                <p className="mb-1 text-xs font-medium text-muted-foreground">AI-assisted explanation</p>
+                                <p className="whitespace-pre-wrap">{lessonAiResponses[session.sessionId]}</p>
+                              </div>
+                            )}
+                            <p className="text-xs text-muted-foreground">AI replies are supplementary and do not replace tutor guidance or count as independent mastery.</p>
+                          </div>
+                          {lessonWorkspaces[session.sessionId].questions.length > 0 && (
+                            <div className="mt-3">
+                              <h5 className="font-medium">Your questions for this lesson</h5>
+                              <ul className="mt-1 space-y-1">
+                                {lessonWorkspaces[session.sessionId].questions.map(question => (
+                                  <li key={question.questionId} className="rounded border bg-background p-2">{question.questionText}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <p>The tutor has not published lesson preparation yet.</p>
+                      )}
+                      <p className="mt-3 text-xs text-muted-foreground">Your questions are shown only to you and the tutor assigned to this classroom.</p>
+                    </div>
+                  )}
                   </div>
                 );
               })}

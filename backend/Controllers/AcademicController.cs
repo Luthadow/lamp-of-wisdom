@@ -15,17 +15,20 @@ public class AcademicController : ControllerBase
 {
     private readonly IAcademicIntelligenceService _academicService;
     private readonly ICurriculumCatalogueService _curriculumCatalogue;
+    private readonly ILibraryRentalService _libraryRentalService;
     private readonly ILogger<AcademicController> _logger;
     private readonly LampDbContext _db;
 
     public AcademicController(
         IAcademicIntelligenceService academicService,
         ICurriculumCatalogueService curriculumCatalogue,
+        ILibraryRentalService libraryRentalService,
         ILogger<AcademicController> logger,
         LampDbContext db)
     {
         _academicService = academicService;
         _curriculumCatalogue = curriculumCatalogue;
+        _libraryRentalService = libraryRentalService;
         _logger = logger;
         _db = db;
     }
@@ -547,14 +550,14 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(List<LibraryBookDto>), StatusCodes.Status200OK)]
     public IActionResult GetLibraryCatalogue([FromQuery] string learnerId)
     {
-        if (!CanAccessUser(learnerId))
+        if (!User.HasUserId(learnerId))
         {
             return Forbid();
         }
 
         return StatusCode(StatusCodes.Status503ServiceUnavailable, new
         {
-            message = "The Digital Library is unavailable until publisher-verified catalogue records and durable rental entitlements are connected."
+            message = "Use the verified rental catalogue endpoint. The legacy annual-purchase catalogue is unavailable."
         });
     }
 
@@ -563,35 +566,16 @@ public class AcademicController : ControllerBase
     /// </summary>
     [HttpPost("library/checkout")]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
-    public async Task<IActionResult> CheckoutBook([FromQuery] string learnerId, [FromQuery] string bookId)
+    public IActionResult CheckoutBook([FromQuery] string learnerId, [FromQuery] string bookId)
     {
-        if (!CanAccessUser(learnerId))
-        {
-            return Forbid();
-        }
-
-        var book = _academicService.GetDigitalLibraryCatalogue()
-            .FirstOrDefault(candidate => candidate.BookId == bookId);
-        if (book is null)
-        {
-            return NotFound(new { message = "The requested library book does not exist." });
-        }
-
-        var enrolledSubjects = await _curriculumCatalogue.GetLearnerOfficialSubjectRecordsAsync(
-            learnerId,
-            DateTime.UtcNow.Year,
-            HttpContext.RequestAborted);
-        if (!enrolledSubjects.Any(subject =>
-                subject.CanonicalSubjectId == book.CanonicalSubjectId &&
-                subject.Grade == book.GradeNumber &&
-                subject.Curriculum == book.Curriculum))
+        if (!User.HasUserId(learnerId))
         {
             return Forbid();
         }
 
         return StatusCode(StatusCodes.Status503ServiceUnavailable, new
         {
-            message = "Book purchases are unavailable until a verified payment provider and durable entitlement records are configured."
+            message = "Annual book checkout is unavailable. Use the multi-book rental cart; payment is not activated."
         });
     }
 
@@ -602,13 +586,15 @@ public class AcademicController : ControllerBase
     [ProducesResponseType(typeof(List<LibraryBookDto>), StatusCodes.Status200OK)]
     public IActionResult GetMyBooks(string learnerId)
     {
-        if (!CanAccessUser(learnerId))
+        if (!User.HasUserId(learnerId))
         {
             return Forbid();
         }
 
-        var result = _academicService.GetLearnerBooks(learnerId);
-        return Ok(result);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            message = "The legacy annual bookshelf is unavailable. Use the verified rental entitlements endpoint."
+        });
     }
 
     /// <summary>
@@ -616,20 +602,412 @@ public class AcademicController : ControllerBase
     /// </summary>
     [HttpGet("library/reading/{bookId}/content")]
     [ProducesResponseType(typeof(LibraryReadingContentDto), StatusCodes.Status200OK)]
-    public IActionResult GetReadingContent([FromRoute] string bookId, [FromQuery] string learnerId)
+    public async Task<IActionResult> GetReadingContent(
+        [FromRoute] string bookId,
+        [FromQuery] string learnerId,
+        CancellationToken cancellationToken)
     {
-        if (!CanAccessUser(learnerId))
+        if (!User.HasUserId(learnerId))
         {
             return Forbid();
         }
 
-        if (!_academicService.GetLearnerBooks(learnerId).Any(book => book.BookId == bookId))
+        try
         {
-            return Forbid();
+            await _libraryRentalService.EnsureReaderAccessAsync(learnerId, bookId, cancellationToken);
+            return StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
+        catch (LibraryRentalWorkflowException exception)
+        {
+            return RentalWorkflowError(exception);
+        }
+    }
 
-        var result = _academicService.GetSecureReadingContent(learnerId, bookId);
-        return Ok(result);
+    [HttpGet("library/catalogue/books")]
+    [Authorize(Roles = PlatformRoleCodes.Learner)]
+    public async Task<IActionResult> GetVerifiedLibraryCatalogue(
+        [FromQuery] int? academicYear,
+        CancellationToken cancellationToken)
+    {
+        var learnerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(learnerId))
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            var books = await _libraryRentalService.GetCatalogueAsync(
+                learnerId,
+                academicYear ?? DateTime.UtcNow.Year,
+                cancellationToken);
+            return Ok(books);
+        }
+        catch (LibraryRentalWorkflowException exception)
+        {
+            return RentalWorkflowError(exception);
+        }
+    }
+
+    [HttpGet("library/cart")]
+    [Authorize(Roles = PlatformRoleCodes.Learner)]
+    public async Task<IActionResult> GetLibraryRentalCart(
+        [FromQuery] string? premiumProductId,
+        CancellationToken cancellationToken)
+    {
+        var learnerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(learnerId))
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            return Ok(await _libraryRentalService.GetCartAsync(learnerId, premiumProductId, cancellationToken));
+        }
+        catch (LibraryRentalWorkflowException exception)
+        {
+            return RentalWorkflowError(exception);
+        }
+    }
+
+    [HttpPost("library/cart/items")]
+    [Authorize(Roles = PlatformRoleCodes.Learner)]
+    public async Task<IActionResult> AddLibraryRentalCartItem(
+        [FromBody] AddLibraryRentalCartItemRequest request,
+        CancellationToken cancellationToken)
+    {
+        var learnerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(learnerId))
+        {
+            return Unauthorized();
+        }
+        if (request is null || string.IsNullOrWhiteSpace(request.BookId))
+        {
+            return BadRequest(new { code = "INVALID_LIBRARY_RENTAL_REQUEST", message = "A book edition ID is required." });
+        }
+        try
+        {
+            return Ok(await _libraryRentalService.AddToCartAsync(learnerId, request.BookId, cancellationToken));
+        }
+        catch (LibraryRentalWorkflowException exception)
+        {
+            return RentalWorkflowError(exception);
+        }
+    }
+
+    [HttpDelete("library/cart/items/{bookId}")]
+    [Authorize(Roles = PlatformRoleCodes.Learner)]
+    public async Task<IActionResult> RemoveLibraryRentalCartItem(
+        [FromRoute] string bookId,
+        CancellationToken cancellationToken)
+    {
+        var learnerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(learnerId))
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            return Ok(await _libraryRentalService.RemoveFromCartAsync(learnerId, bookId, cancellationToken));
+        }
+        catch (LibraryRentalWorkflowException exception)
+        {
+            return RentalWorkflowError(exception);
+        }
+    }
+
+    [HttpGet("library/premium-offers")]
+    [Authorize(Roles = PlatformRoleCodes.Learner)]
+    public async Task<IActionResult> GetLibraryPremiumOffers(CancellationToken cancellationToken)
+    {
+        var learnerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(learnerId))
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            return Ok(await _libraryRentalService.GetPremiumOffersAsync(learnerId, cancellationToken));
+        }
+        catch (LibraryRentalWorkflowException exception)
+        {
+            return RentalWorkflowError(exception);
+        }
+    }
+
+    [HttpPost("library/orders")]
+    [Authorize(Roles = PlatformRoleCodes.Learner)]
+    public async Task<IActionResult> CreateLibraryRentalOrder(
+        [FromBody] CreateLibraryRentalOrderRequest request,
+        CancellationToken cancellationToken)
+    {
+        var learnerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(learnerId))
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            var order = await _libraryRentalService.CreateOrderAsync(learnerId, request, cancellationToken);
+            return CreatedAtAction(
+                nameof(GetLibraryRentalOrder),
+                new { orderId = order.OrderId },
+                order);
+        }
+        catch (LibraryRentalWorkflowException exception)
+        {
+            return RentalWorkflowError(exception);
+        }
+    }
+
+    [HttpGet("library/orders/{orderId:guid}")]
+    [Authorize(Roles = PlatformRoleCodes.Learner)]
+    public async Task<IActionResult> GetLibraryRentalOrder(
+        [FromRoute] Guid orderId,
+        CancellationToken cancellationToken)
+    {
+        var learnerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(learnerId))
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            return Ok(await _libraryRentalService.GetOrderAsync(learnerId, orderId, cancellationToken));
+        }
+        catch (LibraryRentalWorkflowException exception)
+        {
+            return RentalWorkflowError(exception);
+        }
+    }
+
+    [HttpGet("library/my-rentals")]
+    [Authorize(Roles = PlatformRoleCodes.Learner)]
+    public async Task<IActionResult> GetMyLibraryRentals(CancellationToken cancellationToken)
+    {
+        var learnerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(learnerId))
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            return Ok(await _libraryRentalService.GetMyRentalsAsync(learnerId, cancellationToken));
+        }
+        catch (LibraryRentalWorkflowException exception)
+        {
+            return RentalWorkflowError(exception);
+        }
+    }
+
+    [HttpPost("library/catalogue/books")]
+    [Authorize(Roles = PlatformRoleCodes.Teacher + "," + PlatformRoleCodes.SchoolAdministrator + "," + PlatformRoleCodes.PlatformOwner)]
+    public async Task<IActionResult> SubmitLibraryBook(
+        [FromBody] SubmitLibraryBookRequest request,
+        CancellationToken cancellationToken)
+    {
+        var submitterId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(submitterId))
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            var bookId = await _libraryRentalService.SubmitBookAsync(submitterId, request, cancellationToken);
+            return Accepted(new { bookId, status = "PENDING_REVIEW" });
+        }
+        catch (LibraryRentalWorkflowException exception)
+        {
+            return RentalWorkflowError(exception);
+        }
+    }
+
+    [HttpPost("library/catalogue/books/{bookId}/prices")]
+    [Authorize(Roles = PlatformRoleCodes.PlatformOwner)]
+    public async Task<IActionResult> SubmitLibraryRentalPrice(
+        [FromRoute] string bookId,
+        [FromBody] SubmitLibraryRentalPriceRequest request,
+        CancellationToken cancellationToken)
+    {
+        var submitterId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(submitterId))
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            var priceId = await _libraryRentalService.SubmitPriceAsync(
+                submitterId,
+                bookId,
+                request,
+                cancellationToken);
+            return Accepted(new { priceId, status = "PENDING_REVIEW" });
+        }
+        catch (LibraryRentalWorkflowException exception)
+        {
+            return RentalWorkflowError(exception);
+        }
+    }
+
+    [HttpPost("library/catalogue/books/{bookId}/review")]
+    [Authorize(Roles = PlatformRoleCodes.PlatformOwner)]
+    public async Task<IActionResult> ReviewLibraryBook(
+        [FromRoute] string bookId,
+        [FromBody] ReviewLibraryCatalogueRequest request,
+        CancellationToken cancellationToken)
+    {
+        var reviewerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(reviewerId))
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            await _libraryRentalService.ReviewBookAsync(reviewerId, bookId, request, cancellationToken);
+            return NoContent();
+        }
+        catch (LibraryRentalWorkflowException exception)
+        {
+            return RentalWorkflowError(exception);
+        }
+    }
+
+    [HttpPost("library/catalogue/prices/{priceId:guid}/review")]
+    [Authorize(Roles = PlatformRoleCodes.PlatformOwner)]
+    public async Task<IActionResult> ReviewLibraryRentalPrice(
+        [FromRoute] Guid priceId,
+        [FromBody] ReviewLibraryCatalogueRequest request,
+        CancellationToken cancellationToken)
+    {
+        var reviewerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(reviewerId))
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            await _libraryRentalService.ReviewPriceAsync(reviewerId, priceId, request, cancellationToken);
+            return NoContent();
+        }
+        catch (LibraryRentalWorkflowException exception)
+        {
+            return RentalWorkflowError(exception);
+        }
+    }
+
+    [HttpPost("library/premium-products")]
+    [Authorize(Roles = PlatformRoleCodes.PlatformOwner)]
+    public async Task<IActionResult> SubmitLibraryPremiumProduct(
+        [FromBody] SubmitLibraryPremiumProductRequest request,
+        CancellationToken cancellationToken)
+    {
+        var submitterId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(submitterId))
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            await _libraryRentalService.SubmitPremiumProductAsync(submitterId, request, cancellationToken);
+            return Accepted(new { productId = request.ProductId, status = "PENDING_REVIEW" });
+        }
+        catch (LibraryRentalWorkflowException exception)
+        {
+            return RentalWorkflowError(exception);
+        }
+    }
+
+    [HttpPost("library/premium-products/{productId}/review")]
+    [Authorize(Roles = PlatformRoleCodes.PlatformOwner)]
+    public async Task<IActionResult> ReviewLibraryPremiumProduct(
+        [FromRoute] string productId,
+        [FromBody] ReviewLibraryCatalogueRequest request,
+        CancellationToken cancellationToken)
+    {
+        var reviewerId = User.GetAuthenticatedUserId();
+        if (string.IsNullOrWhiteSpace(reviewerId))
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            await _libraryRentalService.ReviewPremiumProductAsync(reviewerId, productId, request, cancellationToken);
+            return NoContent();
+        }
+        catch (LibraryRentalWorkflowException exception)
+        {
+            return RentalWorkflowError(exception);
+        }
+    }
+
+    [HttpGet("library/catalogue/pending-review")]
+    [Authorize(Roles = PlatformRoleCodes.PlatformOwner)]
+    public async Task<IActionResult> GetPendingLibraryCatalogueReviews(CancellationToken cancellationToken)
+    {
+        var pendingBooks = await _db.LibraryBookEditions
+            .AsNoTracking()
+            .Where(item => item.Status == "PENDING_REVIEW")
+            .OrderBy(item => item.SubmittedAtUtc)
+            .Select(item => new
+            {
+                item.BookId,
+                item.SubjectId,
+                item.EditionIdentifier,
+                item.Title,
+                item.Author,
+                item.Publisher,
+                item.Isbn,
+                item.Language,
+                item.PublisherLicenseReference,
+                item.PublisherLicenseExpiresAtUtc,
+                item.SourceDocument,
+                item.SourceUrl,
+                item.SubmittedByUserId,
+                item.SubmittedAtUtc
+            })
+            .ToListAsync(cancellationToken);
+        var pendingPrices = await _db.LibraryRentalPrices
+            .AsNoTracking()
+            .Where(item => item.Status == "PENDING_REVIEW")
+            .OrderBy(item => item.SubmittedAtUtc)
+            .Select(item => new
+            {
+                item.PriceId,
+                item.BookId,
+                item.RentalPriceCents,
+                item.TaxIncludedCents,
+                item.Currency,
+                item.RentalDurationMonths,
+                item.InstallmentCount,
+                item.PaymentPlanEligible,
+                item.CancellationTerms,
+                item.RefundTerms,
+                item.EffectiveFromUtc,
+                item.EffectiveToUtc,
+                item.SubmittedByUserId,
+                item.SubmittedAtUtc
+            })
+            .ToListAsync(cancellationToken);
+        var pendingPremiumProducts = await _db.LibraryPremiumProducts
+            .AsNoTracking()
+            .Where(item => item.Status == "PENDING_REVIEW")
+            .OrderBy(item => item.SubmittedAtUtc)
+            .Select(item => new
+            {
+                item.PremiumProductId,
+                item.DisplayName,
+                item.PriceCents,
+                item.Currency,
+                item.BillingFrequency,
+                item.BillingDurationMonths,
+                item.BenefitsJson,
+                item.Terms,
+                item.EffectiveFromUtc,
+                item.EffectiveToUtc,
+                item.SubmittedByUserId,
+                item.SubmittedAtUtc
+            })
+            .ToListAsync(cancellationToken);
+        return Ok(new { pendingBooks, pendingPrices, pendingPremiumProducts });
     }
 
     /// <summary>
@@ -1518,4 +1896,11 @@ public class AcademicController : ControllerBase
 
     private bool CanAccessUser(string userId) =>
         User.IsInRole(PlatformRoleCodes.PlatformOwner) || User.HasUserId(userId);
+
+    private IActionResult RentalWorkflowError(LibraryRentalWorkflowException exception) =>
+        StatusCode(exception.StatusCode, new
+        {
+            code = exception.Code,
+            message = exception.Message
+        });
 }

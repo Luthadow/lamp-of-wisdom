@@ -30,7 +30,10 @@ public sealed record PremiumPricingSnapshot(
     PremiumBillingFrequency BillingFrequency,
     int BillingDurationMonths,
     IReadOnlyList<string> Benefits,
-    bool IsEligible);
+    bool IsEligible,
+    string Terms = "",
+    DateTimeOffset? EffectiveFromUtc = null,
+    DateTimeOffset? EffectiveToUtc = null);
 
 public sealed record RentalInstallment(int Number, DateOnly DueDate, long AmountCents);
 

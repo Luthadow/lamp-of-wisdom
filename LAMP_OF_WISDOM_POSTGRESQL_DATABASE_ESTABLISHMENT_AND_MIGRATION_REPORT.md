@@ -1,22 +1,26 @@
 # Lamp of Wisdom™ PostgreSQL Database Establishment and Migration Report
 
-**Review date:** 2026-12-23
-**Scope:** Source and environment review, static migration review, and isolated PostgreSQL integration execution
-**Execution status:** All current migrations and classroom PostgreSQL tests ran against a newly initialized, loopback-only PostgreSQL 16 test cluster. No existing schema, application data, or migration history was changed; the temporary `kfms` connection grant and inspection role were removed.
+**Review date:** 2026-12-27
+**Last updated:** 2026-12-27
+**Scope:** Source and environment review, static migration review, isolated PostgreSQL integration execution, email schema and migration-startup guard review, and read-only Railway staging preflight
+**Execution status:** The current 12-migration source chain was applied to a newly created, isolated, loopback-only PostgreSQL 16 test database. Email, backend regression, and classroom PostgreSQL integration tests passed. That temporary database and role were removed, and the test cluster was stopped. Railway staging was read-only inspected: readiness reports a reachable PostgreSQL database and 10 pending migrations, while recent backend logs show the `platform_outbox_events` relation is missing. Railway reports PITR disabled and no existing backup; manual backup creation is unavailable on the current workspace plan. No Railway migration, backup, push, or deployment completed.
 
 ## Executive summary
 
-A fresh PostgreSQL 16 test cluster was initialized separately from the existing WSL cluster. All eight current EF migrations applied successfully to its new database, and the opt-in classroom integration suite passed all eight schema/concurrency/rollback checks. The test database is `lamp_classroom_test_1e33dba4`, hosted on `127.0.0.1:5433` in cluster `classroomtest`.
+A fresh PostgreSQL 16 test cluster was initialized separately from the existing WSL cluster. The original eight-migration chain was subsequently extended by `AddClassroomLiveKitEvidence`, `AddClassroomLiveKitReconciliation`, and two local email migrations. All 12 migrations applied successfully to a newly created isolated database during the latest local test run; the focused email tests, full backend regression suite, and PostgreSQL classroom integration suite passed. The temporary email-test database and role were removed, and the `classroomtest` cluster is currently stopped. The older `lamp_classroom_test_1e33dba4` database recorded during the 2026-12-23 review was not re-inventoried during this follow-up.
 
-This verifies the migration chain and tested classroom behavior on a clean PostgreSQL database; it does **not** verify compatibility with an existing or production database. A separately authorized, metadata-only inspection classified WSL database `kfms` as **UNRELATED DATABASE**: it has a facilities-management/Prisma schema, no EF migration history, and none of the expected Lamp identity, curriculum, or classroom tables. No application rows were read; the existing cluster is stopped. Docker is stopped, and no LiveKit credentials or server are configured; actual LiveKit API connectivity and participant joining remain unverified.
+This verifies the migration chain and tested behavior on a clean PostgreSQL database; it does **not** verify compatibility with an existing or production database. A separately authorized, metadata-only inspection classified WSL database `kfms` as **UNRELATED DATABASE**: it has a facilities-management/Prisma schema, no EF migration history, and none of the expected Lamp identity, curriculum, or classroom tables. No application rows were read; the existing `main` cluster is stopped. Docker is stopped, and no LiveKit credentials or server are configured; actual LiveKit API connectivity and participant joining remain unverified.
 
-Migration `20261223025817_AddIdentityAndCapsCurriculumSchema` was generated and statically reviewed, then applied only as part of the full chain on the fresh, empty test database. It is **not safe to apply to an unknown or populated database as written**. In particular:
+Migration `20261223025817_AddIdentityAndCapsCurriculumSchema` was generated and statically reviewed, then applied only as part of the full chain on fresh, empty test databases. It is **not safe to apply to an unknown or populated database as written**. In particular:
 
-- Existing users receive an empty `AccountNumber`, followed by a unique index on that column.
+- Existing users receive an empty `AccountNumber`, followed by a unique index on that column; multiple existing users can therefore make index creation fail.
 - Existing refresh tokens receive an all-zero `SessionId`, followed by a foreign key to a newly created, initially empty `user_sessions` table.
 - Added user/token foreign keys can fail if legacy rows are orphaned.
+- Seven `InsertData` batches seed curriculum, identity-permission/role, organisation-type, and role-permission reference rows. The CAPS rows are explicitly provisional/unverified and are not approved for selection.
 
 The correct baseline, schema, migration history, backup recoverability, and legacy-data policy for any existing database are unknown. Applying migrations to an existing/shared database remains blocked pending those facts and explicit owner approval. The wider platform data model and production/load verification are also incomplete.
+
+The latest Railway staging preflight confirms that `/health/live` and `/health/ready` return HTTP 200, but `/health/ready` reports 10 pending migrations. Recent backend logs report PostgreSQL SQLSTATE `42P01` for missing `platform_outbox_events`; therefore database connectivity alone is not proof that the deployed schema is usable. The Railway PostgreSQL service has PITR disabled, no schedule, and no existing on-demand backup. A CLI request to create a manual backup was rejected because manual backups are unavailable on the current workspace plan. No database changes were made.
 
 ## Evidence classifications
 
@@ -25,7 +29,9 @@ The correct baseline, schema, migration history, backup recoverability, and lega
 | `VERIFIED_IN_SOURCE` | ASP.NET Core uses EF Core with Npgsql; connection configuration, migration gate, DbContext, migrations, tests, and Compose configuration were inspected. |
 | `VERIFIED_BY_BUILD` | `dotnet ef migrations script 0` built the backend and generated a 614,791-byte review script without connecting to a database. |
 | `VERIFIED_BY_UNIT_TEST` | The existing curriculum test harness exited successfully. It uses EF Core InMemory, not PostgreSQL. |
-| `VERIFIED_BY_POSTGRESQL_TEST` | All eight current migrations applied to a fresh isolated PostgreSQL 16 database; the classroom integration suite passed all eight checks. This is not evidence about any existing database. |
+| `VERIFIED_BY_POSTGRESQL_TEST` | All 12 current local migrations applied to a fresh isolated PostgreSQL 16 database; the classroom PostgreSQL integration suite passed. This is not evidence about any existing database. |
+| `VERIFIED_BY_EMAIL_TEST` | The focused email harness passed 17 checks against isolated local resources; no SMTP provider was contacted. |
+| `VERIFIED_BY_REGRESSION_TEST` | The full backend regression harness passed with its required isolated local PostgreSQL test database. Credential-dependent LiveKit/OpenAI calls were skipped. |
 | `VERIFIED_BY_RESTORE_TEST` | None. No backup restore was performed or verified. |
 | `VERIFIED_BY_APPLICATION_RESTART` | None. Database-backed persistence across a real application restart was not tested. |
 | `PARTIALLY_IMPLEMENTED` | Identity/organisation and CAPS data models and several EF-backed workflows exist; multiple required platform domains have no authoritative persistence model in the inspected `LampDbContext`. |
@@ -37,7 +43,7 @@ The correct baseline, schema, migration history, backup recoverability, and lega
 ### PostgreSQL availability
 
 - **Windows:** No `psql` executable, PostgreSQL Windows service, or listener on port 5432 was found.
-- **WSL Ubuntu:** Existing PostgreSQL 16 `main` cluster on port 5432 was briefly started with its stored configuration for database-name inventory. That configuration binds `listen_addresses='*'` and contains broad host authentication rules (`0.0.0.0/0` and `::/0`); the cluster was stopped as soon as this was observed. For the authorized `kfms` metadata inspection, it was restarted with a runtime-only `127.0.0.1` listener override, then stopped. External reachability was not tested; no configuration was persisted. The temporary `CONNECT` grant and non-superuser role were removed; no application rows, schema, or migration history were changed. A separate PostgreSQL 16 `classroomtest` cluster was created on port 5433, bound only to `127.0.0.1`; it remains online with the fresh test database.
+- **WSL Ubuntu:** Existing PostgreSQL 16 `main` cluster on port 5432 was briefly started with its stored configuration for database-name inventory. That configuration binds `listen_addresses='*'` and contains broad host authentication rules (`0.0.0.0/0` and `::/0`); the cluster was stopped as soon as this was observed. For the authorized `kfms` metadata inspection, it was restarted with a runtime-only `127.0.0.1` listener override, then stopped. External reachability was not tested; no configuration was persisted. The temporary `CONNECT` grant and non-superuser role were removed; no application rows, schema, or migration history were changed. The separate PostgreSQL 16 `classroomtest` cluster uses port 5433 and loopback binding; it was stopped after the latest isolated tests. Its older test-database inventory was not rechecked.
 - **Docker:** Docker CLI version 29.6.1 is installed, but `com.docker.service` is stopped and no Docker Desktop process is running. Docker was not started.
 - **LiveKit:** No local LiveKit server binary, running service, or configured `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` / `LIVEKIT_URL` was available. Token-only checks pass; server connectivity and participant joining were skipped.
 - **Frontend classroom helper:** the former placeholder-JWT and in-memory admission implementation has been removed. The frontend now requests persisted session actions and admission from the authenticated backend; actual LiveKit server acceptance and participant joining remain unverified.
@@ -61,15 +67,15 @@ The correct baseline, schema, migration history, backup recoverability, and lega
 - [`backend/Program.cs`](./backend/Program.cs) registers `LampDbContext` with `UseNpgsql`. Npgsql connection pooling uses its default behavior; no explicit pool configuration was found.
 - [`backend/appsettings.json`](./backend/appsettings.json) and [`backend/appsettings.Development.json`](./backend/appsettings.Development.json) contain no database connection setting. Environment-based configuration is used, avoiding a committed connection string.
 - [`infrastructure/local/docker-compose.yml`](./infrastructure/local/docker-compose.yml) passes `POSTGRES_PASSWORD` through environment configuration. Its health-check command hardcodes the default database/user, and dependent services do not wait on `service_healthy`; those details can become inconsistent when the Compose database/user variables are overridden.
-- `APPLY_DATABASE_MIGRATIONS` is required to enable startup migration execution; it is disabled by default and logs that reviewed migrations should be applied through an approved process. If explicitly enabled, relational providers run `MigrateAsync`; non-relational providers run `EnsureCreatedAsync`.
-- The anonymous `/` route reports the API as online without checking database connectivity. `/health/live` reports process liveness and `/health/ready` checks database connectivity and reports pending migrations when automatic migration is disabled; liveness alone does not establish database readiness.
+- Startup migrations are disabled and cannot be enabled: setting `APPLY_DATABASE_MIGRATIONS=true` now fails startup before database access. The backend does not call `MigrateAsync` or `EnsureCreatedAsync` at startup.
+- The anonymous `/` route reports the API as online without checking database connectivity. `/health/live` reports process liveness and `/health/ready` checks database connectivity and always queries the actual pending migration count; liveness alone does not establish database readiness.
 - A root-level SQLite file is present in the repository. It was not opened or treated as PostgreSQL, a PostgreSQL backup, or evidence of durable PostgreSQL persistence.
 
 ## DbContext and migration inventory
 
-[`backend/Data/LampDbContext.cs`](./backend/Data/LampDbContext.cs) declares 56 explicit application `DbSet` properties in addition to the tables inherited from `IdentityDbContext<LampUser>`.
+[`backend/Data/LampDbContext.cs`](./backend/Data/LampDbContext.cs) currently declares 52 explicit application `DbSet` properties in addition to the tables inherited from `IdentityDbContext<LampUser>`.
 
-The migration directory contains these eight migrations, in order:
+The current working tree contains these 12 migrations, in order. The first ten are in the inspected baseline; the final two are local email migrations not present on that baseline:
 
 1. [`20261222132617_IdentityAndOperationalSchema.cs`](./backend/Data/Migrations/20261222132617_IdentityAndOperationalSchema.cs)
 2. [`20261222134843_PersistUserProfilePreferences.cs`](./backend/Data/Migrations/20261222134843_PersistUserProfilePreferences.cs)
@@ -77,10 +83,14 @@ The migration directory contains these eight migrations, in order:
 4. [`20261222180332_AddParentLearnerLinks.cs`](./backend/Data/Migrations/20261222180332_AddParentLearnerLinks.cs)
 5. [`20261222194428_AddTutorApplications.cs`](./backend/Data/Migrations/20261222194428_AddTutorApplications.cs)
 6. [`20261223025817_AddIdentityAndCapsCurriculumSchema.cs`](./backend/Data/Migrations/20261223025817_AddIdentityAndCapsCurriculumSchema.cs)
-7. [`20261223071005_AddReliablePlatformEventDeliverySchema.cs`](./backend/Data/Migrations/20261223071005_AddReliablePlatformEventDeliverySchema.cs) — applied to the fresh isolated test database only.
-8. [`20261223074827_AddClassroomWorkflowSchema.cs`](./backend/Data/Migrations/20261223074827_AddClassroomWorkflowSchema.cs) — applied to the fresh isolated test database only.
+7. [`20261223071005_AddReliablePlatformEventDeliverySchema.cs`](./backend/Data/Migrations/20261223071005_AddReliablePlatformEventDeliverySchema.cs)
+8. [`20261223074827_AddClassroomWorkflowSchema.cs`](./backend/Data/Migrations/20261223074827_AddClassroomWorkflowSchema.cs)
+9. [`20261223112132_AddClassroomLiveKitEvidence.cs`](./backend/Data/Migrations/20261223112132_AddClassroomLiveKitEvidence.cs)
+10. [`20261223150332_AddClassroomLiveKitReconciliation.cs`](./backend/Data/Migrations/20261223150332_AddClassroomLiveKitReconciliation.cs)
+11. [`20261226181358_AddDurableEmailOutbox.cs`](./backend/Data/Migrations/20261226181358_AddDurableEmailOutbox.cs) — local, email-only.
+12. [`20261226182102_AddEmailTemplateVersion.cs`](./backend/Data/Migrations/20261226182102_AddEmailTemplateVersion.cs) — local, email-only; depends on migration 11.
 
-The EF model snapshot and designer files are present. Generating a script from migration `0` produced 52 `CREATE TABLE` operations and no `DROP TABLE` or `DROP COLUMN` operations in its forward path. That script represents a fresh migration chain; it does not prove the actual database has that baseline or that any migration has been applied. Migration `Down` methods do drop tables/columns and would destroy corresponding data if used to roll back.
+The EF model snapshot and designer files are present. The earlier 614,791-byte script and 52-table count were generated from the source snapshot reviewed on 2026-12-23. The current 12 migration `Up` methods contain 59 `CreateTable` operations; all 12 applied successfully only to the new isolated local test database. Neither result proves that any migration is present or safe on an existing database. Migration `Down` methods do drop tables/columns and would destroy corresponding data if used to roll back.
 
 ### Earlier identity/curriculum migration review
 
@@ -176,28 +186,28 @@ These are gaps in the inspected EF model/persistence paths, not proof that no ot
 - **Fresh PostgreSQL migration/schema/concurrency/rollback checks — `VERIFIED_BY_POSTGRESQL_TEST`:** migrations applied successfully and the classroom integration suite passed on the isolated test database. This was not a restored copy of an existing database.
 - **Existing-database compatibility — `BLOCKED`:** `kfms` was inspected metadata-only and classified as unrelated. No actual Lamp application database was identified, so no claim is made about an existing Lamp database's migration history or schema compatibility.
 - **LiveKit server connectivity and real participant joining — `BLOCKED`:** credentials and a running server were unavailable; connectivity checks were skipped.
-- **Backup/restore and restart tests — `BLOCKED`:** no owner-approved backup or isolated restored database was provided or verified.
+- **Backup/restore and restart tests — `BLOCKED`:** Railway reports PITR disabled and no existing backup or schedule. Manual backup creation was rejected because the current workspace plan does not support it; no restore was tested.
 - **Payment collection, tutor payout, and production email:** not enabled or changed.
 
-## Exact files modified in this task
+## Changes since the original database review
 
-- [`LAMP_OF_WISDOM_POSTGRESQL_DATABASE_ESTABLISHMENT_AND_MIGRATION_REPORT.md`](./LAMP_OF_WISDOM_POSTGRESQL_DATABASE_ESTABLISHMENT_AND_MIGRATION_REPORT.md) — this report.
-- [`backend/Program.cs`](./backend/Program.cs) — added Npgsql retry/command-timeout configuration and anonymous liveness/readiness endpoints that expose database reachability and migration status only.
-- [`infrastructure/local/docker-compose.yml`](./infrastructure/local/docker-compose.yml) — made PostgreSQL readiness govern dependent local service startup and made the database health check use the configured database/user variables.
-- [`.env.example`](./.env.example) — added a guarded placeholder for an optional isolated PostgreSQL integration-test database URL.
-- [`backend/Tests/ClassroomPostgresIntegrationTests.cs`](./backend/Tests/ClassroomPostgresIntegrationTests.cs) — verified expected PostgreSQL schema, concurrency, capacity, revocation, and rollback behavior; the `AspNetUsers` primary-key assertion now matches PostgreSQL's quoted identifier output.
+- The working tree now includes the outbound-email implementation, two email migrations, and the detailed operator runbook in [`docs/email-delivery.md`](./docs/email-delivery.md). These changes remain local and have not been pushed or deployed.
+- [`backend/Program.cs`](./backend/Program.cs) now rejects `APPLY_DATABASE_MIGRATIONS=true` before database access; startup no longer applies migrations. `/health/ready` always reports the actual pending migration count.
+- The 2026-12-23 metadata-only `kfms` inspection and its unrelated-database classification are unchanged.
+- The latest Railway variable-name check found no staging `EMAIL_ENABLED`, `EMAIL_ENCRYPTION_KEY`, `EMAIL_PUBLIC_BASE_URL`, or sender SMTP password variables. Their values were not printed. The authorized test mailbox was supplied privately, but no real SMTP delivery was attempted.
 
-No migration was applied to an existing/shared database. The current migration chain was applied only to the newly initialized `classroomtest` cluster's empty, isolated database; no existing database, migration history, or user data was changed. No commit or push was made during this task.
+No migration was applied to an existing/shared/Railway database. The current 12-migration chain was applied only to a newly created isolated local test database, which was removed after testing. No existing database, migration history, or user data was changed. No commit, push, or deployment was made.
 
 ## Post-remediation verification
 
-- `dotnet build backend/LampOfWisdom.Backend.csproj --no-restore` succeeded after the database diagnostics changes. The build reported six existing async-method warnings in `AiCostGovernanceService`; no build error remains.
+- The latest `dotnet build backend/LampOfWisdom.Backend.csproj -c Release` succeeded with zero warnings and zero errors. An earlier build on 2026-12-23 reported six async-method warnings; those were not reproduced by the latest Release build.
 - `dotnet run --project backend/LampOfWisdom.Backend.csproj --no-build -- --test-curriculum-catalogue` completed successfully. This is a custom InMemory/POCO test harness, not PostgreSQL evidence.
 - Static EF migration SQL was regenerated to `lamp_migrations_from_zero.sql` in the session artifact directory using a dummy design-time connection string. The 614,791-byte script was generated without opening a database connection.
 - The backend was started locally with an intentionally unreachable dummy PostgreSQL target. `/health/live` returned HTTP 200 and `/health/ready` returned HTTP 503 with `database: unreachable`; this verified the endpoint behavior without starting or modifying PostgreSQL.
-- The existing WSL `main` cluster was briefly started with its stored all-interface listener for database-name inventory, then stopped after the bind/authentication settings were observed. It was started again with a loopback-only runtime override for the authorized read-only `kfms` inspection and stopped afterward. No configuration was persisted; the temporary role and `CONNECT` grant were removed. The separate `classroomtest` cluster is online and loopback-only.
-- All current migrations applied to the new test database. `ClassroomPostgresIntegrationTests` passed all eight checks: schema, concurrent acceptance, capacity, duplicate admission, token claims, revocation serialization, concurrent session transitions, and transactional rollback.
-- `LiveKitIntegrationTests` passed all 10 configured local/token checks; its two tests requiring configured credentials and a reachable server were skipped. No real participant join was tested. The frontend self-test now reports PostgreSQL/LiveKit admission as unexecuted until an authenticated persisted session and configured LiveKit test project are available.
+- The existing WSL `main` cluster was briefly started with its stored all-interface listener for database-name inventory, then stopped after the bind/authentication settings were observed. It was started again with a loopback-only runtime override for the authorized read-only `kfms` inspection and stopped afterward. No configuration was persisted; the temporary role and `CONNECT` grant were removed. The separate `classroomtest` cluster was started only for isolated tests and is now stopped.
+- All 12 current migrations applied to a newly created isolated local PostgreSQL database. The focused email harness passed 17 checks; the full backend regression suite passed; the PostgreSQL classroom integration suite passed. The temporary test database and role were removed.
+- The latest full regression run passed its configured LiveKit token checks; tests needing real LiveKit credentials/connectivity and OpenAI credentials were skipped. No real participant join or SMTP delivery was tested.
+- A local startup-guard check confirmed `APPLY_DATABASE_MIGRATIONS=true` is rejected before database access. No migrations were applied to Railway or any existing database.
 - Docker remained stopped.
 
 ## Reliable event delivery and operations — isolated-test status

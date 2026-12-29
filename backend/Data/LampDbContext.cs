@@ -63,11 +63,28 @@ public class LampDbContext : IdentityDbContext<LampUser>
     public DbSet<CurriculumLearningOutcomeEntity> CurriculumLearningOutcomes => Set<CurriculumLearningOutcomeEntity>();
     public DbSet<AssessmentPaperEntity> AssessmentPapers => Set<AssessmentPaperEntity>();
     public DbSet<AssessmentAttemptEntity> AssessmentAttempts => Set<AssessmentAttemptEntity>();
+    public DbSet<LibraryBookEditionEntity> LibraryBookEditions => Set<LibraryBookEditionEntity>();
+    public DbSet<LibraryRentalPriceEntity> LibraryRentalPrices => Set<LibraryRentalPriceEntity>();
+    public DbSet<LibraryPremiumProductEntity> LibraryPremiumProducts => Set<LibraryPremiumProductEntity>();
+    public DbSet<LibraryPremiumSubscriptionEntity> LibraryPremiumSubscriptions => Set<LibraryPremiumSubscriptionEntity>();
+    public DbSet<LibraryRentalCartEntity> LibraryRentalCarts => Set<LibraryRentalCartEntity>();
+    public DbSet<LibraryRentalCartItemEntity> LibraryRentalCartItems => Set<LibraryRentalCartItemEntity>();
+    public DbSet<LibraryRentalCartAddOnEntity> LibraryRentalCartAddOns => Set<LibraryRentalCartAddOnEntity>();
+    public DbSet<LibraryRentalOrderEntity> LibraryRentalOrders => Set<LibraryRentalOrderEntity>();
+    public DbSet<LibraryCommercialOrderLineEntity> LibraryCommercialOrderLines => Set<LibraryCommercialOrderLineEntity>();
+    public DbSet<CommercialEntitlementEntity> CommercialEntitlements => Set<CommercialEntitlementEntity>();
+    public DbSet<LibraryRentalOrderItemEntity> LibraryRentalOrderItems => Set<LibraryRentalOrderItemEntity>();
+    public DbSet<LibraryRentalInstallmentEntity> LibraryRentalInstallments => Set<LibraryRentalInstallmentEntity>();
+    public DbSet<LibraryPaymentAttemptEntity> LibraryPaymentAttempts => Set<LibraryPaymentAttemptEntity>();
+    public DbSet<LibraryPaymentEventEntity> LibraryPaymentEvents => Set<LibraryPaymentEventEntity>();
+    public DbSet<LibraryBookEntitlementEntity> LibraryBookEntitlements => Set<LibraryBookEntitlementEntity>();
     public DbSet<LearnerResearchNotebookEntity> LearnerResearchNotebooks => Set<LearnerResearchNotebookEntity>();
     public DbSet<AcademicIndependenceEvidenceEntity> AcademicIndependenceEvidence => Set<AcademicIndependenceEvidenceEntity>();
     public DbSet<TutorLearnerInvitationEntity> TutorLearnerInvitations => Set<TutorLearnerInvitationEntity>();
     public DbSet<TutorLearnerAssignmentEntity> TutorLearnerAssignments => Set<TutorLearnerAssignmentEntity>();
     public DbSet<ClassroomSessionEntity> ClassroomSessions => Set<ClassroomSessionEntity>();
+    public DbSet<ClassroomLessonPlanEntity> ClassroomLessonPlans => Set<ClassroomLessonPlanEntity>();
+    public DbSet<ClassroomLessonQuestionEntity> ClassroomLessonQuestions => Set<ClassroomLessonQuestionEntity>();
     public DbSet<ClassroomRoomProvisioningEntity> ClassroomRoomProvisionings => Set<ClassroomRoomProvisioningEntity>();
     public DbSet<ClassroomParticipantEntity> ClassroomParticipants => Set<ClassroomParticipantEntity>();
     public DbSet<LiveKitWebhookEventEntity> LiveKitWebhookEvents => Set<LiveKitWebhookEventEntity>();
@@ -76,6 +93,7 @@ public class LampDbContext : IdentityDbContext<LampUser>
     {
         base.OnModelCreating(modelBuilder);
         CurriculumRegistryModelConfiguration.Configure(modelBuilder);
+        LibraryRentalModelConfiguration.Configure(modelBuilder);
 
         modelBuilder.Entity<LampUser>(entity =>
         {
@@ -933,7 +951,45 @@ public class LampDbContext : IdentityDbContext<LampUser>
             entity.HasIndex(e => e.RoomName).IsUnique().HasDatabaseName("ux_classroom_sessions_room");
         });
 
+        modelBuilder.Entity<ClassroomLessonPlanEntity>(entity =>
+        {
+            entity.ToTable("classroom_lesson_plans", table =>
+            {
+                table.HasCheckConstraint(
+                    "ck_classroom_lesson_plan_status",
+                    "\"Status\" IN ('DRAFT', 'PUBLISHED')");
+                table.HasCheckConstraint(
+                    "ck_classroom_lesson_plan_revision",
+                    "\"Revision\" >= 1");
+            });
+            entity.HasKey(item => item.SessionId);
+            entity.Property(item => item.Topic).HasMaxLength(180).IsRequired();
+            entity.Property(item => item.Subtopic).HasMaxLength(180).IsRequired();
+            entity.Property(item => item.TeachingLanguage).HasMaxLength(80).IsRequired();
+            entity.Property(item => item.LearningObjectivesJson).HasColumnType("jsonb").IsRequired();
+            entity.Property(item => item.PreparationInstructions).HasMaxLength(4000).IsRequired();
+            entity.Property(item => item.Status).HasMaxLength(24).IsRequired();
+            entity.Property(item => item.Revision).IsConcurrencyToken();
+            entity.HasOne<ClassroomSessionEntity>().WithOne()
+                .HasForeignKey<ClassroomLessonPlanEntity>(item => item.SessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
 
+        modelBuilder.Entity<ClassroomLessonQuestionEntity>(entity =>
+        {
+            entity.ToTable("classroom_lesson_questions");
+            entity.HasKey(item => item.QuestionId);
+            entity.Property(item => item.LearnerId).HasMaxLength(450).IsRequired();
+            entity.Property(item => item.QuestionText).HasMaxLength(2000).IsRequired();
+            entity.HasOne<ClassroomSessionEntity>().WithMany()
+                .HasForeignKey(item => item.SessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LampUser>().WithMany()
+                .HasForeignKey(item => item.LearnerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(item => new { item.SessionId, item.LearnerId, item.CreatedAtUtc })
+                .HasDatabaseName("idx_classroom_lesson_questions_learner");
+        });
 
         modelBuilder.Entity<ClassroomRoomProvisioningEntity>(entity =>
         {

@@ -232,7 +232,7 @@ export default function TutorApplicationView() {
                 <CardDescription>Application reference {application.applicationId}</CardDescription>
               </div>
               <Badge variant={application.status === 'APPROVED' ? 'default' : 'outline'}>
-                {application.status.replaceAll('_', ' ')}
+                {application.status.replace(/_/g, ' ')}
               </Badge>
             </div>
           </CardHeader>
@@ -247,7 +247,7 @@ export default function TutorApplicationView() {
                 <h2 className="font-semibold">Review updates</h2>
                 {application.reviews.map(review => (
                   <div key={review.reviewId} className="rounded-md bg-slate-50 p-3 text-sm">
-                    <p className="font-medium">{review.decision.replaceAll('_', ' ')} · {new Date(review.createdAtUtc).toLocaleString()}</p>
+                    <p className="font-medium">{review.decision.replace(/_/g, ' ')} · {new Date(review.createdAtUtc).toLocaleString()}</p>
                     <p className="mt-1 whitespace-pre-wrap text-slate-700">{review.notes}</p>
                   </div>
                 ))}

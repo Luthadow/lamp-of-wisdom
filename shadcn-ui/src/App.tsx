@@ -7,6 +7,7 @@ import { StudyProvider } from '@/contexts/StudyContext';
 const LandingPage = lazy(() => import('@/pages/Index'));
 const Login = lazy(() => import('@/pages/Login'));
 const Register = lazy(() => import('@/pages/Register'));
+const AccountEmailAction = lazy(() => import('@/pages/AccountEmailAction'));
 const TermsPage = lazy(() => import('@/pages/LegalPages').then((module) => ({ default: module.TermsPage })));
 const PrivacyPage = lazy(() => import('@/pages/LegalPages').then((module) => ({ default: module.PrivacyPage })));
 const NotFound = lazy(() => import('@/pages/NotFound'));
@@ -16,7 +17,7 @@ const VoiceChat = lazy(() => import('@/pages/VoiceChat'));
 const ContentManager = lazy(() => import('@/pages/ContentManager'));
 const DigitalLibrary = lazy(() => import('@/pages/DigitalLibrary'));
 const PhotoSolver = lazy(() => import('@/components/features/PhotoSolver'));
-const QuestionPaperGenerator = lazy(() => import('@/pages/SubjectFeatureUnavailable'));
+const QuestionPaperGenerator = lazy(() => import('@/pages/AssessmentWorkflow'));
 const AcademicIntelligenceCenter = lazy(() => import('@/components/features/AcademicIntelligenceCenter'));
 const CareerGuidanceView = lazy(() => import('@/components/features/CareerGuidanceView'));
 const GroupStudyHubView = lazy(() => import('@/pages/SubjectFeatureUnavailable'));
@@ -904,6 +905,9 @@ export default function App() {
             <Route path="/" element={<PublicRoute><LandingPage /></PublicRoute>} />
             <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
             <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+            <Route path="/verify-email" element={<AccountEmailAction mode="verify" />} />
+            <Route path="/reset-password" element={<AccountEmailAction mode="reset" />} />
+            <Route path="/forgot-password" element={<AccountEmailAction mode="request-reset" />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
 

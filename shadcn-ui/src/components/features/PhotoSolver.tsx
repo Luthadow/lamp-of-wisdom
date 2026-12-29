@@ -387,7 +387,7 @@ ${solution.steps.map(s => `Step ${s.step}: ${s.description}\nFormula: ${s.formul
                         {sol.timestamp.toLocaleTimeString()} • {sol.subject}
                       </p>
                     </div>
-                    <Badge className="bg-emerald-600 text-white text-[10px]">{sol.confidence}% OCR</Badge>
+                    <Badge className="bg-emerald-600 text-white text-[10px]">{sol.mode.replace(/_/g, ' ')}</Badge>
                   </div>
                 ))}
               </div>

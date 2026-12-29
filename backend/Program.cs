@@ -70,6 +70,12 @@ if (args.Contains("--test-classroom-workflow"))
     return;
 }
 
+if (args.Contains("--test-classroom-lesson-workflow"))
+{
+    await ClassroomLessonWorkflowTests.RunAllTestsAsync();
+    return;
+}
+
 if (args.Contains("--test-classroom-postgres"))
 {
     await ClassroomPostgresIntegrationTests.RunAllTestsAsync();
@@ -184,6 +190,7 @@ builder.Services.AddScoped<ISecurityAuditService, SecurityAuditService>();
 builder.Services.AddScoped<ICurriculumCatalogueService, CurriculumCatalogueService>();
 builder.Services.AddScoped<ICurriculumMapGovernanceService, CurriculumMapGovernanceService>();
 builder.Services.AddScoped<IAssessmentWorkflowService, AssessmentWorkflowService>();
+builder.Services.AddScoped<ILibraryRentalService, LibraryRentalService>();
 builder.Services.Configure<PlatformEventDispatcherOptions>(
     builder.Configuration.GetSection("PlatformEvents"));
 builder.Services.AddDbContext<LampDbContext>(options =>

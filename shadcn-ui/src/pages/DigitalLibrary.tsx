@@ -1,611 +1,693 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useAuth } from '@/contexts/AuthContext';
-import { apiFetch, apiUrl } from '@/lib/api';
-import {
-  BookOpen,
-  Search,
-  ShieldCheck,
-  Lock,
-  Sparkles,
-  CheckCircle2,
-  Clock,
-  FileText,
-  Award,
-  HelpCircle,
-  AlertTriangle,
-  Sun,
-  Moon,
-  Type,
-  List,
-  MessageSquare,
-  ChevronRight,
-  Filter,
-  Loader2
-} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BookOpen, Loader2, ShieldCheck, ShoppingCart, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
+import { useLearnerOfficialSubjects } from '@/hooks/useLearnerOfficialSubjects';
+import { apiFetch, apiUrl } from '@/lib/api';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface Book {
   bookId: string;
+  editionIdentifier: string;
   title: string;
   author: string;
   publisher: string;
   isbn: string;
-  subject: string;
-  grade: string;
+  subjectId: string;
+  subjectName: string;
+  grade: number;
   curriculum: string;
-  annualPriceZAR: number;
-  coverImageUrl: string;
+  academicYear: number;
+  language: string;
   description: string;
+  coverImageUrl: string;
   pageCount: number;
-  isDownloadablePdf: boolean;
+  rentalPriceCents: number;
+  taxIncludedCents: number;
+  currency: string;
+  rentalDurationMonths: number;
+  installmentCount: number;
+  paymentPlanEligible: boolean;
+  cancellationTerms: string;
+  refundTerms: string;
 }
 
-interface ReadingContent {
+interface CartItem {
   bookId: string;
-  chapterTitle: string;
-  readingContentHtml: string;
-  dynamicSecurityWatermark: string;
-  isDownloadable: boolean;
+  addedAtUtc: string;
+  book: Book | null;
+  availabilityIssue?: string | null;
 }
 
-const CHAPTER_CONTENTS: Record<string, string> = {
-  'Chapter 1: Core Fundamentals': `
-    <h2>Chapter 1: Core Fundamentals & Differential Calculus</h2>
-    <p>In this chapter, we explore the foundational rules of differential calculus as required by the CAPS and IEB Grade 12 curriculum frameworks.</p>
-    <h3>1.1 The Definition of a Derivative from First Principles</h3>
-    <p>The derivative of a function <i>f(x)</i> at a point <i>x</i> is defined by the limit:</p>
-    <div style="background:#F3F0F9; padding:12px; border-left:4px solid #44208C; margin:12px 0; font-family:monospace;">
-      f'(x) = lim_{h &rarr; 0} [f(x + h) - f(x)] / h
-    </div>
-    <p>Make sure to simplify the numerator completely before dividing by <i>h</i> and applying the limit as <i>h</i> approaches 0.</p>
-    <h3>1.2 Power Rule & Polynomial Derivatives</h3>
-    <p>For any polynomial term <i>a &middot; x<sup>n</sup></i>, the derivative is given by:</p>
-    <div style="background:#F3F0F9; padding:12px; border-left:4px solid #44208C; margin:12px 0; font-family:monospace;">
-      d/dx [a &middot; x<sup>n</sup>] = a &middot; n &middot; x<sup>n-1</sup>
-    </div>
-  `,
-  'Chapter 2: Analytical Methods': `
-    <h2>Chapter 2: Analytical Geometry & Cubic Polynomials</h2>
-    <p>Analytical methods allow us to solve complex geometric curves using algebraic coordinates.</p>
-    <h3>2.1 Stationary Points & Points of Inflection</h3>
-    <p>To find the stationary points of a cubic function <i>f(x) = ax<sup>3</sup> + bx<sup>2</sup> + cx + d</i>, set <i>f'(x) = 0</i> and solve for <i>x</i>.</p>
-    <p>The nature of stationary points is determined using the second derivative test:</p>
-    <ul>
-      <li>If <i>f''(x) > 0</i>, the stationary point is a local minimum.</li>
-      <li>If <i>f''(x) < 0</i>, the stationary point is a local maximum.</li>
-      <li>If <i>f''(x) = 0</i>, the point is a point of inflection.</li>
-    </ul>
-  `,
-  'Chapter 3: Examination Practice': `
-    <h2>Chapter 3: CAPS & IEB Examination Practice Questions</h2>
-    <p>Work through the following exam-level problems. Solutions can be verified using the Socratic AI Tutor.</p>
-    <div style="background:#F8F6F1; border:1px solid #E2E8F0; padding:16px; border-radius:8px; margin:12px 0;">
-      <p><strong>Question 3.1 (7 Marks):</strong> Given <i>f(x) = 2x<sup>3</sup> - 5x<sup>2</sup> + 4x - 1</i>:</p>
-      <ol type="a">
-        <li>Determine <i>f'(x)</i> using standard differentiation rules.</li>
-        <li>Find the coordinates of the turning points of <i>f(x)</i>.</li>
-        <li>Sketch the graph of <i>f(x)</i> showing all intercepts and turning points.</li>
-      </ol>
-    </div>
-  `,
-  'Chapter 4: Advanced Synthesis': `
-    <h2>Chapter 4: Optimization & Real-World Synthesis Models</h2>
-    <p>Optimization problems involve finding maximum or minimum values of physical parameters subject to constraints (e.g. maximizing area or minimizing surface area).</p>
-    <h3>4.1 Steps to Solve Optimization Problems</h3>
-    <ol>
-      <li>Express the quantity to be optimized in terms of one variable using constraint equations.</li>
-      <li>Find the derivative of the primary equation with respect to that variable.</li>
-      <li>Set the derivative equal to 0 and solve for the optimal variable.</li>
-    </ol>
-  `
-};
+interface Installment {
+  number: number;
+  dueDate: string;
+  amountCents: number;
+}
+
+interface RentalQuoteBook {
+  bookId: string;
+  rentalPriceCents: number;
+  installmentCount: number;
+  installments: Installment[];
+}
+
+interface PaymentMonth {
+  number: number;
+  dueDate: string;
+  amountCents: number;
+}
+
+interface RentalQuote {
+  currency: string;
+  selectedBookCount: number;
+  books: RentalQuoteBook[];
+  bookRentalValueCents: number;
+  includedBookTaxCents: number;
+  combinedMonthlyBookInstallmentCents: number;
+  premiumSelected: boolean;
+  premiumAlreadyActive: boolean;
+  premiumProductId: string | null;
+  premiumDisplayName: string | null;
+  premiumBillingFrequency: 'Monthly' | 'OnceOff' | null;
+  premiumPriceCents: number;
+  premiumFirstPaymentCents: number;
+  premiumMonthlyChargeCents: number;
+  premiumBenefits: string[];
+  firstPaymentAmountCents: number;
+  subsequentMonthlyAmountCents: number;
+  totalContractualAmountCents: number;
+  paymentSchedule: PaymentMonth[];
+}
+
+interface CommercialAddOnLine {
+  productId: string;
+  subjectId: string | null;
+  quantity: number;
+  displayName: string;
+  unitPriceCents: number;
+  lineTotalCents: number;
+  billingType: string;
+  entitlementQuantity: number;
+  durationMinutes: number | null;
+  termsStatus: string;
+}
+
+interface UnifiedPaymentMonth {
+  number: number;
+  dueDate: string;
+  bookAmountCents: number;
+  packageAmountCents: number;
+  oneOffAddOnsCents: number;
+  amountCents: number;
+}
+
+interface UnifiedCheckoutQuote {
+  currency: string;
+  catalogueVersion: string;
+  packageId: string | null;
+  packageName: string | null;
+  packageMonthlyChargeCents: number;
+  packageFeatures: string[];
+  includedAssessmentSetsPerSubject: number;
+  includedVoiceMinutes: number;
+  addOns: CommercialAddOnLine[];
+  oneOffAddOnTotalCents: number;
+  books: RentalQuote | null;
+  bookRentalValueCents: number;
+  firstPaymentAmountCents: number;
+  subsequentMonthlyAmountCents: number;
+  totalContractualAmountCents: number;
+  hasUnboundedMonthlySubscription: boolean;
+  projectedScheduleTotalCents: number;
+  taxPolicyConfigured: boolean;
+  paymentSchedule: UnifiedPaymentMonth[];
+}
+
+interface CommercialCart {
+  cartId: string;
+  updatedAtUtc: string;
+  selectedPackageId: string | null;
+  books: CartItem[];
+  addOns: CommercialAddOnLine[];
+  quote: UnifiedCheckoutQuote | null;
+}
+
+interface CommercialPackage {
+  packageId: string;
+  displayName: string;
+  monthlyPriceCents: number;
+  includedFeatures: string[];
+  includedAssessmentSetsPerSubject: number;
+  includedVoiceMinutes: number;
+}
+
+interface CommercialAddOn {
+  productId: string;
+  displayName: string;
+  description: string;
+  priceCents: number;
+  billingType: string;
+  entitlementQuantity: number;
+  durationMinutes: number | null;
+  requiresSubject: boolean;
+  termsStatus: string;
+}
+
+interface CommercialCatalogue {
+  version: string;
+  salesEnabled: boolean;
+  taxPolicyConfigured: boolean;
+  packages: CommercialPackage[];
+  addOns: CommercialAddOn[];
+}
+
+interface RentalEntitlement {
+  entitlementId: string;
+  bookId: string;
+  title: string;
+  status: string;
+  startsAtUtc: string;
+  expiresAtUtc: string;
+}
+
+interface UnifiedCheckoutOrder {
+  orderId: string;
+  status: string;
+  currency: string;
+  firstPaymentAmountCents: number;
+  subsequentMonthlyAmountCents: number;
+  totalContractualAmountCents: number;
+  termsVersion: string;
+  projectedScheduleTotalCents: number;
+  quote: UnifiedCheckoutQuote;
+  paymentStatus: string;
+  paymentActivationEnabled: boolean;
+}
+
+const termsVersion = 'lamp-commercial-v1';
+
+async function getErrorMessage(response: Response): Promise<string> {
+  const body = await response.json().catch(() => null) as { message?: string } | null;
+  return body?.message ?? `Library request failed (${response.status}).`;
+}
+
+function formatMoney(cents: number, currency: string): string {
+  return new Intl.NumberFormat('en-ZA', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 2,
+  }).format(cents / 100);
+}
+
+function formatDate(value: string): string {
+  return new Intl.DateTimeFormat('en-ZA', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value));
+}
 
 export default function DigitalLibrary() {
   const { user } = useAuth();
+  const {
+    subjects,
+    academicYear,
+    isLoading: isAcademicContextLoading,
+    error: academicContextError,
+  } = useLearnerOfficialSubjects();
   const [books, setBooks] = useState<Book[]>([]);
-  const [myBooks, setMyBooks] = useState<Book[]>([]);
-  const [selectedBook, setSelectedBook] = useState<Book | null>(null);
-  const [readingContent, setReadingContent] = useState<ReadingContent | null>(null);
-  const [activeChapterTitle, setActiveChapterTitle] = useState<string>('Chapter 1: Core Fundamentals');
-  const [activeTab, setActiveTab] = useState<'discover' | 'my_books' | 'reader'>('discover');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [bookshelfFilter, setBookshelfFilter] = useState<'all' | 'reading' | 'completed' | 'expiring'>('all');
-  const [readerTheme, setReaderTheme] = useState<'light' | 'sepia' | 'dark'>('sepia');
-  const [fontSize, setFontSize] = useState<'sm' | 'md' | 'lg'>('md');
-  const [showToc, setShowToc] = useState(true);
-  const [showAiAssistant, setShowAiAssistant] = useState(true);
-  const [isLoading, setIsLoading] = useState(false);
-  const [catalogueError, setCatalogueError] = useState<string | null>(null);
+  const [cart, setCart] = useState<CommercialCart | null>(null);
+  const [commercialCatalogue, setCommercialCatalogue] = useState<CommercialCatalogue | null>(null);
+  const [selectedPackageId, setSelectedPackageId] = useState('');
+  const [paperSubjectId, setPaperSubjectId] = useState('');
+  const [rentals, setRentals] = useState<RentalEntitlement[]>([]);
+  const [order, setOrder] = useState<UnifiedCheckoutOrder | null>(null);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [checkoutKey, setCheckoutKey] = useState<string | null>(null);
 
-  const [aiQuery, setAiQuery] = useState('');
-  const [isAiThinking, setIsAiThinking] = useState(false);
-  const [aiAssistantResponses, setAiAssistantResponses] = useState<{ query: string; response: string }[]>([]);
+  const fetchCart = useCallback(async () => {
+    const response = await apiFetch(apiUrl('/api/v1/commerce/cart'));
+    if (!response.ok) throw new Error(await getErrorMessage(response));
+    const nextCart = await response.json() as CommercialCart;
+    setCart(nextCart);
+    setSelectedPackageId(nextCart.selectedPackageId ?? '');
+  }, []);
 
-  const categories = ['All', 'Mathematics', 'Physical Sciences', 'Life Sciences', 'English', 'Geography', 'History', 'Accounting', 'Computer Science'];
-
-  const fetchCatalogue = useCallback(async () => {
-    try {
-      if (!user?.id) {
-        throw new Error('Sign in to check Digital Library availability.');
-      }
-      const res = await apiFetch(apiUrl(`/api/v1/academic/library/books?learnerId=${encodeURIComponent(user.id)}`));
-      if (!res.ok) {
-        const result = await res.json().catch(() => null) as { message?: string } | null;
-        throw new Error(result?.message ?? `Library catalogue request failed (${res.status}).`);
-      }
-      const data: Book[] = await res.json();
-      setBooks(data);
-      setCatalogueError(null);
-    } catch (err) {
-      setBooks([]);
-      setCatalogueError(err instanceof Error ? err.message : 'Library catalogue request failed.');
+  const load = useCallback(async () => {
+    if (!user?.id) {
+      setError('Sign in to view verified library books and your rental cart.');
+      return;
     }
-  }, [user?.id]);
-
-  const fetchLearnerBooks = useCallback(async () => {
-    try {
-      if (!user?.id) return;
-      const res = await apiFetch(apiUrl(`/api/v1/academic/library/my-books/${encodeURIComponent(user.id)}`));
-      if (!res.ok) {
-        throw new Error(`Learner library request failed (${res.status}).`);
-      }
-      const data: Book[] = await res.json();
-      setMyBooks(data);
-    } catch (err) {
-      console.error('Failed to fetch learner books.', err);
+    if (isAcademicContextLoading) return;
+    if (academicYear === null) {
+      setError(academicContextError ?? 'A verified academic profile is required to browse books.');
+      return;
     }
-  }, [user?.id]);
+    setError(null);
+    try {
+      const [catalogueResponse, rentalsResponse, commercialResponse] = await Promise.all([
+        apiFetch(apiUrl(`/api/v1/academic/library/catalogue/books?academicYear=${academicYear}`)),
+        apiFetch(apiUrl('/api/v1/academic/library/my-rentals')),
+        apiFetch(apiUrl('/api/v1/commerce/catalogue')),
+      ]);
+      if (!catalogueResponse.ok) throw new Error(await getErrorMessage(catalogueResponse));
+      if (!rentalsResponse.ok) throw new Error(await getErrorMessage(rentalsResponse));
+      if (!commercialResponse.ok) throw new Error(await getErrorMessage(commercialResponse));
+      setBooks(await catalogueResponse.json() as Book[]);
+      setRentals(await rentalsResponse.json() as RentalEntitlement[]);
+      setCommercialCatalogue(await commercialResponse.json() as CommercialCatalogue);
+      await fetchCart();
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'The verified library could not be loaded.');
+    }
+  }, [academicContextError, academicYear, fetchCart, isAcademicContextLoading, user?.id]);
 
   useEffect(() => {
-    void fetchCatalogue();
-    void fetchLearnerBooks();
-  }, [fetchCatalogue, fetchLearnerBooks]);
+    void load();
+  }, [load]);
 
-  const handlePurchaseAccess = async (book: Book) => {
-    setIsLoading(true);
+  useEffect(() => {
+    if (!paperSubjectId && subjects.length > 0) {
+      setPaperSubjectId(subjects[0].subjectId);
+    }
+  }, [paperSubjectId, subjects]);
+
+  const bookCount = useMemo(() => cart?.books.length ?? 0, [cart]);
+  const addOnCount = useMemo(
+    () => cart?.addOns.reduce((total, item) => total + item.quantity, 0) ?? 0,
+    [cart],
+  );
+  const paperBundle = commercialCatalogue?.addOns.find((item) => item.productId === 'question_paper_bundle');
+  const tutoringLesson = commercialCatalogue?.addOns.find((item) => item.productId === 'live_tutoring_lesson');
+
+  const addToCart = async (book: Book) => {
+    setBusy(true);
     try {
-      if (!user?.id) {
-        throw new Error('Sign in before purchasing library access.');
-      }
-      const res = await apiFetch(apiUrl(`/api/v1/academic/library/checkout?learnerId=${encodeURIComponent(user.id)}&bookId=${encodeURIComponent(book.bookId)}`), {
-        method: 'POST'
+      const response = await apiFetch(apiUrl('/api/v1/academic/library/cart/items'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bookId: book.bookId }),
       });
-      if (!res.ok) {
-        throw new Error(`Library checkout failed (${res.status}).`);
-      }
-      toast.success(`Annual access purchased for "${book.title}" (R${book.annualPriceZAR}.00/year)!`);
-      if (!myBooks.some(b => b.bookId === book.bookId)) {
-        setMyBooks(prev => [book, ...prev]);
-      }
-      setActiveTab('my_books');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Library checkout failed.');
+      if (!response.ok) throw new Error(await getErrorMessage(response));
+      await fetchCart();
+      setCheckoutKey(null);
+      setOrder(null);
+      setAcceptedTerms(false);
+      toast.success(`${book.title} added to your cart.`);
+    } catch (addError) {
+      toast.error(addError instanceof Error ? addError.message : 'Could not add this book.');
     } finally {
-      setIsLoading(false);
+      setBusy(false);
     }
   };
 
-  const handleOpenReader = async (book: Book) => {
-    setIsLoading(true);
+  const removeFromCart = async (bookId: string) => {
+    setBusy(true);
     try {
-      if (!user?.id) {
-        throw new Error('Sign in before opening library content.');
-      }
-      const res = await apiFetch(apiUrl(`/api/v1/academic/library/reading/${encodeURIComponent(book.bookId)}/content?learnerId=${encodeURIComponent(user.id)}`));
-      if (!res.ok) {
-        throw new Error(`Could not open licensed reading content (${res.status}).`);
-      }
-      const data: ReadingContent = await res.json();
-      setSelectedBook(book);
-      setReadingContent(data);
-      setActiveTab('reader');
-    } catch (err) {
-      setReadingContent(null);
-      toast.error(err instanceof Error ? err.message : 'Could not open library content.');
+      const response = await apiFetch(apiUrl(`/api/v1/academic/library/cart/items/${encodeURIComponent(bookId)}`), {
+        method: 'DELETE',
+      });
+      if (!response.ok) throw new Error(await getErrorMessage(response));
+      await fetchCart();
+      setCheckoutKey(null);
+      setOrder(null);
+      setAcceptedTerms(false);
+    } catch (removeError) {
+      toast.error(removeError instanceof Error ? removeError.message : 'Could not remove this book.');
     } finally {
-      setIsLoading(false);
+      setBusy(false);
     }
   };
 
-  const handleSelectChapter = (chapterTitle: string) => {
-    setActiveChapterTitle(chapterTitle);
-    const chapterHtml = CHAPTER_CONTENTS[chapterTitle] || `<p>Content for ${chapterTitle} is being streamed...</p>`;
-    setReadingContent(prev => prev ? {
-      ...prev,
-      chapterTitle,
-      readingContentHtml: chapterHtml
-    } : null);
-    toast.info(`Loaded ${chapterTitle}`);
+  const updatePackage = async (packageId: string) => {
+    setSelectedPackageId(packageId);
+    setCheckoutKey(null);
+    setOrder(null);
+    setAcceptedTerms(false);
+    setBusy(true);
+    try {
+      const response = await apiFetch(apiUrl('/api/v1/commerce/cart/package'), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ packageId: packageId || null }),
+      });
+      if (!response.ok) throw new Error(await getErrorMessage(response));
+      setCart(await response.json() as CommercialCart);
+    } catch (packageError) {
+      setSelectedPackageId(cart?.selectedPackageId ?? '');
+      toast.error(packageError instanceof Error ? packageError.message : 'Could not select the package.');
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleAskAiAssistant = async () => {
-    if (!aiQuery.trim()) return;
-    const queryText = aiQuery.trim();
-    setAiQuery('');
-    setIsAiThinking(true);
-
-    setTimeout(() => {
-      const aiReply = `Melisa AI: "Regarding '${queryText}' in ${activeChapterTitle}: Remember to apply first principles differentiation rules step-by-step. Focus on taking the limit as h approaches 0 after factoring h out of the numerator."`;
-      setAiAssistantResponses(prev => [{ query: queryText, response: aiReply }, ...prev]);
-      setIsAiThinking(false);
-      toast.success('AI Assistant answered your chapter question!');
-    }, 800);
+  const updateAddOn = async (productId: string, subjectId: string | null, quantity: number) => {
+    setCheckoutKey(null);
+    setOrder(null);
+    setAcceptedTerms(false);
+    setBusy(true);
+    try {
+      const response = await apiFetch(apiUrl('/api/v1/commerce/cart/add-ons'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId, subjectId, quantity }),
+      });
+      if (!response.ok) throw new Error(await getErrorMessage(response));
+      setCart(await response.json() as CommercialCart);
+    } catch (addOnError) {
+      toast.error(addOnError instanceof Error ? addOnError.message : 'Could not update the add-on.');
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const filteredBooks = books.filter(b => {
-    const matchesSearch = b.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      b.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      b.author.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCat = selectedCategory === 'All' || b.subject.toLowerCase().includes(selectedCategory.toLowerCase());
-    return matchesSearch && matchesCat;
-  });
+  const removeAddOn = async (line: CommercialAddOnLine) => {
+    setBusy(true);
+    try {
+      const subjectQuery = line.subjectId ? `?subjectId=${encodeURIComponent(line.subjectId)}` : '';
+      const response = await apiFetch(apiUrl(`/api/v1/commerce/cart/add-ons/${encodeURIComponent(line.productId)}${subjectQuery}`), {
+        method: 'DELETE',
+      });
+      if (!response.ok) throw new Error(await getErrorMessage(response));
+      setCart(await response.json() as CommercialCart);
+      setCheckoutKey(null);
+      setOrder(null);
+      setAcceptedTerms(false);
+    } catch (removeError) {
+      toast.error(removeError instanceof Error ? removeError.message : 'Could not remove the add-on.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
-  if (catalogueError) {
+  const beginCheckout = async () => {
+    if (!cart?.quote || !acceptedTerms) return;
+    setBusy(true);
+    const idempotencyKey = checkoutKey ?? crypto.randomUUID();
+    setCheckoutKey(idempotencyKey);
+    try {
+      const response = await apiFetch(apiUrl('/api/v1/commerce/checkout'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          idempotencyKey,
+          acceptedTerms: true,
+          termsVersion,
+        }),
+      });
+      if (!response.ok) throw new Error(await getErrorMessage(response));
+      setOrder(await response.json() as UnifiedCheckoutOrder);
+    } catch (checkoutError) {
+      toast.error(checkoutError instanceof Error ? checkoutError.message : 'Checkout could not be created.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (error) {
     return (
-      <div className="mx-auto max-w-3xl rounded-xl border border-amber-200 bg-amber-50 p-6 text-slate-900">
-        <h1 className="text-xl font-bold">Digital Library unavailable</h1>
-        <p className="mt-2 text-sm" role="status">{catalogueError}</p>
-        <p className="mt-2 text-sm text-slate-700">No sample books or rental eligibility are shown as real catalogue records.</p>
-      </div>
+      <Card className="mx-auto max-w-3xl border-amber-200 bg-amber-50">
+        <CardHeader>
+          <CardTitle>Verified library unavailable</CardTitle>
+          <CardDescription role="status">{error}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-slate-700">Only approved catalogue records are shown. No sample books, prices, payment confirmations, or reader content are fabricated.</p>
+          <Button className="mt-4" onClick={() => void load()}>Try again</Button>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <div className="space-y-6 text-[#11152B] font-sans">
-      {/* Prestige Academic Header */}
-      <div className="bg-[#11152B] text-white p-6 rounded-xl border-b-4 border-[#C9A34E] shadow-2xl">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <main className="mx-auto max-w-7xl space-y-6 p-4 text-slate-900 md:p-6">
+      <header className="rounded-xl border-b-4 border-amber-500 bg-slate-950 p-5 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-[#C9A34E] font-bold text-xs uppercase tracking-widest mb-1">
-              <ShieldCheck className="h-4 w-4 text-[#C9A34E]" />
-              Digital Library & Publishing Department — Nkanyezi Tech Solutions
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-300">
+              <ShieldCheck className="h-4 w-4" /> Verified curriculum library
             </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white flex items-center gap-3">
-              <BookOpen className="h-8 w-8 text-[#C9A34E]" />
-              Lamp of Wisdom™ International Academic Digital Library
-            </h1>
-            <p className="text-slate-300 text-xs mt-1 max-w-2xl leading-relaxed">
-              Premium educational reading room featuring encrypted chapter streaming, dynamic security watermarking & Socratic AI guidance (Direct PDF/EPUB downloads strictly prohibited).
-            </p>
+            <h1 className="mt-2 text-2xl font-bold">My Lamp Library</h1>
+            <p className="mt-1 text-sm text-slate-300">Books are listed only when verified subject enrolment, approved pricing, and current publisher rights match.</p>
           </div>
-
-          <div className="flex items-center gap-3">
-            <Badge className="bg-[#44208C] text-[#C9A34E] border border-[#C9A34E]/40 px-3 py-2 text-xs font-bold shadow">
-              Annual Book Access: R150.00/year
-            </Badge>
-          </div>
+          <Badge className="flex items-center gap-2 bg-violet-800 px-3 py-2 text-white">
+            <ShoppingCart className="h-4 w-4" /> Unified cart ({bookCount + addOnCount + (cart?.selectedPackageId ? 1 : 0)})
+          </Badge>
         </div>
-      </div>
+      </header>
 
-      {/* Main Workspace Tabs */}
-      <Tabs
-        value={activeTab}
-        onValueChange={(value) => {
-          if (value === 'discover' || value === 'my_books' || value === 'reader') {
-            setActiveTab(value);
-          }
-        }}
-        className="w-full"
-      >
-        <TabsList className="grid grid-cols-3 w-full sm:w-auto bg-white border border-slate-200 shadow-xs p-1 rounded-lg">
-          <TabsTrigger value="discover" className="data-[state=active]:bg-[#44208C] data-[state=active]:text-white text-xs font-semibold">
-            Discover Catalogue ({books.length})
-          </TabsTrigger>
-          <TabsTrigger value="my_books" className="data-[state=active]:bg-[#44208C] data-[state=active]:text-white text-xs font-semibold">
-            My Bookshelf ({myBooks.length})
-          </TabsTrigger>
-          <TabsTrigger value="reader" disabled={!selectedBook} className="data-[state=active]:bg-[#44208C] data-[state=active]:text-white text-xs font-semibold">
-            {selectedBook ? `Reader: ${selectedBook.title.substring(0, 18)}...` : 'Academic Reading Room'}
-          </TabsTrigger>
-        </TabsList>
-
-        {/* Tab 1: Discover Catalogue */}
-        <TabsContent value="discover" className="space-y-6 pt-4">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <div className="relative w-full md:w-80">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-              <Input
-                placeholder="Search by title, subject, author or ISBN..."
-                className="pl-9 bg-slate-50 border-slate-200 text-xs"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-
-            {/* Subject Category Chips */}
-            <ScrollArea className="w-full md:w-auto whitespace-nowrap">
-              <div className="flex gap-1.5 p-1">
-                {categories.map(cat => (
-                  <Button
-                    key={cat}
-                    variant={selectedCategory === cat ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`text-xs h-8 ${selectedCategory === cat ? 'bg-[#44208C] text-white font-bold' : 'border-slate-200 text-slate-700'}`}
-                  >
-                    {cat}
+      <section aria-labelledby="verified-books-heading">
+        <h2 id="verified-books-heading" className="mb-3 text-xl font-semibold">Books matched to your confirmed subjects</h2>
+        {books.length === 0 ? (
+          <p className="rounded-lg border border-dashed p-5 text-sm text-slate-600">No currently approved book editions and rental prices match your verified academic profile.</p>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {books.map((book) => (
+              <Card key={book.bookId} className="flex flex-col">
+                <CardHeader className="pb-3">
+                  <div className="flex gap-3">
+                    {book.coverImageUrl && <img src={book.coverImageUrl} alt="" className="h-28 w-20 rounded border object-cover" />}
+                    <div className="min-w-0">
+                      <Badge variant="outline">{book.curriculum} · Grade {book.grade} · {book.academicYear}</Badge>
+                      <CardTitle className="mt-2 text-base">{book.title}</CardTitle>
+                      <CardDescription>{book.subjectName} · {book.language}</CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="mt-auto space-y-3">
+                  <p className="text-sm text-slate-600">{book.description}</p>
+                  <div className="border-t pt-3 text-sm">
+                    <p className="font-semibold">{formatMoney(book.rentalPriceCents, book.currency)} total rental</p>
+                    <p>{book.installmentCount} monthly instalments · {book.rentalDurationMonths} months reading term</p>
+                    <p className="mt-1 text-xs text-slate-500">Payment and reading-access durations are separate.</p>
+                  </div>
+                  <Button className="w-full bg-violet-800 hover:bg-violet-900" disabled={busy} onClick={() => void addToCart(book)}>
+                    Add rental to cart
                   </Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="cart-heading">
+        <Card>
+          <CardHeader>
+            <CardTitle id="cart-heading" className="flex items-center gap-2"><ShoppingCart className="h-5 w-5" /> One unified checkout</CardTitle>
+            <CardDescription>Package, book rentals, and eligible add-ons share one learner-owned cart and one server-calculated order.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 rounded-lg border p-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <label htmlFor="commercial-package" className="block text-sm font-medium">Monthly package</label>
+                <select
+                  id="commercial-package"
+                  value={selectedPackageId}
+                  disabled={busy}
+                  onChange={(event) => void updatePackage(event.target.value)}
+                  className="w-full rounded-md border bg-white p-2 text-sm"
+                >
+                  <option value="">No package</option>
+                  {(commercialCatalogue?.packages ?? []).map((plan) => (
+                    <option key={plan.packageId} value={plan.packageId}>
+                      {plan.displayName} · {formatMoney(plan.monthlyPriceCents, 'ZAR')} / month
+                    </option>
+                  ))}
+                </select>
+                {selectedPackageId && (() => {
+                  const plan = commercialCatalogue?.packages.find((item) => item.packageId === selectedPackageId);
+                  if (!plan) return null;
+                  return (
+                    <div className="text-xs text-slate-600">
+                      <p>{plan.includedAssessmentSetsPerSubject} assessment sets per confirmed subject; reset period requires approval.</p>
+                      <p>{plan.includedVoiceMinutes} included voice minutes per month.</p>
+                      <p>Included features: {plan.includedFeatures.join(', ').replaceAll('_', ' ')}.</p>
+                    </div>
+                  );
+                })()}
+              </div>
+              <div className="space-y-3">
+                <p className="text-sm font-medium">One-off add-ons</p>
+                <div className="space-y-2 rounded-md bg-slate-50 p-3 text-sm">
+                  <label htmlFor="paper-subject" className="block text-xs text-slate-600">Subject for two-paper bundle</label>
+                  <select
+                    id="paper-subject"
+                    value={paperSubjectId}
+                    disabled={busy || subjects.length === 0}
+                    onChange={(event) => setPaperSubjectId(event.target.value)}
+                    className="w-full rounded-md border bg-white p-2 text-sm"
+                  >
+                    <option value="">Choose a confirmed subject</option>
+                    {subjects.map((subject) => (
+                      <option key={subject.subjectId} value={subject.subjectId}>{subject.subjectName}</option>
+                    ))}
+                  </select>
+                  <Button
+                    variant="outline"
+                    disabled={busy || !paperSubjectId || !paperBundle}
+                    onClick={() => {
+                      const quantity = cart?.addOns.find((item) =>
+                        item.productId === 'question_paper_bundle' && item.subjectId === paperSubjectId)?.quantity ?? 0;
+                      void updateAddOn('question_paper_bundle', paperSubjectId, quantity + 1);
+                    }}
+                  >
+                    Add 2 papers · {paperBundle ? formatMoney(paperBundle.priceCents, 'ZAR') : 'price unavailable'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={busy || !tutoringLesson}
+                    onClick={() => {
+                      const quantity = cart?.addOns.find((item) => item.productId === 'live_tutoring_lesson' && !item.subjectId)?.quantity ?? 0;
+                      void updateAddOn('live_tutoring_lesson', null, quantity + 1);
+                    }}
+                  >
+                    Add 1 tutoring hour · {tutoringLesson ? formatMoney(tutoringLesson.priceCents, 'ZAR') : 'price unavailable'}
+                  </Button>
+                </div>
+                {(commercialCatalogue?.addOns ?? []).map((product) => (
+                  <p key={product.productId} className="text-xs text-slate-500">
+                    {product.description} Terms: {product.termsStatus.toLowerCase().replaceAll('_', ' ')}.
+                  </p>
                 ))}
               </div>
-            </ScrollArea>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredBooks.map((book) => (
-              <Card key={book.bookId} className="bg-white border-slate-200 hover:border-[#C9A34E] hover:shadow-xl transition-all duration-200 flex flex-col justify-between overflow-hidden">
-                <CardHeader className="pb-3 bg-gradient-to-b from-purple-50/40 to-transparent">
-                  <div className="flex gap-4">
-                    <img src={book.coverImageUrl} alt={book.title} className="w-24 h-32 object-cover rounded-md shadow-md border border-slate-200" />
-                    <div className="flex-1">
-                      <Badge variant="outline" className="text-[10px] bg-white border-purple-200 text-purple-900 font-semibold mb-1">
-                        {book.curriculum} • {book.grade}
-                      </Badge>
-                      <CardTitle className="text-sm font-bold text-[#11152B] leading-snug line-clamp-2">{book.title}</CardTitle>
-                      <CardDescription className="text-xs text-slate-600 mt-1">By {book.author}</CardDescription>
-                      <div className="mt-2 text-xs font-semibold text-[#44208C] flex items-center gap-1">
-                        <BookOpen className="h-3.5 w-3.5 text-[#C9A34E]" />
-                        {book.subject} ({book.pageCount} Pages)
-                      </div>
-                    </div>
-                  </div>
-                </CardHeader>
-
-                <CardContent className="space-y-3 pt-2">
-                  <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">{book.description}</p>
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
-                    <div>
-                      <span className="font-extrabold text-sm text-[#11152B]">R{book.annualPriceZAR}.00</span>
-                      <span className="text-[10px] text-slate-500 block">/ year (R12.50/mo equiv.)</span>
-                    </div>
-                    <Button
-                      size="sm"
-                      onClick={() => handlePurchaseAccess(book)}
-                      disabled={isLoading}
-                      className="bg-[#44208C] hover:bg-[#33186B] text-white text-xs font-bold shadow"
-                    >
-                      Buy Annual Access
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </TabsContent>
-
-        {/* Tab 2: My Bookshelf */}
-        <TabsContent value="my_books" className="space-y-6 pt-4">
-          <div className="flex items-center gap-2 bg-white p-3 rounded-xl border border-slate-200">
-            <Filter className="h-4 w-4 text-purple-700 ml-2" />
-            <span className="text-xs font-bold text-slate-700 mr-2">Filter Bookshelf:</span>
-            {(['all', 'reading', 'completed', 'expiring'] as const).map((filter) => (
-              <Button
-                key={filter}
-                variant={bookshelfFilter === filter ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => setBookshelfFilter(filter)}
-                className={`text-xs capitalize h-7 ${bookshelfFilter === filter ? 'bg-[#44208C] text-white font-bold' : 'text-slate-600'}`}
-              >
-                {filter === 'expiring' ? 'Expiring Soon' : filter}
-              </Button>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {myBooks.map((book) => (
-              <Card key={book.bookId} className="bg-white border-purple-200 shadow-md flex flex-col justify-between overflow-hidden">
-                <CardHeader className="pb-3 bg-purple-50/40">
-                  <div className="flex gap-4">
-                    <img src={book.coverImageUrl} alt={book.title} className="w-24 h-32 object-cover rounded-md shadow border border-purple-100" />
-                    <div>
-                      <Badge className="bg-green-600 text-white text-[10px] font-bold mb-1">1-YEAR LICENCE ACTIVE</Badge>
-                      <CardTitle className="text-sm font-bold text-[#11152B] line-clamp-2">{book.title}</CardTitle>
-                      <CardDescription className="text-xs text-slate-600 mt-1">By {book.author}</CardDescription>
-                      <div className="mt-2 text-xs text-slate-500 flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5 text-slate-400" />
-                        Expires: Dec 31, 2027
-                      </div>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-3 pt-3">
-                  <div className="p-2.5 bg-purple-50/70 rounded-md text-[11px] text-purple-950 border border-purple-100 flex items-center gap-2">
-                    <Lock className="h-4 w-4 text-purple-700 shrink-0" />
-                    <span>Encrypted online streaming. Direct PDF/EPUB downloads strictly disabled.</span>
-                  </div>
-                  <Button
-                    onClick={() => handleOpenReader(book)}
-                    className="w-full bg-[#44208C] hover:bg-[#33186B] text-white text-xs font-bold shadow"
-                  >
-                    <BookOpen className="h-4 w-4 mr-2" />
-                    Open Academic Reader
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </TabsContent>
-
-        {/* Tab 3: Academic Reading Room */}
-        <TabsContent value="reader" className="pt-4">
-          {selectedBook && readingContent && (
-            <div className="space-y-4">
-              {/* Reader Controls Toolbar */}
-              <div className="bg-[#11152B] text-white p-3 rounded-xl border-b-2 border-[#C9A34E] flex flex-wrap items-center justify-between gap-3 text-xs shadow-lg">
-                <div className="flex items-center gap-3">
-                  <Button variant="ghost" size="sm" onClick={() => setShowToc(!showToc)} className="text-white hover:bg-slate-800 text-xs">
-                    <List className="h-4 w-4 mr-1 text-[#C9A34E]" />
-                    {showToc ? 'Hide TOC' : 'Show TOC'}
-                  </Button>
-                  <span className="font-bold text-[#C9A34E] hidden sm:inline">{selectedBook.title}</span>
-                </div>
-
-                {/* Theme & Font Size Toggles */}
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-lg border border-slate-700">
-                    <Button
-                      size="sm"
-                      variant={readerTheme === 'light' ? 'secondary' : 'ghost'}
-                      onClick={() => setReaderTheme('light')}
-                      className="h-6 px-2 text-[10px]"
-                    >
-                      <Sun className="h-3 w-3 mr-1" /> Light
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant={readerTheme === 'sepia' ? 'secondary' : 'ghost'}
-                      onClick={() => setReaderTheme('sepia')}
-                      className="h-6 px-2 text-[10px]"
-                    >
-                      Sepia
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant={readerTheme === 'dark' ? 'secondary' : 'ghost'}
-                      onClick={() => setReaderTheme('dark')}
-                      className="h-6 px-2 text-[10px]"
-                    >
-                      <Moon className="h-3 w-3 mr-1" /> Dark
-                    </Button>
-                  </div>
-
-                  <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-lg border border-slate-700">
-                    <Type className="h-3.5 w-3.5 text-slate-400 ml-1" />
-                    <Button size="sm" variant={fontSize === 'sm' ? 'secondary' : 'ghost'} onClick={() => setFontSize('sm')} className="h-6 px-1.5 text-[10px]">S</Button>
-                    <Button size="sm" variant={fontSize === 'md' ? 'secondary' : 'ghost'} onClick={() => setFontSize('md')} className="h-6 px-1.5 text-[10px]">M</Button>
-                    <Button size="sm" variant={fontSize === 'lg' ? 'secondary' : 'ghost'} onClick={() => setFontSize('lg')} className="h-6 px-1.5 text-[10px]">L</Button>
-                  </div>
-
-                  <Button variant="ghost" size="sm" onClick={() => setShowAiAssistant(!showAiAssistant)} className="text-white hover:bg-slate-800 text-xs">
-                    <Sparkles className="h-4 w-4 mr-1 text-[#C9A34E]" />
-                    AI Assistant
-                  </Button>
-                </div>
-              </div>
-
-              {/* Watermark Banner */}
-              <div className="bg-amber-100/90 border border-amber-300 px-4 py-2 rounded-lg text-[11px] font-mono text-amber-950 flex items-center justify-between shadow-xs">
-                <span className="flex items-center gap-2 font-semibold">
-                  <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0" />
-                  {readingContent.dynamicSecurityWatermark}
-                </span>
-                <Badge className="bg-red-700 text-white font-bold text-[10px]">NO DOWNLOADS</Badge>
-              </div>
-
-              {/* Reader Grid Layout */}
-              <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-                {/* TOC Side Panel with Working Chapter Selection */}
-                {showToc && (
-                  <Card className="bg-white border-slate-200 shadow-md">
-                    <CardHeader className="pb-3 border-b border-slate-100">
-                      <CardTitle className="text-xs font-bold uppercase tracking-wider text-[#44208C] flex items-center gap-1.5">
-                        <List className="h-4 w-4" /> Table of Contents
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="p-3 text-xs space-y-2">
-                      {[
-                        'Chapter 1: Core Fundamentals',
-                        'Chapter 2: Analytical Methods',
-                        'Chapter 3: Examination Practice',
-                        'Chapter 4: Advanced Synthesis'
-                      ].map((chTitle) => (
-                        <div
-                          key={chTitle}
-                          onClick={() => handleSelectChapter(chTitle)}
-                          className={`p-2 rounded cursor-pointer transition-colors flex items-center justify-between ${
-                            activeChapterTitle === chTitle
-                              ? 'bg-purple-50 font-bold text-[#44208C] border border-purple-100'
-                              : 'hover:bg-slate-50 text-slate-700'
-                          }`}
-                        >
-                          <span>{chTitle}</span>
-                          <ChevronRight className={`h-3.5 w-3.5 ${activeChapterTitle === chTitle ? 'text-[#44208C]' : 'text-slate-400'}`} />
-                        </div>
-                      ))}
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* Central Reading Canvas */}
-                <Card className={`lg:col-span-${showToc && showAiAssistant ? '2' : showToc || showAiAssistant ? '3' : '4'} border-slate-300 shadow-xl ${
-                  readerTheme === 'dark' ? 'bg-[#11152B] text-slate-100 border-slate-800' :
-                  readerTheme === 'sepia' ? 'bg-[#F8F6F1] text-amber-950 border-amber-200' :
-                  'bg-white text-slate-900'
-                }`}>
-                  <CardContent className="p-6 md:p-8">
-                    <ScrollArea className="h-[580px] pr-4">
-                      <div className={`prose max-w-none leading-relaxed ${
-                        fontSize === 'sm' ? 'text-xs' : fontSize === 'lg' ? 'text-base' : 'text-sm'
-                      }`}
-                      dangerouslySetInnerHTML={{ __html: readingContent.readingContentHtml }}
-                      />
-                    </ScrollArea>
-                  </CardContent>
-                </Card>
-
-                {/* AI Tutor Assistant Panel with Working Chat Handler */}
-                {showAiAssistant && (
-                  <Card className="bg-white border-purple-200 shadow-md">
-                    <CardHeader className="pb-3 border-b border-purple-100 bg-purple-50/50">
-                      <CardTitle className="text-xs font-bold uppercase tracking-wider text-[#44208C] flex items-center gap-1.5">
-                        <Sparkles className="h-4 w-4 text-[#C9A34E]" /> AI Reading Assistant
-                      </CardTitle>
-                      <CardDescription className="text-[11px] text-slate-600">
-                        Ask Melisa or Ralph about {activeChapterTitle}.
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="p-4 space-y-3 text-xs">
-                      <ScrollArea className="h-44 space-y-2 pr-2">
-                        <div className="p-2.5 bg-purple-50 rounded-lg border border-purple-100 text-purple-950 text-[11px]">
-                          <strong>Melisa AI:</strong> "I can explain any equation in {activeChapterTitle}. Type your query below."
-                        </div>
-                        {aiAssistantResponses.map((item, idx) => (
-                          <div key={idx} className="space-y-1 my-2">
-                            <div className="p-2 bg-slate-100 rounded text-slate-800 text-[11px]"><strong>You:</strong> {item.query}</div>
-                            <div className="p-2.5 bg-purple-50 rounded text-purple-950 text-[11px] border border-purple-100">{item.response}</div>
-                          </div>
-                        ))}
-                      </ScrollArea>
-
-                      <div className="space-y-2 pt-2 border-t">
-                        <Input
-                          placeholder="Ask AI about this chapter..."
-                          value={aiQuery}
-                          onChange={e => setAiQuery(e.target.value)}
-                          onKeyPress={e => e.key === 'Enter' && handleAskAiAssistant()}
-                          className="text-xs bg-slate-50"
-                        />
-                        <Button
-                          size="sm"
-                          onClick={handleAskAiAssistant}
-                          disabled={isAiThinking || !aiQuery.trim()}
-                          className="w-full bg-[#44208C] hover:bg-[#33186B] text-white font-bold text-xs"
-                        >
-                          {isAiThinking ? (
-                            <>
-                              <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> Thinking...
-                            </>
-                          ) : (
-                            <>
-                              <MessageSquare className="h-3.5 w-3.5 mr-1.5" /> Ask AI Assistant
-                            </>
-                          )}
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-              </div>
             </div>
-          )}
-        </TabsContent>
-      </Tabs>
-    </div>
+
+            {(cart?.books ?? []).map((item) => {
+              const bookQuote = cart?.quote?.books?.books.find((quoteBook) => quoteBook.bookId === item.bookId);
+              return (
+                <div key={item.bookId} className="flex flex-wrap items-start justify-between gap-3 border-b pb-3">
+                  <div>
+                    <p className="font-medium">{item.book?.title ?? item.bookId}</p>
+                    {item.book ? (
+                      <>
+                        <p className="text-sm text-slate-600">
+                          {formatMoney(item.book.rentalPriceCents, item.book.currency)} · {item.book.installmentCount} payments · {item.book.rentalDurationMonths} month rental
+                        </p>
+                        <p className="text-xs text-slate-600">Cancellation: {item.book.cancellationTerms}</p>
+                        <p className="text-xs text-slate-600">Refunds: {item.book.refundTerms}</p>
+                        {bookQuote && <p className="text-xs text-slate-600">Schedule: {bookQuote.installments.map((part) => formatMoney(part.amountCents, item.book!.currency)).join(' · ')}</p>}
+                      </>
+                    ) : <p className="text-sm text-amber-700">{item.availabilityIssue ?? 'This edition is no longer eligible.'}</p>}
+                  </div>
+                  <Button variant="outline" size="sm" disabled={busy} onClick={() => void removeFromCart(item.bookId)} aria-label={`Remove ${item.book?.title ?? 'book'} from cart`}>
+                    <Trash2 className="mr-1 h-4 w-4" /> Remove
+                  </Button>
+                </div>
+              );
+            })}
+
+            {(cart?.addOns ?? []).map((line) => (
+              <div key={`${line.productId}:${line.subjectId ?? ''}`} className="flex flex-wrap items-start justify-between gap-3 border-b pb-3">
+                <div>
+                  <p className="font-medium">{line.displayName}{line.subjectId ? ` · ${subjects.find((subject) => subject.subjectId === line.subjectId)?.subjectName ?? line.subjectId}` : ''}</p>
+                  <p className="text-sm text-slate-600">
+                    {line.quantity} × {formatMoney(line.unitPriceCents, cart?.quote?.currency ?? 'ZAR')} · {line.entitlementQuantity} {line.productId === 'question_paper_bundle' ? 'papers' : 'lesson(s)'}
+                    {line.durationMinutes ? ` · ${line.durationMinutes} minutes each` : ''} · charged once
+                  </p>
+                  <p className="text-xs text-amber-700">Purchase terms: {line.termsStatus.toLowerCase().replaceAll('_', ' ')}.</p>
+                </div>
+                <Button variant="outline" size="sm" disabled={busy} onClick={() => void removeAddOn(line)}>
+                  <Trash2 className="mr-1 h-4 w-4" /> Remove
+                </Button>
+              </div>
+            ))}
+
+            {cart?.quote && (
+              <div className="grid gap-4 rounded-lg bg-slate-50 p-4 md:grid-cols-2">
+                <div className="space-y-1 text-sm">
+                  {cart.quote.packageName && (
+                    <p>{cart.quote.packageName}: <strong>{formatMoney(cart.quote.packageMonthlyChargeCents, cart.quote.currency)} monthly</strong></p>
+                  )}
+                  <p>Book rental value: <strong>{formatMoney(cart.quote.bookRentalValueCents, cart.quote.currency)}</strong></p>
+                  <p>One-off add-ons: <strong>{formatMoney(cart.quote.oneOffAddOnTotalCents, cart.quote.currency)}</strong></p>
+                  <p>Book instalment in first payment: <strong>{formatMoney(cart.quote.books?.combinedMonthlyBookInstallmentCents ?? 0, cart.quote.currency)}</strong></p>
+                  <p>Tax: {cart.quote.taxPolicyConfigured ? 'included as shown in approved catalogue prices' : 'not configured; no tax amount is asserted'}</p>
+                  <p className="pt-2 font-semibold">First payment: {formatMoney(cart.quote.firstPaymentAmountCents, cart.quote.currency)}</p>
+                  <p>Subsequent payment: {formatMoney(cart.quote.subsequentMonthlyAmountCents, cart.quote.currency)}</p>
+                  {cart.quote.hasUnboundedMonthlySubscription ? (
+                    <p className="text-xs text-amber-700">The package recurs monthly. Its cancellation terms are not approved, so a fixed contractual total cannot be stated.</p>
+                  ) : (
+                    <p>Fixed contractual amount: {formatMoney(cart.quote.totalContractualAmountCents, cart.quote.currency)}</p>
+                  )}
+                  <p className="text-xs text-slate-500">Displayed schedule projection: {formatMoney(cart.quote.projectedScheduleTotalCents, cart.quote.currency)}; this is not a fixed subscription commitment.</p>
+                  {cart.quote.books?.books.map((book) => {
+                    const finalPayment = book.installments[book.installments.length - 1];
+                    return (
+                      <p key={book.bookId} className="text-xs text-slate-600">
+                        {book.bookId} final instalment: {formatMoney(finalPayment.amountCents, cart.quote!.currency)}.
+                      </p>
+                    );
+                  })}
+                  {cart.quote.paymentSchedule.map((month) => (
+                    <p key={month.number} className="text-xs text-slate-600">
+                      Payment {month.number} ({formatDate(month.dueDate)}): {formatMoney(month.amountCents, cart.quote!.currency)}
+                    </p>
+                  ))}
+                </div>
+                <div className="space-y-3">
+                  <p className="text-sm font-semibold">Package and add-on selections</p>
+                  <p className="text-xs text-slate-600">The server revalidates each line and stores an immutable price snapshot with the order.</p>
+                  {!commercialCatalogue?.salesEnabled && (
+                    <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                      Commercial checkout is disabled. Prices are for calculation only; purchase terms and tax treatment are not approved.
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {cart?.quote && (
+              <>
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" checked={acceptedTerms} onChange={(event) => { setAcceptedTerms(event.target.checked); setCheckoutKey(null); setOrder(null); }} className="mt-1" />
+                  <span>I acknowledge this is a quote-only review, not consent to purchase or payment authorization. Saving it does not charge me or activate any entitlement.</span>
+                </label>
+                <Button onClick={() => void beginCheckout()} disabled={busy || !acceptedTerms} className="w-full bg-violet-800 hover:bg-violet-900 md:w-auto">
+                  {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Save unified checkout order
+                </Button>
+              </>
+            )}
+
+            {order && (
+              <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm">
+                <p className="font-semibold">Order {order.orderId} saved · {order.status}</p>
+                <p>First payment: {formatMoney(order.firstPaymentAmountCents, order.currency)}</p>
+                <p>Next monthly payment: {formatMoney(order.subsequentMonthlyAmountCents, order.currency)}</p>
+                <p>Payment activation: {order.paymentActivationEnabled ? 'enabled' : 'disabled'}. No payment was taken and all purchase entitlements remain pending.</p>
+              </div>
+            )}
+
+            <p className="text-xs text-slate-500">
+              No charge or feature activation occurs here. A verified provider settlement and approved package/add-on terms are required before any purchase can grant access.
+            </p>
+          </CardContent>
+        </Card>
+      </section>
+
+      <section aria-labelledby="rentals-heading">
+        <h2 id="rentals-heading" className="mb-3 text-xl font-semibold">My rentals</h2>
+        {rentals.length === 0 ? (
+          <p className="rounded-lg border border-dashed p-5 text-sm text-slate-600">No active paid rentals.</p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {rentals.map((rental) => (
+              <Card key={rental.entitlementId}>
+                <CardContent className="flex items-center gap-3 p-4">
+                  <BookOpen className="h-5 w-5 text-violet-800" />
+                  <div>
+                    <p className="font-semibold">{rental.title}</p>
+                    <p className="text-xs text-slate-600">Access expires {formatDate(rental.expiresAtUtc)}</p>
+                    <p className="text-xs text-amber-700">Protected reader is unavailable until a licensed content provider is configured.</p>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
   );
 }

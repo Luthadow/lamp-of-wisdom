@@ -141,7 +141,7 @@ export default function TutorOperations() {
         throw await responseError(response);
       }
 
-      toast.success(`Application review recorded: ${decision.replaceAll('_', ' ').toLowerCase()}.`);
+      toast.success(`Application review recorded: ${decision.replace(/_/g, ' ').toLowerCase()}.`);
       await loadApplications();
     } catch (reviewError) {
       toast.error(reviewError instanceof Error ? reviewError.message : 'Unable to record the application review.');
@@ -208,7 +208,7 @@ export default function TutorOperations() {
                     <p className="text-xs text-slate-500">{application.country}, {application.region} · Applied {application.submittedAtUtc ? new Date(application.submittedAtUtc).toLocaleString() : 'not yet submitted'}</p>
                   </div>
                   <Badge variant={application.status === 'APPROVED' ? 'default' : 'outline'}>
-                    {application.status.replaceAll('_', ' ')}
+                    {application.status.replace(/_/g, ' ')}
                   </Badge>
                 </div>
 
@@ -288,7 +288,7 @@ export default function TutorOperations() {
                     <ul className="mt-2 space-y-2">
                       {application.reviews.map(review => (
                         <li key={review.reviewId} className="rounded-md bg-slate-50 p-3 text-sm">
-                          <p className="font-medium">{review.decision.replaceAll('_', ' ')} · {new Date(review.createdAtUtc).toLocaleString()}</p>
+                          <p className="font-medium">{review.decision.replace(/_/g, ' ')} · {new Date(review.createdAtUtc).toLocaleString()}</p>
                           <p className="mt-1 whitespace-pre-wrap text-slate-700">{review.notes}</p>
                         </li>
                       ))}

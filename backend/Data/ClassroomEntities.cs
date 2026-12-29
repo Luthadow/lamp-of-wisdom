@@ -92,6 +92,36 @@ public sealed class ClassroomSessionEntity
     public int Revision { get; set; } = 1;
 }
 
+public static class ClassroomLessonPlanStatuses
+{
+    public const string Draft = "DRAFT";
+    public const string Published = "PUBLISHED";
+}
+
+public sealed class ClassroomLessonPlanEntity
+{
+    public Guid SessionId { get; set; }
+    public string Topic { get; set; } = string.Empty;
+    public string Subtopic { get; set; } = string.Empty;
+    public string TeachingLanguage { get; set; } = string.Empty;
+    public string LearningObjectivesJson { get; set; } = "[]";
+    public string PreparationInstructions { get; set; } = string.Empty;
+    public string Status { get; set; } = ClassroomLessonPlanStatuses.Draft;
+    public DateTimeOffset CreatedAtUtc { get; set; }
+    public DateTimeOffset UpdatedAtUtc { get; set; }
+    public DateTimeOffset? PublishedAtUtc { get; set; }
+    public int Revision { get; set; } = 1;
+}
+
+public sealed class ClassroomLessonQuestionEntity
+{
+    public Guid QuestionId { get; set; } = Guid.NewGuid();
+    public Guid SessionId { get; set; }
+    public string LearnerId { get; set; } = string.Empty;
+    public string QuestionText { get; set; } = string.Empty;
+    public DateTimeOffset CreatedAtUtc { get; set; }
+}
+
 public sealed class ClassroomRoomProvisioningEntity
 {
     public Guid SessionId { get; set; }

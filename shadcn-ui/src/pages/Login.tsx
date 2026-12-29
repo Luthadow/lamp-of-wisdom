@@ -142,6 +142,12 @@ export default function Login() {
                 </div>
               </div>
 
+              <div className="text-right">
+                <Link to="/forgot-password" className="text-xs font-semibold text-[#44208C] hover:underline">
+                  Forgot your password?
+                </Link>
+              </div>
+
               <Button
                 type="submit"
                 className="w-full bg-[#44208C] hover:bg-[#33186B] text-white font-extrabold text-sm py-2.5 rounded-xl shadow-md transition-all"

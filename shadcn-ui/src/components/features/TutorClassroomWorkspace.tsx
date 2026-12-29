@@ -87,6 +87,46 @@ interface AttendanceRegister {
   participants: AttendanceParticipant[];
 }
 
+interface LessonQuestion {
+  questionId: string;
+  learnerId: string;
+  questionText: string;
+  createdAtUtc: string;
+}
+
+interface LessonWorkspace {
+  sessionId: string;
+  title: string;
+  subjectId: string;
+  canonicalSubjectId: string;
+  curriculum: string;
+  curriculumVersion: string;
+  grade: number;
+  academicYear: number;
+  sessionStatus: string;
+  startsAtUtc: string;
+  durationMinutes: number;
+  lessonPlan: {
+    topic: string;
+    subtopic: string;
+    teachingLanguage: string;
+    learningObjectives: string[];
+    preparationInstructions: string;
+    status: string;
+    updatedAtUtc: string;
+    publishedAtUtc: string | null;
+  } | null;
+  questions: LessonQuestion[];
+}
+
+interface LessonPlanDraft {
+  topic: string;
+  subtopic: string;
+  teachingLanguage: string;
+  learningObjectives: string;
+  preparationInstructions: string;
+}
+
 const academicYear = new Date().getFullYear();
 
 function localDateTimeValue(date: Date): string {
@@ -109,6 +149,8 @@ export default function TutorClassroomWorkspace() {
   const [assignments, setAssignments] = useState<TutorAssignment[]>([]);
   const [participants, setParticipants] = useState<Record<string, AdmissionRecord[]>>({});
   const [attendance, setAttendance] = useState<Record<string, AttendanceRegister>>({});
+  const [lessonWorkspaces, setLessonWorkspaces] = useState<Record<string, LessonWorkspace>>({});
+  const [lessonDrafts, setLessonDrafts] = useState<Record<string, LessonPlanDraft>>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -117,6 +159,7 @@ export default function TutorClassroomWorkspace() {
   const [busySessionId, setBusySessionId] = useState<string | null>(null);
   const [participantSessionId, setParticipantSessionId] = useState<string | null>(null);
   const [attendanceSessionId, setAttendanceSessionId] = useState<string | null>(null);
+  const [lessonBusyId, setLessonBusyId] = useState<string | null>(null);
   const [revokingUserId, setRevokingUserId] = useState<string | null>(null);
   const [admission, setAdmission] = useState<LiveKitAdmission | null>(null);
   const [subjectId, setSubjectId] = useState('');
@@ -287,6 +330,79 @@ export default function TutorClassroomWorkspace() {
       toast.error(attendanceError instanceof Error ? attendanceError.message : 'Unable to load verified attendance.');
     } finally {
       setAttendanceSessionId(null);
+    }
+  };
+
+  const loadLessonWorkspace = async (sessionId: string) => {
+    setLessonBusyId(sessionId);
+    try {
+      const response = await apiFetch(apiUrl(`/api/v1/classroom/sessions/${encodeURIComponent(sessionId)}/lesson`));
+      const workspace = await readResponse<LessonWorkspace>(response, 'Loading lesson workspace');
+      setLessonWorkspaces(current => ({ ...current, [sessionId]: workspace }));
+      setLessonDrafts(current => ({
+        ...current,
+        [sessionId]: workspace.lessonPlan
+          ? {
+            topic: workspace.lessonPlan.topic,
+            subtopic: workspace.lessonPlan.subtopic,
+            teachingLanguage: workspace.lessonPlan.teachingLanguage,
+            learningObjectives: workspace.lessonPlan.learningObjectives.join('\n'),
+            preparationInstructions: workspace.lessonPlan.preparationInstructions
+          }
+          : current[sessionId] ?? {
+            topic: '',
+            subtopic: '',
+            teachingLanguage: 'English',
+            learningObjectives: '',
+            preparationInstructions: ''
+          }
+      }));
+    } catch (lessonError) {
+      toast.error(lessonError instanceof Error ? lessonError.message : 'Unable to load lesson workspace.');
+    } finally {
+      setLessonBusyId(null);
+    }
+  };
+
+  const saveLessonPlan = async (sessionId: string) => {
+    const draft = lessonDrafts[sessionId];
+    if (!draft) return;
+    setLessonBusyId(sessionId);
+    try {
+      const response = await apiFetch(apiUrl(`/api/v1/classroom/sessions/${encodeURIComponent(sessionId)}/lesson/plan`), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          topic: draft.topic,
+          subtopic: draft.subtopic,
+          teachingLanguage: draft.teachingLanguage,
+          learningObjectives: draft.learningObjectives.split('\n').map(item => item.trim()).filter(Boolean),
+          preparationInstructions: draft.preparationInstructions
+        })
+      });
+      const workspace = await readResponse<LessonWorkspace>(response, 'Saving lesson plan');
+      setLessonWorkspaces(current => ({ ...current, [sessionId]: workspace }));
+      toast.success('Draft saved. Learners will not see it until you publish.');
+    } catch (lessonError) {
+      toast.error(lessonError instanceof Error ? lessonError.message : 'Unable to save lesson plan.');
+    } finally {
+      setLessonBusyId(null);
+    }
+  };
+
+  const publishLessonPlan = async (sessionId: string) => {
+    setLessonBusyId(sessionId);
+    try {
+      const response = await apiFetch(apiUrl(`/api/v1/classroom/sessions/${encodeURIComponent(sessionId)}/lesson/publish`), {
+        method: 'POST'
+      });
+      const workspace = await readResponse<LessonWorkspace>(response, 'Publishing lesson plan');
+      setLessonWorkspaces(current => ({ ...current, [sessionId]: workspace }));
+      toast.success('Lesson plan published to assigned learners.');
+    } catch (lessonError) {
+      toast.error(lessonError instanceof Error ? lessonError.message : 'Unable to publish lesson plan.');
+    } finally {
+      setLessonBusyId(null);
     }
   };
 
@@ -496,6 +612,96 @@ export default function TutorClassroomWorkspace() {
                       </p>
                     </div>
                   )}
+                  <div className="mt-4 border-t pt-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="font-medium">Shared lesson preparation</h4>
+                        <p className="text-xs text-muted-foreground">
+                          Plan topics and objectives here; learners can view the same published plan and submit their own questions.
+                        </p>
+                      </div>
+                      <Button type="button" size="sm" variant="outline" disabled={lessonBusyId === session.sessionId} onClick={() => void loadLessonWorkspace(session.sessionId)}>
+                        {lessonBusyId === session.sessionId ? 'Loading…' : lessonWorkspaces[session.sessionId] ? 'Reload lesson' : 'Open lesson plan'}
+                      </Button>
+                    </div>
+                    {lessonWorkspaces[session.sessionId] && lessonDrafts[session.sessionId] && (() => {
+                      const workspace = lessonWorkspaces[session.sessionId];
+                      const draft = lessonDrafts[session.sessionId];
+                      const published = workspace.lessonPlan?.status === 'PUBLISHED';
+                      const setDraftField = (field: keyof LessonPlanDraft, value: string) => {
+                        setLessonDrafts(current => ({
+                          ...current,
+                          [session.sessionId]: { ...current[session.sessionId], [field]: value }
+                        }));
+                      };
+                      return (
+                        <div className="mt-3 space-y-3 rounded-md bg-muted/40 p-3">
+                          {published && <p className="text-sm font-medium text-green-700">Published to assigned learners</p>}
+                          {published && workspace.lessonPlan && (
+                            <div className="rounded border bg-background p-3 text-sm">
+                              <p className="font-medium">
+                                {workspace.lessonPlan.topic}
+                                {workspace.lessonPlan.subtopic ? ` · ${workspace.lessonPlan.subtopic}` : ''}
+                              </p>
+                              <p className="text-xs text-muted-foreground">Teaching language: {workspace.lessonPlan.teachingLanguage}</p>
+                              <ul className="ml-5 mt-2 list-disc">
+                                {workspace.lessonPlan.learningObjectives.map((objective, index) => (
+                                  <li key={`${session.sessionId}-published-objective-${index}`}>{objective}</li>
+                                ))}
+                              </ul>
+                              {workspace.lessonPlan.preparationInstructions && (
+                                <p className="mt-2 whitespace-pre-wrap">{workspace.lessonPlan.preparationInstructions}</p>
+                              )}
+                            </div>
+                          )}
+                          {!published && (
+                            <>
+                              <label className="grid gap-1 text-sm">
+                                Topic
+                                <input className="h-9 rounded-md border bg-background px-3" value={draft.topic} onChange={event => setDraftField('topic', event.target.value)} maxLength={180} />
+                              </label>
+                              <label className="grid gap-1 text-sm">
+                                Lesson or subtopic
+                                <input className="h-9 rounded-md border bg-background px-3" value={draft.subtopic} onChange={event => setDraftField('subtopic', event.target.value)} maxLength={180} />
+                              </label>
+                              <label className="grid gap-1 text-sm">
+                                Teaching language
+                                <input className="h-9 rounded-md border bg-background px-3" value={draft.teachingLanguage} onChange={event => setDraftField('teachingLanguage', event.target.value)} maxLength={80} />
+                              </label>
+                              <label className="grid gap-1 text-sm">
+                                Learning objectives (one per line; tutor-authored)
+                                <textarea className="min-h-24 rounded-md border bg-background p-3" value={draft.learningObjectives} onChange={event => setDraftField('learningObjectives', event.target.value)} />
+                              </label>
+                              <label className="grid gap-1 text-sm">
+                                Learner preparation instructions
+                                <textarea className="min-h-20 rounded-md border bg-background p-3" value={draft.preparationInstructions} onChange={event => setDraftField('preparationInstructions', event.target.value)} maxLength={4000} />
+                              </label>
+                              <div className="flex flex-wrap gap-2">
+                                <Button type="button" size="sm" variant="outline" disabled={lessonBusyId === session.sessionId} onClick={() => void saveLessonPlan(session.sessionId)}>Save draft</Button>
+                                <Button type="button" size="sm" disabled={lessonBusyId === session.sessionId || !workspace.lessonPlan} onClick={() => void publishLessonPlan(session.sessionId)}>Publish to learners</Button>
+                              </div>
+                            </>
+                          )}
+                          {workspace.questions.length > 0 && (
+                            <div>
+                              <h5 className="text-sm font-medium">Learner questions</h5>
+                              <ul className="mt-1 space-y-2 text-sm">
+                                {workspace.questions.map(question => (
+                                  <li key={question.questionId} className="rounded border bg-background p-2">
+                                    <p>{question.questionText}</p>
+                                    <p className="mt-1 text-xs text-muted-foreground">Submitted {new Date(question.createdAtUtc).toLocaleString()}</p>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                          <p className="text-xs text-muted-foreground">
+                            Curriculum map recommendations and licensed library resources are not shown unless authoritative records and access rights are available.
+                          </p>
+                        </div>
+                      );
+                    })()}
+                  </div>
                 </div>
               );
             })}

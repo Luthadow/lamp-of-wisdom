@@ -137,6 +137,64 @@ public sealed record ClassroomSessionResponse(
     DateTimeOffset? StartedAtUtc,
     DateTimeOffset? EndedAtUtc);
 
+public sealed record SaveClassroomLessonPlanRequest
+{
+    [Required, StringLength(180, MinimumLength = 2)]
+    public required string Topic { get; init; }
+
+    [StringLength(180)]
+    public string Subtopic { get; init; } = string.Empty;
+
+    [Required, StringLength(80, MinimumLength = 2)]
+    public required string TeachingLanguage { get; init; }
+
+    [Required, MinLength(1), MaxLength(10)]
+    public required IReadOnlyList<string> LearningObjectives { get; init; }
+
+    [StringLength(4000)]
+    public string PreparationInstructions { get; init; } = string.Empty;
+}
+
+public sealed record SubmitClassroomLessonQuestionRequest
+{
+    [Required]
+    public required Guid QuestionId { get; init; }
+
+    [Required, StringLength(2000, MinimumLength = 3)]
+    public required string QuestionText { get; init; }
+}
+
+public sealed record ClassroomLessonQuestionResponse(
+    Guid QuestionId,
+    string LearnerId,
+    string QuestionText,
+    DateTimeOffset CreatedAtUtc);
+
+public sealed record ClassroomLessonPlanResponse(
+    string Topic,
+    string Subtopic,
+    string TeachingLanguage,
+    IReadOnlyList<string> LearningObjectives,
+    string PreparationInstructions,
+    string Status,
+    DateTimeOffset UpdatedAtUtc,
+    DateTimeOffset? PublishedAtUtc);
+
+public sealed record ClassroomLessonWorkspaceResponse(
+    Guid SessionId,
+    string Title,
+    string SubjectId,
+    string CanonicalSubjectId,
+    string Curriculum,
+    string CurriculumVersion,
+    int Grade,
+    int AcademicYear,
+    string SessionStatus,
+    DateTimeOffset StartsAtUtc,
+    int DurationMinutes,
+    ClassroomLessonPlanResponse? LessonPlan,
+    IReadOnlyList<ClassroomLessonQuestionResponse> Questions);
+
 /// <summary>A short-lived, server-authorized LiveKit connection grant.</summary>
 public sealed record LiveKitAdmissionResponse(
     Guid SessionId,

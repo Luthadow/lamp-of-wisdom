@@ -21,6 +21,7 @@ public static class LiveKitServiceCollectionExtensions
         // 3. Register Services
         services.AddSingleton<ILiveKitService, LiveKitService>();
         services.AddScoped<IClassroomWorkflowService, ClassroomWorkflowService>();
+        services.AddScoped<IClassroomLessonWorkflowService, ClassroomLessonWorkflowService>();
         services.AddScoped<ILiveKitWebhookService, LiveKitWebhookService>();
         services.AddScoped<IPlatformEventConsumer, LiveKitParticipantRevocationEventConsumer>();
         services.AddScoped<IPlatformEventConsumer, LiveKitClassroomCloseEventConsumer>();

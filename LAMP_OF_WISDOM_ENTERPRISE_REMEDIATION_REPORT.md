@@ -121,7 +121,7 @@ The browser now has an actual SDK-based room-join implementation, but this updat
 |---|---|
 | Frontend lint | Passed: ESLint on all changed classroom UI and integration files. |
 | Frontend production build | Passed: `pnpm --dir .\\shadcn-ui run build`. Vite reports stale Browserslist data and a 623 KB lazy LiveKit chunk; this is a warning, not a build failure. The SDK is not part of the initial dashboard download. |
-| Frontend TypeScript project check | Blocked by six unrelated existing diagnostics in `PhotoSolver.tsx`, `TutorApplicationView.tsx`, and `TutorOperations.tsx`; none reference the classroom files changed here. |
+| Frontend TypeScript project check | Passed after removing the unsupported Photo Solver OCR-confidence display and using ES2020-compatible status formatting in `TutorApplicationView.tsx`, `NotificationCentre.tsx`, and `TutorOperations.tsx`. Verified with `pnpm exec tsc --noEmit -p tsconfig.app.json`. |
 | Backend build | Passed after the latest change: `dotnet build backend\\LampOfWisdom.Backend.csproj --no-restore` (0 warnings, 0 errors). |
 | Focused classroom workflow tests | Passed: 21 checks against the isolated PostgreSQL database. Includes failure injection after LiveKit room creation and recovery from the durable pending operation. |
 | PostgreSQL classroom integration/concurrency | Passed: 12/12 checks against `lamp_classroom_test_1e33dba4`, including concurrency, capacity, revocation, attendance, lifecycle race serialization, and rollback. The current migration/schema check passed. |
@@ -149,13 +149,24 @@ The browser now has an actual SDK-based room-join implementation, but this updat
 | Scale and resilience | Not verified. No multi-region, load, soak, or disaster-recovery test has been performed. |
 | Final production readiness | Blocked. This report records incremental evidence and remaining work; it is not a launch approval. |
 
+## Staging backend reachability investigation
+
+- Targeted only the Railway `pretty-optimism` staging environment and the `lamp-wisdom-backend` service. The separate `lamp-of-wisdom` service appeared in a pending deletion preview; after explicit user approval, **Keep Service** was selected. The deletion was not applied.
+- Before the approved change, the root `railway.json` selected `shadcn-ui/Dockerfile`. The frontend service is configured with root directory `/shadcn-ui`, uses `/shadcn-ui/Dockerfile`, and has its own unchanged `shadcn-ui/railway.json`.
+- With explicit user approval, changed only the root `railway.json` Dockerfile path to `backend/Dockerfile`. Committed and pushed as `ae59590387ea37cecbd7d918060e6af18ee05cf` (`fix(railway): use backend Dockerfile in root config`). The backend root directory remains unset, preserving repository-root build context. The backend `Dockerfile` COPY sources and .NET project were verified locally; `dotnet build backend\\LampOfWisdom.Backend.csproj --configuration Release --no-restore` passed with zero warnings/errors. A local Docker image build could not run because Docker Desktop could not start.
+- The backend-only Railway deployment `6788ebc3-3bba-44cd-a8cd-fa85ae3451e2` used source revision `ae59590387ea37cecbd7d918060e6af18ee05cf`. Actual build logs load `backend/Dockerfile`, restore the project, successfully COPY the repository-root `backend/` sources, build and publish .NET 8 with zero errors (six CS1998 warnings). The image uses `mcr.microsoft.com/dotnet/aspnet:8.0`; this confirms the wrong-frontend-Dockerfile issue is fixed.
+- ASP.NET startup then crashed because `JWT_SIGNING_KEY` does not meet the application's 32-byte minimum. Railway marks the backend deployment CRASHED, with zero running replicas. `/health/live`, `/health/ready`, and `/api/v1/academic/subjects` return HTTP 502. The staging signing key must be configured securely before another deploy; no secret value was read, printed, committed, or included here.
+- The frontend deployment remains `f549f327-41b7-46ac-87d0-97f7678a2b6f` and is still SUCCESS; no frontend deployment was triggered. The separate `lamp-of-wisdom` service remains present and unchanged.
+- No production environment was targeted, and no PostgreSQL migration, reset, or application-data write was performed. Database readiness, subjects API, and CORS are not verified because the app exits before serving requests.
+- **Status: BLOCKED on staging runtime configuration.** Keep payments, payouts, production email, and databases untouched. Configure `JWT_SIGNING_KEY` only through Railway's staging backend secret settings; do not send its value in chat or source control. After it is set, redeploy only the staging backend and repeat liveness, readiness, subjects, and CORS checks.
+
 ## Blockers and safeguards
 
 1. Configure a dedicated LiveKit test project locally before running Cloud connectivity and real participant tests. Keep credentials in local environment configuration; do not place them in source, reports, logs, or chat.
 2. Continue using only the isolated `lamp_classroom_test_1e33dba4` PostgreSQL test database for classroom integration work. The current run used a temporary login with ownership limited to that database, removed it afterward, and verified that generated test rows were cleaned; `kfms` remains untouched.
 3. Do not apply migrations to an existing database until its owner, schema, migration history, backup, and approved data/backfill policy are verified.
 4. Keep payments, tutor compensation, and production email disabled until their durable records, provider integration, idempotency, audit, reconciliation, and approval controls have been tested.
-5. Preserve all existing uncommitted user work. No commits, pushes, resets, stashes, or broad cleanup were performed for this update.
+5. Preserve unrelated work. Only the approved root `railway.json` change was committed and pushed (`ae59590`); report/backend config changes and the generated `.railway/railway.ts` remain uncommitted. No resets, force-pushes, stashes, or broad cleanup were performed.
 
 ## Next verification milestone
 

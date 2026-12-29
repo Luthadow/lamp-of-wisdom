@@ -37,7 +37,6 @@ public interface IAcademicIntelligenceService
     LibraryBookSubscriptionDto PurchaseAnnualBookAccess(string learnerId, string bookId);
     List<LibraryBookDto> GetLearnerBooks(string learnerId);
     LibraryReadingContentDto GetSecureReadingContent(string learnerId, string bookId);
-    List<GlobalCurriculumFrameworkDto> GetGlobalCurriculaFrameworks();
     LearnerAcademicProfileDto SaveLearnerAcademicProfile(LearnerAcademicProfileDto profile);
     LearnerAcademicProfileDto GetLearnerAcademicProfile(string learnerId);
     List<GroupStudyGroupDto> GetLearnerStudyGroups(string learnerId);

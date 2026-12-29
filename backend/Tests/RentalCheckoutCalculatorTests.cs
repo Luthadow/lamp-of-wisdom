@@ -7,6 +7,7 @@ public static class RentalCheckoutCalculatorTests
     public static void RunAllTests()
     {
         CalculatesExactElevenPaymentSchedulesAndAggregation();
+        CalculatesUnifiedPackageAndOneOffAddOnTotals();
         AddsPremiumAccordingToItsOwnBillingTerm();
         DoesNotChargeAnExistingPremiumSubscriber();
         RejectsUnverifiedOrExpiredRentalOffers();
@@ -34,9 +35,46 @@ public static class RentalCheckoutCalculatorTests
             quote.Books[0].Installments.Take(10).Any(item => item.AmountCents != 1_364) ||
             quote.Books[0].Installments[10].AmountCents != 1_360 ||
             quote.PaymentSchedule[1].DueDate != new DateOnly(2027, 2, 28) ||
+            quote.PaymentSchedule[^1].AmountCents != 4_360 ||
+            quote.PaymentSchedule.Sum(item => item.AmountCents) != 48_000 ||
             quote.Books.Sum(book => book.Installments.Sum(item => item.AmountCents)) != 48_000)
         {
             throw new InvalidOperationException("Eleven-payment schedule or cart aggregation did not reconcile in integer cents.");
+        }
+    }
+
+    private static void CalculatesUnifiedPackageAndOneOffAddOnTotals()
+    {
+        var packageWithAddOns = UnifiedCheckoutCalculator.Calculate(
+            "essential",
+            [
+                new CommercialAddOnSelection("question_paper_bundle", "math", 1),
+                new CommercialAddOnSelection("live_tutoring_lesson", null, 1)
+            ],
+            null,
+            new DateOnly(2027, 1, 1),
+            "ZAR");
+        if (packageWithAddOns.FirstPaymentAmountCents != 19_900 ||
+            packageWithAddOns.SubsequentMonthlyAmountCents != 14_900 ||
+            packageWithAddOns.OneOffAddOnTotalCents != 5_000 ||
+            packageWithAddOns.PaymentSchedule[0].AmountCents != 19_900 ||
+            packageWithAddOns.TotalContractualAmountCents != 0 ||
+            !packageWithAddOns.HasUnboundedMonthlySubscription)
+        {
+            throw new InvalidOperationException("The package and once-off add-ons must be combined only in the first payment.");
+        }
+
+        var addOnsOnly = UnifiedCheckoutCalculator.Calculate(
+            null,
+            [new CommercialAddOnSelection("live_tutoring_lesson", null, 2)],
+            null,
+            new DateOnly(2027, 1, 1),
+            "ZAR");
+        if (addOnsOnly.FirstPaymentAmountCents != 4_000 ||
+            addOnsOnly.SubsequentMonthlyAmountCents != 0 ||
+            addOnsOnly.TotalContractualAmountCents != 4_000)
+        {
+            throw new InvalidOperationException("Add-on-only checkout must be charged once without introducing a recurring amount.");
         }
     }
 

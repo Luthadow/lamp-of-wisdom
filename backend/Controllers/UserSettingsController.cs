@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using LampOfWisdom.Backend.Models;
+using LampOfWisdom.Backend.Options;
+using LampOfWisdom.Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -45,10 +47,14 @@ public class UserPasswordUpdateDto
 public class UserSettingsController : ControllerBase
 {
     private readonly UserManager<LampUser> _userManager;
+    private readonly IEmailOutbox _emailOutbox;
 
-    public UserSettingsController(UserManager<LampUser> userManager)
+    public UserSettingsController(
+        UserManager<LampUser> userManager,
+        IEmailOutbox emailOutbox)
     {
         _userManager = userManager;
+        _emailOutbox = emailOutbox;
     }
 
     [HttpPost("profile")]
@@ -104,6 +110,18 @@ public class UserSettingsController : ControllerBase
         {
             return Unauthorized();
         }
+
+        await _emailOutbox.EnqueueAsync(new EmailEnqueueRequest(
+            EmailOutboxService.IdempotencyKey("security.password-changed", Guid.NewGuid().ToString("N")),
+            EmailSenderKeys.Security,
+            "security.password-changed",
+            "SECURITY",
+            new EmailTemplateData(
+                user.Email ?? string.Empty,
+                string.IsNullOrWhiteSpace(user.DisplayName)
+                    ? "there"
+                    : user.DisplayName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries)[0])),
+            HttpContext.RequestAborted);
 
         var result = await _userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
         if (!result.Succeeded)

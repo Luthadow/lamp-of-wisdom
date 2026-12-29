@@ -154,7 +154,7 @@ public static class CapsCurriculumSeed
             VerificationStatus = "APPROVED_FOR_USE",
             EffectiveFrom = new DateOnly(2026, 1, 1),
             EffectiveTo = null,
-            LastVerifiedAtUtc = DateTime.UtcNow,
+            LastVerifiedAtUtc = null,
             ApprovedForUse = true,
             IsActive = true,
             VerificationNotes = verificationNotes
@@ -469,7 +469,7 @@ public static class CapsCurriculumSeed
             VerificationStatus = isSelectable ? "APPROVED_FOR_USE" : "PENDING_VERIFICATION",
             EffectiveFrom = isSelectable ? new DateOnly(2026, 1, 1) : null,
             EffectiveTo = null,
-            LastVerifiedAtUtc = isSelectable ? DateTime.UtcNow : null,
+            LastVerifiedAtUtc = null,
             ApprovedForSelection = isSelectable,
             VerificationNotes = verificationNotes
         };
