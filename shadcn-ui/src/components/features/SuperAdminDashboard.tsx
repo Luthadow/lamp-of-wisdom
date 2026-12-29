@@ -339,6 +339,48 @@ interface SubsystemHealth {
   details: string;
 }
 
+interface EnterpriseOverview {
+  asOfUtc: string;
+  totalUsers: number;
+  activeUsers: number;
+  activeInstitutions: number;
+  liveClassrooms: number;
+  aiRequestsLast30Days: number;
+  failedAiRequestsLast30Days: number;
+  aiSpendZarLast30Days: number;
+  outboxBacklog: number;
+  deadLetteredEvents: number;
+  databaseStatus: string;
+  databaseQueryLatencyMs: number;
+  commercialSwitches: {
+    subscriptionPaymentActivation: boolean;
+    recurringBillingActivation: boolean;
+    addOnPurchaseActivation: boolean;
+    tutorPayoutActivation: boolean;
+    bankTransferActivation: boolean;
+  };
+}
+
+interface AuditLogEntry {
+  auditId: string;
+  actorId: string;
+  targetUserId?: string | null;
+  action: string;
+  result: string;
+  module: string;
+  details: string;
+  resourceType?: string | null;
+  resourceId?: string | null;
+  correlationId: string;
+  timestamp: string;
+}
+
+const formatNumber = (value: number) => new Intl.NumberFormat('en-ZA').format(value);
+const formatZar = (value: number) => new Intl.NumberFormat('en-ZA', {
+  style: 'currency',
+  currency: 'ZAR'
+}).format(value);
+
 export default function SuperAdminDashboard() {
   const { activeSubId, activeItemName } = useOutletContext<{ activeSubId: string, activeItemName: string }>();
 
@@ -348,6 +390,10 @@ export default function SuperAdminDashboard() {
   const [launchRequirements, setLaunchRequirements] = useState<LaunchReq[]>([]);
   const [launchGateStatus, setLaunchGateStatus] = useState<string>('UNKNOWN');
   const [telemetryError, setTelemetryError] = useState<string | null>(null);
+  const [overview, setOverview] = useState<EnterpriseOverview | null>(null);
+  const [auditEntries, setAuditEntries] = useState<AuditLogEntry[]>([]);
+  const [auditLoading, setAuditLoading] = useState<boolean>(false);
+  const [auditError, setAuditError] = useState<string | null>(null);
 
 
   // Fetch initial data from backend endpoints on mount
@@ -357,28 +403,87 @@ export default function SuperAdminDashboard() {
 
   const fetchHealthAndLaunchGate = async () => {
     setTelemetryError(null);
-    try {
-      const resHealth = await apiFetch(apiUrl('/api/v1/admin/health'));
-      if (!resHealth.ok) {
-        throw new Error(`Health request failed (${resHealth.status}).`);
+    const getJson = async (path: string) => {
+      const response = await apiFetch(apiUrl(path));
+      if (!response.ok) {
+        throw new Error(`Request to ${path} failed (${response.status}).`);
       }
-      const healthData = await resHealth.json();
-      setPreflightChecks(healthData.subsystems || []);
+      return response.json();
+    };
 
-      const resGate = await apiFetch(apiUrl('/api/v1/admin/launch-gate'));
-      if (!resGate.ok) {
-        throw new Error(`Launch-gate request failed (${resGate.status}).`);
-      }
-      const gateData = await resGate.json();
-      setLaunchRequirements(gateData.requirements || []);
-      setLaunchGateStatus(gateData.status || 'UNKNOWN');
-    } catch (err) {
-      console.error('Failed to load admin telemetry.', err);
-      const message = err instanceof Error ? err.message : 'Failed to load admin telemetry.';
+    const [overviewResult, healthResult, gateResult] = await Promise.allSettled([
+      getJson('/api/v1/admin/overview'),
+      getJson('/api/v1/admin/health'),
+      getJson('/api/v1/admin/launch-gate')
+    ]);
+    const errors: string[] = [];
+
+    if (overviewResult.status === 'fulfilled') {
+      setOverview(overviewResult.value as EnterpriseOverview);
+    } else {
+      setOverview(null);
+      errors.push(overviewResult.reason instanceof Error ? overviewResult.reason.message : 'Overview data is unavailable.');
+    }
+    if (healthResult.status === 'fulfilled') {
+      setPreflightChecks(healthResult.value.subsystems || []);
+    } else {
+      setPreflightChecks([]);
+      errors.push(healthResult.reason instanceof Error ? healthResult.reason.message : 'Health telemetry is unavailable.');
+    }
+    if (gateResult.status === 'fulfilled') {
+      setLaunchRequirements(gateResult.value.requirements || []);
+      setLaunchGateStatus(gateResult.value.status || 'UNKNOWN');
+    } else {
+      setLaunchRequirements([]);
+      setLaunchGateStatus('UNKNOWN');
+      errors.push(gateResult.reason instanceof Error ? gateResult.reason.message : 'Launch-gate status is unavailable.');
+    }
+
+    if (errors.length > 0) {
+      const message = errors.join(' ');
+      console.error('Failed to load admin telemetry.', message);
       setTelemetryError(message);
       toast.error(message);
     }
   };
+
+  useEffect(() => {
+    if (activeSubId !== 'audit_records' && activeSubId !== 'administrative_action_logs') {
+      return;
+    }
+
+    let cancelled = false;
+    const loadAuditLogs = async () => {
+      setAuditLoading(true);
+      setAuditError(null);
+      try {
+        const response = await apiFetch(apiUrl('/api/v1/admin/audit-logs?limit=50'));
+        if (!response.ok) {
+          throw new Error(`Audit-log request failed (${response.status}).`);
+        }
+        const records = await response.json() as AuditLogEntry[];
+        if (!cancelled) {
+          setAuditEntries(records);
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Audit records are unavailable.';
+        if (!cancelled) {
+          setAuditEntries([]);
+          setAuditError(message);
+          toast.error(message);
+        }
+      } finally {
+        if (!cancelled) {
+          setAuditLoading(false);
+        }
+      }
+    };
+
+    void loadAuditLogs();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSubId]);
 
   const handleRunPreflight = async () => {
     setPreflightRunning(true);
@@ -417,11 +522,13 @@ export default function SuperAdminDashboard() {
                     <Users className="h-4 w-4 text-[#44208C]" />
                   </CardDescription>
                   <CardTitle className="text-3xl font-extrabold text-[#11152B]">
-                    —
+                    {overview ? formatNumber(overview.totalUsers) : '—'}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-slate-600">
-                  No verified user-count feed is configured.
+                  {overview
+                    ? `${formatNumber(overview.activeUsers)} active accounts`
+                    : telemetryError || 'Loading authoritative user counts…'}
                 </CardContent>
               </Card>
 
@@ -432,11 +539,13 @@ export default function SuperAdminDashboard() {
                     <School className="h-4 w-4 text-[#C9A34E]" />
                   </CardDescription>
                   <CardTitle className="text-3xl font-extrabold text-[#11152B]">
-                    —
+                    {overview ? formatNumber(overview.activeInstitutions) : '—'}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-slate-600">
-                  No verified institution-count feed is configured.
+                  {overview
+                    ? `Active organisations: ${formatNumber(overview.activeInstitutions)}`
+                    : telemetryError || 'Loading authoritative institution counts…'}
                 </CardContent>
               </Card>
 
@@ -447,29 +556,86 @@ export default function SuperAdminDashboard() {
                     <Video className="h-4 w-4 text-emerald-600" />
                   </CardDescription>
                   <CardTitle className="text-3xl font-extrabold text-[#11152B]">
-                    —
+                    {overview ? formatNumber(overview.liveClassrooms) : '—'}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-slate-600">
-                  No live classroom-count feed is configured.
+                  {overview
+                    ? `Database status: ${overview.databaseStatus} · ${overview.databaseQueryLatencyMs} ms`
+                    : telemetryError || 'Loading classroom and database telemetry…'}
                 </CardContent>
               </Card>
 
               <Card className="border-l-4 border-l-purple-600 bg-white shadow-xs">
                 <CardHeader className="pb-2">
                   <CardDescription className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    AI Expenditure
+                    AI Expenditure · 30d
                     <Cpu className="h-4 w-4 text-purple-600" />
                   </CardDescription>
                   <CardTitle className="text-3xl font-extrabold text-[#11152B]">
-                    —
+                    {overview ? formatZar(overview.aiSpendZarLast30Days) : '—'}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-slate-600">
-                  No reconciled expenditure feed is configured.
+                  {overview
+                    ? `Last 30 days · ${formatNumber(overview.aiRequestsLast30Days)} requests`
+                    : telemetryError || 'Loading recorded AI usage…'}
                 </CardContent>
               </Card>
             </div>
+
+            {(activeSubId === 'command_centre' || activeSubId === 'executive_overview') && overview && (
+              <Card className="bg-white">
+                <CardHeader className="flex flex-row items-start justify-between gap-4">
+                  <div>
+                    <CardTitle className="text-lg font-bold text-[#11152B]">Authoritative Platform Snapshot</CardTitle>
+                    <CardDescription>
+                      Database-backed counts and recorded usage as of {new Date(overview.asOfUtc).toLocaleString()}.
+                    </CardDescription>
+                  </div>
+                  <Button size="sm" variant="outline" onClick={() => void fetchHealthAndLaunchGate()}>
+                    <RefreshCw className="mr-2 h-4 w-4" />
+                    Refresh
+                  </Button>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="rounded-lg border p-3">
+                    <div className="text-xs text-slate-500">Registered users</div>
+                    <div className="font-semibold">{formatNumber(overview.totalUsers)}</div>
+                  </div>
+                  <div className="rounded-lg border p-3">
+                    <div className="text-xs text-slate-500">Currently live classrooms</div>
+                    <div className="font-semibold">{formatNumber(overview.liveClassrooms)}</div>
+                  </div>
+                  <div className="rounded-lg border p-3">
+                    <div className="text-xs text-slate-500">AI spend · last 30 days</div>
+                    <div className="font-semibold">{formatZar(overview.aiSpendZarLast30Days)}</div>
+                  </div>
+                  <div className="rounded-lg border p-3">
+                    <div className="text-xs text-slate-500">Failed AI requests · last 30 days</div>
+                    <div className="font-semibold">{formatNumber(overview.failedAiRequestsLast30Days)}</div>
+                  </div>
+                  <div className="rounded-lg border p-3">
+                    <div className="text-xs text-slate-500">Platform event backlog</div>
+                    <div className="font-semibold">{formatNumber(overview.outboxBacklog)}</div>
+                  </div>
+                  <div className="rounded-lg border p-3">
+                    <div className="text-xs text-slate-500">Dead-lettered events</div>
+                    <div className="font-semibold">{formatNumber(overview.deadLetteredEvents)}</div>
+                  </div>
+                  <div className="rounded-lg border p-3 sm:col-span-2">
+                    <div className="text-xs text-slate-500">Commercial activation switches</div>
+                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                      {Object.entries(overview.commercialSwitches).map(([name, enabled]) => (
+                        <span key={name} className={enabled ? 'text-red-700' : 'text-emerald-700'}>
+                          {name}: {enabled ? 'ON' : 'OFF'}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Dynamic Active Workspace View */}
             <div className="space-y-6">
@@ -585,17 +751,41 @@ export default function SuperAdminDashboard() {
                   <CardHeader>
                     <CardTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
                       <FileText className="h-5 w-5 text-[#44208C]" />
-                      Audit Trail Unavailable
+                      Durable Administrative Audit Trail
                     </CardTitle>
                     <CardDescription className="text-xs text-slate-500">
-                      Durable audit storage is not configured. No authoritative audit records are available.
+                      Recent security events recorded by the backend. Payloads and credentials are not exposed.
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <ScrollArea className="h-64">
-                      <div className="space-y-2 text-xs">
-                        <p className="text-amber-700">Audit records cannot be displayed until durable audit storage is configured.</p>
-                      </div>
+                    <ScrollArea className="h-96">
+                      {auditLoading ? (
+                        <p className="text-xs text-slate-500">Loading durable audit records…</p>
+                      ) : auditError ? (
+                        <p className="text-xs text-amber-700">Audit records unavailable: {auditError}</p>
+                      ) : auditEntries.length === 0 ? (
+                        <p className="text-xs text-slate-500">No audit events have been recorded.</p>
+                      ) : (
+                        <div className="space-y-2 text-xs">
+                          {auditEntries.map(entry => (
+                            <div key={entry.auditId} className="rounded-lg border p-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-semibold text-slate-900">{entry.action}</span>
+                                <Badge variant="outline">{entry.result}</Badge>
+                              </div>
+                              <div className="mt-1 text-slate-600">
+                                Actor {entry.actorId || 'unknown'}
+                                {entry.targetUserId ? ` · Target ${entry.targetUserId}` : ''}
+                                {entry.resourceType ? ` · ${entry.resourceType}: ${entry.resourceId || ''}` : ''}
+                              </div>
+                              {entry.details && <div className="mt-1 text-slate-700">{entry.details}</div>}
+                              <div className="mt-1 text-[10px] text-slate-500">
+                                {entry.module} · {new Date(entry.timestamp).toLocaleString()} · Correlation {entry.correlationId}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </ScrollArea>
                   </CardContent>
                 </Card>

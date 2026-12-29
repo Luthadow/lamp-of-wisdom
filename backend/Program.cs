@@ -82,6 +82,18 @@ if (args.Contains("--test-classroom-postgres"))
     return;
 }
 
+if (args.Contains("--test-platform-owner-authorization"))
+{
+    PlatformOwnerAuthorizationTests.RunAllTests();
+    return;
+}
+
+if (args.Contains("--test-enterprise-overview"))
+{
+    await EnterpriseOverviewTests.RunAllTestsAsync();
+    return;
+}
+
 if (args.Contains("--test-livekit"))
 {
     LiveKitIntegrationTests.RunAllTests();
@@ -241,7 +253,12 @@ builder.Services.AddAuthorization(options =>
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
         .Build();
-    options.AddPolicy("PlatformOwner", policy => policy.RequireRole(PlatformRoleCodes.PlatformOwner));
+    options.AddPolicy("PlatformOwner", policy =>
+    {
+        policy.RequireRole(PlatformRoleCodes.PlatformOwner);
+        policy.RequireAssertion(context =>
+            PlatformOwnerMfaAuthorization.IsVerifiedWithinWindow(context.User, DateTimeOffset.UtcNow));
+    });
 });
 builder.Services.AddScoped<IAccessTokenService, AccessTokenService>();
 builder.Services.AddSwaggerGen(c =>
