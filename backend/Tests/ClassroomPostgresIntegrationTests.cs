@@ -86,33 +86,14 @@ public static class ClassroomPostgresIntegrationTests
 
     private static void VerifyStagingTestConnectionSelection()
     {
-        var originalTestUrl = Environment.GetEnvironmentVariable("STAGING_TEST_DATABASE_URL");
-        var originalDatabaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL");
-        var originalConnectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection");
-        try
-        {
-            Environment.SetEnvironmentVariable(
-                "STAGING_TEST_DATABASE_URL",
-                "Host=127.0.0.1;Database=lamp_staging_test");
-            Environment.SetEnvironmentVariable(
-                "DATABASE_URL",
-                "Host=127.0.0.1;Database=railway");
-            Environment.SetEnvironmentVariable(
-                "ConnectionStrings__DefaultConnection",
-                "Host=127.0.0.1;Database=railway");
-
-            using var db = new LampDbContextFactory().CreateDbContext([]);
-            var builder = new NpgsqlConnectionStringBuilder(db.Database.GetDbConnection().ConnectionString);
-            Assert(
-                builder.Database == "lamp_staging_test",
-                "EF design-time configuration prefers STAGING_TEST_DATABASE_URL over the staging connection.");
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable("STAGING_TEST_DATABASE_URL", originalTestUrl);
-            Environment.SetEnvironmentVariable("DATABASE_URL", originalDatabaseUrl);
-            Environment.SetEnvironmentVariable("ConnectionStrings__DefaultConnection", originalConnectionString);
-        }
+        var selected = LampDbContextFactory.ResolveDatabaseUrl(
+            "Host=127.0.0.1;Database=lamp_staging_migration_test_20261229",
+            "Host=127.0.0.1;Database=railway",
+            "Host=127.0.0.1;Database=lamp_staging_test");
+        var builder = new NpgsqlConnectionStringBuilder(selected);
+        Assert(
+            builder.Database == "lamp_staging_migration_test_20261229",
+            "EF design-time configuration prefers STAGING_TEST_DATABASE_URL over the default connection.");
     }
 
     private static async Task VerifyDatabaseSchemaAsync(

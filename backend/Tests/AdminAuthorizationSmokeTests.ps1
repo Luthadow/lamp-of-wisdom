@@ -1,9 +1,37 @@
+param(
+    [ValidateSet('Debug', 'Release')]
+    [string] $Configuration = 'Debug'
+)
+
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Net.Http
 
 $backendPath = Split-Path -Parent $PSScriptRoot
-$assemblyPath = Join-Path $PSScriptRoot '..\bin\Debug\net8.0\LampOfWisdom.Backend.dll'
+$assemblyPath = Join-Path $PSScriptRoot "..\bin\$Configuration\net10.0\LampOfWisdom.Backend.dll"
 $assemblyPath = [System.IO.Path]::GetFullPath($assemblyPath)
+$testDatabaseUrl = [Environment]::GetEnvironmentVariable('LAMP_TEST_DATABASE_URL')
+if ([string]::IsNullOrWhiteSpace($testDatabaseUrl)) {
+    throw 'Set LAMP_TEST_DATABASE_URL to a disposable local PostgreSQL URL with the existing test schema. This script never applies migrations.'
+}
+
+$testDatabaseUri = $null
+if (-not [Uri]::TryCreate($testDatabaseUrl, [UriKind]::Absolute, [ref]$testDatabaseUri) -or
+    $testDatabaseUri.Scheme -notin @('postgres', 'postgresql')) {
+    throw 'LAMP_TEST_DATABASE_URL must be a PostgreSQL URL using a loopback host and a test-qualified database name.'
+}
+
+$testDatabaseName = [Uri]::UnescapeDataString($testDatabaseUri.AbsolutePath.Trim('/'))
+if (-not $testDatabaseUri.IsLoopback -or
+    [string]::IsNullOrWhiteSpace($testDatabaseName) -or
+    -not ($testDatabaseName.Contains('_test_', [StringComparison]::OrdinalIgnoreCase) -or
+        $testDatabaseName.EndsWith('_test', [StringComparison]::OrdinalIgnoreCase))) {
+    throw 'LAMP_TEST_DATABASE_URL must use a loopback host and a database name containing "_test_" or ending in "_test".'
+}
+
+if (-not (Test-Path -LiteralPath $assemblyPath)) {
+    throw "Backend assembly not found for $Configuration/net10.0. Build the backend before running this smoke test."
+}
+
 $port = Get-Random -Minimum 20000 -Maximum 40000
 $baseUrl = "http://127.0.0.1:$port"
 
@@ -63,7 +91,9 @@ $environmentValues = @{
     BOOTSTRAP_OWNER_EMAIL = $ownerEmail
     BOOTSTRAP_OWNER_PASSWORD = $ownerPassword
     JWT_SIGNING_KEY = $testSigningKey
+    EMAIL_ENCRYPTION_KEY = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
     AiServices__OpenAiApiKey = 'test-only-not-a-real-key'
+    DATABASE_URL = $testDatabaseUrl
 }
 $environmentNames = @(
     'ASPNETCORE_ENVIRONMENT',
@@ -71,9 +101,12 @@ $environmentNames = @(
     'BOOTSTRAP_OWNER_EMAIL',
     'BOOTSTRAP_OWNER_PASSWORD',
     'JWT_SIGNING_KEY',
+    'EMAIL_ENCRYPTION_KEY',
     'AiServices__OpenAiApiKey',
     'DATABASE_URL',
-    'ConnectionStrings__DefaultConnection'
+    'ConnectionStrings__DefaultConnection',
+    'LAMP_TEST_DATABASE_URL',
+    'STAGING_TEST_DATABASE_URL'
 )
 
 function Send-ApiRequest {

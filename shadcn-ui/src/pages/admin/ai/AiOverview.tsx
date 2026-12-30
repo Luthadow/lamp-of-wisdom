@@ -1,100 +1,151 @@
-import React from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useCallback, useEffect, useState } from 'react';
+import { Activity, Cpu, DollarSign, RefreshCw, XCircle, Zap } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Cpu, DollarSign, Activity, Zap } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { apiFetch, apiUrl } from '@/lib/api';
+
+interface AiOverviewData {
+  asOfUtc: string;
+  aiRequestsLast30Days: number;
+  failedAiRequestsLast30Days: number;
+  aiSpendZarLast30Days: number;
+}
+
+interface AiConfiguration {
+  defaultModel: string;
+  requestsPerMinute: number;
+  maxConcurrentRequests: number;
+  isConfigured: boolean;
+}
+
+async function getJson<T>(path: string): Promise<T> {
+  const response = await apiFetch(apiUrl(path));
+  if (!response.ok) {
+    throw new Error(`AI monitoring request failed with HTTP ${response.status}.`);
+  }
+
+  return response.json() as Promise<T>;
+}
 
 export default function AiOverview() {
+  const [overview, setOverview] = useState<AiOverviewData | null>(null);
+  const [configuration, setConfiguration] = useState<AiConfiguration | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const [nextOverview, nextConfiguration] = await Promise.all([
+        getJson<AiOverviewData>('/api/v1/admin/overview'),
+        getJson<AiConfiguration>('/api/v1/ai/config')
+      ]);
+      setOverview(nextOverview);
+      setConfiguration(nextConfiguration);
+    } catch (error) {
+      setOverview(null);
+      setConfiguration(null);
+      setLoadError(error instanceof Error ? error.message : 'AI monitoring data is unavailable.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const formatZar = (amount: number) =>
+    new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR' }).format(amount);
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-[#11152B]">AI & API Control Centre</h2>
-          <p className="text-sm text-slate-500">Manage LLM providers, token expenditure, and generation limits.</p>
+          <h2 className="text-2xl font-bold tracking-tight text-[#11152B]">AI &amp; API Control Centre</h2>
+          <p className="text-sm text-slate-500">Backend-reported AI usage and redacted runtime configuration.</p>
         </div>
-        <Button className="bg-[#44208C] hover:bg-[#33186B]">Configure API Keys</Button>
+        <Button variant="outline" onClick={() => void refresh()} disabled={loading}>
+          <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          Refresh
+        </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          AI monitoring data could not be loaded: {loadError}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500 flex items-center gap-2">
-              <Cpu className="w-4 h-4" /> Total AI Requests (30d)
+            <CardTitle className="flex items-center gap-2 text-sm font-medium text-slate-500">
+              <Cpu className="h-4 w-4" /> Requests (30 days)
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-[#11152B]">1.4M</div>
+          <CardContent className="text-3xl font-bold text-[#11152B]">{overview?.aiRequestsLast30Days ?? '—'}</CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-sm font-medium text-slate-500">
+              <XCircle className="h-4 w-4" /> Failed Requests (30 days)
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-3xl font-bold text-[#11152B]">{overview?.failedAiRequestsLast30Days ?? '—'}</CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-sm font-medium text-slate-500">
+              <DollarSign className="h-4 w-4" /> Recorded Spend (30 days)
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-3xl font-bold text-[#11152B]">
+            {overview ? formatZar(overview.aiSpendZarLast30Days) : '—'}
           </CardContent>
         </Card>
-
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500 flex items-center gap-2">
-              <Zap className="w-4 h-4 text-amber-500" /> Avg Latency
+            <CardTitle className="flex items-center gap-2 text-sm font-medium text-slate-500">
+              <Activity className="h-4 w-4" /> Current Default Model
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-[#11152B]">1.2s</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500 flex items-center gap-2">
-              <DollarSign className="w-4 h-4 text-emerald-600" /> Estimated Cost (30d)
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-[#11152B]">$1,245.80</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500 flex items-center gap-2">
-              <Activity className="w-4 h-4" /> Current Provider
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-xl font-bold text-[#11152B] mt-1">OpenAI GPT-4o</div>
-            <p className="text-xs text-slate-500">Primary routing active</p>
+          <CardContent className="flex flex-wrap items-center gap-2 text-xl font-bold text-[#11152B]">
+            {configuration?.defaultModel ?? '—'}
+            {configuration && (
+              <Badge variant={configuration.isConfigured ? 'default' : 'destructive'}>
+                {configuration.isConfigured ? 'Configured' : 'Not configured'}
+              </Badge>
+            )}
           </CardContent>
         </Card>
       </div>
 
-      <Card className="bg-white">
+      <Card>
         <CardHeader>
-          <CardTitle>Model Configuration & Routing</CardTitle>
-          <CardDescription>Determine which Language Models handle specific platform tasks.</CardDescription>
+          <CardTitle>Runtime configuration</CardTitle>
+          <CardDescription>
+            Read-only values reported by the backend. Provider credentials and task-specific routing are not exposed here.
+          </CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border rounded-xl bg-slate-50 gap-4">
-              <div>
-                <h4 className="font-semibold text-[#11152B]">Ralph & Melisa AI Tutors (Chat)</h4>
-                <p className="text-sm text-slate-500 mt-1">Currently mapped to <strong>GPT-4o-mini</strong> for high speed and low cost.</p>
-              </div>
-              <Button variant="outline" size="sm">Change Model</Button>
+        <CardContent className="grid gap-4 sm:grid-cols-3">
+          <div className="rounded-lg border p-4">
+            <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
+              <Zap className="h-4 w-4" /> Request limit
             </div>
-
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border rounded-xl bg-slate-50 gap-4">
-              <div>
-                <h4 className="font-semibold text-[#11152B]">Question Paper & LaTeX Generator</h4>
-                <p className="text-sm text-slate-500 mt-1">Currently mapped to <strong>Claude 3.5 Sonnet</strong> for advanced coding/markup accuracy.</p>
-              </div>
-              <Button variant="outline" size="sm">Change Model</Button>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border rounded-xl bg-slate-50 gap-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h4 className="font-semibold text-[#11152B]">Photo Solver & OCR</h4>
-                  <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100">Vision Capable</Badge>
-                </div>
-                <p className="text-sm text-slate-500 mt-1">Currently mapped to <strong>GPT-4o</strong> for visual reasoning.</p>
-              </div>
-              <Button variant="outline" size="sm">Change Model</Button>
-            </div>
+            <p className="mt-2 text-xl font-semibold">{configuration?.requestsPerMinute ?? '—'} / minute</p>
+          </div>
+          <div className="rounded-lg border p-4">
+            <div className="text-sm font-medium text-slate-600">Maximum concurrent requests</div>
+            <p className="mt-2 text-xl font-semibold">{configuration?.maxConcurrentRequests ?? '—'}</p>
+          </div>
+          <div className="rounded-lg border p-4">
+            <div className="text-sm font-medium text-slate-600">Metrics timestamp</div>
+            <p className="mt-2 text-sm font-semibold">
+              {overview ? new Date(overview.asOfUtc).toLocaleString() : '—'}
+            </p>
           </div>
         </CardContent>
       </Card>

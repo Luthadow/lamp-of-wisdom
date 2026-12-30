@@ -113,10 +113,11 @@ public class AcademicController : ControllerBase
     }
 
     /// <summary>
-    /// Submits learner academic term results and generates diagnostic performance analysis.
+    /// Analyzes supplied learner marks without persisting an academic record.
     /// </summary>
     [HttpPost("results/submit")]
     [ProducesResponseType(typeof(AcademicDiagnosticReportDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public IActionResult SubmitResults([FromBody] AcademicResultsSubmissionDto submission)
     {
         if (!CanAccessUser(submission.LearnerId))
@@ -124,8 +125,15 @@ public class AcademicController : ControllerBase
             return Forbid();
         }
 
-        var report = _academicService.AnalyzePerformance(submission);
-        return Ok(report);
+        try
+        {
+            var report = _academicService.AnalyzePerformance(submission);
+            return Ok(report);
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
     }
 
     /// <summary>
@@ -154,10 +162,10 @@ public class AcademicController : ControllerBase
     }
 
     /// <summary>
-    /// Evaluates curriculum-specific end-of-year grade promotion requirements.
+    /// Grade progression is unavailable until authoritative curriculum-specific promotion policies are configured.
     /// </summary>
     [HttpPost("progression/evaluate")]
-    [ProducesResponseType(typeof(GradeProgressionResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult EvaluateProgression([FromBody] AcademicResultsSubmissionDto submission)
     {
         if (!CanAccessUser(submission.LearnerId))
@@ -165,8 +173,11 @@ public class AcademicController : ControllerBase
             return Forbid();
         }
 
-        var result = _academicService.EvaluateGradeProgression(submission);
-        return Ok(result);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            code = "GRADE_PROGRESSION_UNAVAILABLE",
+            message = "Grade progression cannot be assessed until authoritative curriculum-specific promotion rules are configured."
+        });
     }
 
     /// <summary>
@@ -335,10 +346,10 @@ public class AcademicController : ControllerBase
     }
 
     /// <summary>
-    /// Retrieves total included, consumed, reserved, and remaining AI credits for a learner identity.
+    /// Learner AI credit balances remain unavailable until usage and allowance records are persisted.
     /// </summary>
     [HttpGet("learner/credits/{learnerId}")]
-    [ProducesResponseType(typeof(LearnerAiCreditAccountDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GetLearnerCredits(string learnerId)
     {
         if (!User.IsInRole(PlatformRoleCodes.PlatformOwner) && !User.HasUserId(learnerId))
@@ -346,15 +357,18 @@ public class AcademicController : ControllerBase
             return Forbid();
         }
 
-        var result = _academicService.GetLearnerAiCreditAccount(learnerId);
-        return Ok(result);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            code = "LEARNER_CREDIT_DATA_UNAVAILABLE",
+            message = "Learner AI credit balances are unavailable until they are backed by authoritative persisted usage and allowance records."
+        });
     }
 
     /// <summary>
-    /// Retrieves 30-day projected AI credit consumption, forecast confidence, and projected provider cost.
+    /// Learner AI credit forecasts remain unavailable until they can be calculated from persisted usage.
     /// </summary>
     [HttpGet("learner/forecast/{learnerId}")]
-    [ProducesResponseType(typeof(AiUsageForecastDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GetLearnerForecast(string learnerId)
     {
         if (!User.IsInRole(PlatformRoleCodes.PlatformOwner) && !User.HasUserId(learnerId))
@@ -362,8 +376,11 @@ public class AcademicController : ControllerBase
             return Forbid();
         }
 
-        var result = _academicService.GetLearnerAiUsageForecast(learnerId);
-        return Ok(result);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            code = "LEARNER_CREDIT_FORECAST_UNAVAILABLE",
+            message = "Learner AI credit forecasts are unavailable until they can be calculated from authoritative persisted usage records."
+        });
     }
 
     /// <summary>
@@ -1070,10 +1087,10 @@ public class AcademicController : ControllerBase
     }
 
     /// <summary>
-    /// Returns consolidated Learner Dashboard Command Centre overview DTO.
+    /// Learner dashboard analytics remain unavailable until backed by authoritative persisted records.
     /// </summary>
     [HttpGet("dashboard/overview")]
-    [ProducesResponseType(typeof(LearnerDashboardOverviewDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GetDashboardOverview([FromQuery] string learnerId = "learner_001")
     {
         if (!CanAccessUser(learnerId))
@@ -1081,8 +1098,11 @@ public class AcademicController : ControllerBase
             return Forbid();
         }
 
-        var result = _academicService.GetLearnerDashboardOverview(learnerId);
-        return Ok(result);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            code = "LEARNER_DASHBOARD_DATA_UNAVAILABLE",
+            message = "Academic performance, study activity, and learner dashboard metrics are unavailable until they are backed by authoritative persisted records."
+        });
     }
 
     /// <summary>
@@ -1445,10 +1465,10 @@ public class AcademicController : ControllerBase
     }
 
     /// <summary>
-    /// Returns active Group Study Hub groups for the authenticated learner.
+    /// Group Study listing is unavailable until groups and memberships are durably persisted.
     /// </summary>
     [HttpGet("group-study/groups")]
-    [ProducesResponseType(typeof(List<GroupStudyGroupDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GetGroupStudyGroups([FromQuery] string learnerId = "learner_001")
     {
         if (!CanAccessUser(learnerId))
@@ -1456,15 +1476,14 @@ public class AcademicController : ControllerBase
             return Forbid();
         }
 
-        var result = _academicService.GetLearnerStudyGroups(learnerId);
-        return Ok(result);
+        return GroupStudyUnavailable();
     }
 
     /// <summary>
-    /// Creates a new collaborative Group Study Hub group with a unique group code (e.g. MATH2024).
+    /// Group Study creation is unavailable until groups are durably persisted.
     /// </summary>
     [HttpPost("group-study/create")]
-    [ProducesResponseType(typeof(GroupStudyGroupDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult CreateGroupStudyGroup([FromBody] GroupStudyGroupDto request)
     {
         if (!CanAccessUser(request.OwnerUserId))
@@ -1472,15 +1491,14 @@ public class AcademicController : ControllerBase
             return Forbid();
         }
 
-        var result = _academicService.CreateGroupStudyGroup(request);
-        return Ok(result);
+        return GroupStudyUnavailable();
     }
 
     /// <summary>
-    /// Joins a Group Study Hub group via human-readable group code (e.g. MATH2024).
+    /// Group Study membership is unavailable until memberships are durably persisted.
     /// </summary>
     [HttpPost("group-study/join")]
-    [ProducesResponseType(typeof(GroupStudyMembershipDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult JoinGroupStudyGroup([FromQuery] string learnerId = "learner_001", [FromQuery] string groupCode = "MATH2024")
     {
         if (!CanAccessUser(learnerId))
@@ -1488,15 +1506,14 @@ public class AcademicController : ControllerBase
             return Forbid();
         }
 
-        var result = _academicService.JoinGroupStudyGroup(learnerId, groupCode);
-        return Ok(result);
+        return GroupStudyUnavailable();
     }
 
     /// <summary>
-    /// Sends a real-time Group Study Hub discussion message or Socratic AI Tutor prompt.
+    /// Group Study messaging is unavailable until messages are durably persisted.
     /// </summary>
     [HttpPost("group-study/messages/send")]
-    [ProducesResponseType(typeof(GroupStudyMessageDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult SendGroupMessage([FromQuery] string groupId = "grp_math_001", [FromQuery] string senderUserId = "learner_001", [FromQuery] string content = "Let's review derivatives!")
     {
         if (!CanAccessUser(senderUserId))
@@ -1504,21 +1521,17 @@ public class AcademicController : ControllerBase
             return Forbid();
         }
 
-        var result = _academicService.SendGroupMessage(groupId, senderUserId, content);
-        return Ok(result);
+        return GroupStudyUnavailable();
     }
 
     /// <summary>
-    /// Generates a collaborative Group Study practice quiz with 4-tier mastery integration.
+    /// Group Study quizzes are unavailable until durable group membership and access checks are configured.
     /// </summary>
     [HttpPost("group-study/quiz/generate")]
-    [ProducesResponseType(typeof(GroupStudyQuizDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public IActionResult GenerateGroupQuiz([FromQuery] string groupId = "grp_math_001", [FromQuery] string topic = "Calculus - Derivatives", [FromQuery] int totalMarks = 30)
     {
-        return StatusCode(StatusCodes.Status503ServiceUnavailable, new
-        {
-            message = "Group study quizzes are unavailable until durable group membership and access checks are configured."
-        });
+        return GroupStudyUnavailable();
     }
 
     [Authorize(Roles = PlatformRoleCodes.Learner)]
@@ -1907,6 +1920,13 @@ public class AcademicController : ControllerBase
 
     private bool CanAccessUser(string userId) =>
         User.IsInRole(PlatformRoleCodes.PlatformOwner) || User.HasUserId(userId);
+
+    private IActionResult GroupStudyUnavailable() =>
+        StatusCode(StatusCodes.Status503ServiceUnavailable, new
+        {
+            code = "GROUP_STUDY_UNAVAILABLE",
+            message = "Group Study is unavailable until groups, memberships, and messages are durably persisted with access checks."
+        });
 
     private IActionResult RentalWorkflowError(LibraryRentalWorkflowException exception) =>
         StatusCode(exception.StatusCode, new

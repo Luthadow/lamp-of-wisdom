@@ -40,7 +40,7 @@ public class PayFastIntegrationTests
     public static void RunAllTests()
     {
         Console.WriteLine("=========================================================================");
-        Console.WriteLine("Lamp of Wisdom™ — ASP.NET Core 8 PayFast C# Automated Verification Suite");
+        Console.WriteLine("Lamp of Wisdom™ — ASP.NET Core 10 PayFast C# Automated Verification Suite");
         Console.WriteLine("=========================================================================");
 
         int passedCount = 0;

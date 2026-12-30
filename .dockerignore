@@ -3,6 +3,10 @@ dist
 .git
 .idea
 .artifacts
+.env
+.env.*
+**/.env
+**/.env.*
 shadcn-ui/node_modules
 shadcn-ui/dist
 backend/bin

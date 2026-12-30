@@ -1,161 +1,30 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { apiFetch, apiUrl } from '@/lib/api';
-
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from '@/components/ui/card';
-
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertCircle, GraduationCap, Loader2, RefreshCw, ShieldCheck, UserPlus } from 'lucide-react';
+import { toast } from 'sonner';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from '@/components/ui/avatar';
-
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/components/ui/tabs';
-
-import {
-  Heart,
-  UserPlus,
-  ShieldCheck,
-  BookOpen,
-  Clock,
-  Award,
-  AlertCircle,
-  Phone,
-  Mail,
-  Users,
-  CalendarDays,
-  TrendingUp,
-  RefreshCw,
-  Loader2,
-  GraduationCap,
-  MessageSquare,
-  Activity,
-  Lock,
-} from 'lucide-react';
-
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
 import LampOfWisdomLogo from '@/components/common/LampOfWisdomLogo';
-import { toast } from 'sonner';
+import { apiFetch, apiUrl } from '@/lib/api';
 
-/*
-|--------------------------------------------------------------------------
-| PARENT CONNECT API CONFIGURATION
-|--------------------------------------------------------------------------
-|
-| Connected to backend /api/v1/parent routes.
-|
-*/
-
-const API = {
-  dashboard: (parentId: string) => `/api/v1/parent/children/${encodeURIComponent(parentId)}`,
-  requestLink: '/api/v1/parent/link/request',
-  verifyLink: '/api/v1/parent/link/verify',
-  revokeRelationship: '/api/v1/parent/link/revoke',
-};
-
-type VerificationStatus = 'verified' | 'pending' | 'unverified';
-type RelationshipStatus = 'ACTIVE' | 'PENDING_VERIFICATION' | 'REVOKED';
-
-interface ParentProfile {
-  id: string;
-  name: string;
-  accountNumber?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  avatarUrl?: string | null;
-  verificationStatus: VerificationStatus;
-  linkedLearnerCount: number;
-}
-
-interface SubjectPerformance {
-  id: string;
-  subjectName: string;
-  average: number | null;
-  assessmentCount: number;
-  trend?: 'improving' | 'declining' | 'stable' | 'insufficient_data';
-}
-
-interface UpcomingActivity {
-  id: string;
-  title: string;
-  activityType: string;
-  dueAt: string;
-  learnerName?: string | null;
-}
-
-interface ParentMessage {
-  id: string;
-  senderName: string;
-  senderRole: string;
-  subject: string;
-  messagePreview: string;
-  sentAt: string;
-  isRead: boolean;
-}
-
-interface LinkedChild {
-  learnerId: string;
+interface ParentLinkRelationship {
   relationshipId: string;
-  accountNumber: string;
-  name: string;
-  grade: string | null;
-  school: string | null;
-  curriculum: string | null;
-  academicYear: string | null;
-  avatarUrl: string | null;
-  relationshipStatus: RelationshipStatus;
-  overallAverage: number | null;
-  studyHoursThisWeek: number | null;
-  aiVoiceMinutesUsed: number | null;
-  attendancePercentage: number | null;
-  lastActiveAt: string | null;
-  upcomingActivities: UpcomingActivity[];
-  subjectPerformance: SubjectPerformance[];
-  monthlyVoiceLimitMinutes: number | null;
-  recentMessages: ParentMessage[];
-}
-
-interface ParentLinkRelationshipResponse {
   learnerAccountNumber: string;
-  relationshipId: string;
   learnerName: string;
   grade: string;
   school: string;
-  status: RelationshipStatus;
-}
-
-interface ParentDashboardResponse {
-  parent: ParentProfile;
-  linkedChildren: LinkedChild[];
-  familyActivities: UpcomingActivity[];
-  unreadMessageCount: number;
-  generatedAt: string;
+  status: 'ACTIVE' | 'PENDING_VERIFICATION' | 'REVOKED';
+  linkedAtUtc: string;
 }
 
 interface ApiErrorResponse {
   message?: string;
   title?: string;
-  errors?: Record<string, string[]>;
 }
 
-async function apiRequest<T>(
-  endpoint: string,
-  options: RequestInit = {},
-): Promise<T> {
+const apiRequest = async <T,>(endpoint: string, options: RequestInit = {}): Promise<T> => {
   const response = await apiFetch(apiUrl(endpoint), {
     ...options,
     credentials: 'include',
@@ -172,45 +41,23 @@ async function apiRequest<T>(
       const errorData = (await response.json()) as ApiErrorResponse;
       errorMessage = errorData.message || errorData.title || errorMessage;
     } catch {
-      // Keep HTTP status message if not JSON
+      // Retain the HTTP status when the server does not return JSON.
     }
     throw new Error(errorMessage);
   }
 
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+};
+
+function getInitials(name: string): string {
+  return name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('') || 'LW';
 }
 
-function getInitials(name?: string | null): string {
-  if (!name?.trim()) return 'LW';
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join('');
-}
-
-function formatDateTime(value?: string | null): string {
-  if (!value) return 'Not available';
+function formatLinkedAt(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Not available';
-  return new Intl.DateTimeFormat('en-ZA', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date);
-}
-
-function formatNumber(value: number | null | undefined, suffix = ''): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
-    return '—';
-  }
-  return `${value.toLocaleString('en-ZA')}${suffix}`;
+  return new Intl.DateTimeFormat('en-ZA', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
 function getGreeting(): string {
@@ -222,242 +69,109 @@ function getGreeting(): string {
 
 export default function ParentConnectPortal() {
   const { user } = useAuth();
-  const parentId = user?.id || 'parent_001';
-
-  const [dashboard, setDashboard] = useState<ParentDashboardResponse | null>(null);
+  const parentId = user?.id;
+  const [relationships, setRelationships] = useState<ParentLinkRelationship[] | null>(null);
   const [selectedLearnerId, setSelectedLearnerId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-
-  const [accountNumber, setAccountNumber] = useState('');
-  const [otpCode, setOtpCode] = useState('');
-  const [linkStep, setLinkStep] = useState<1 | 2>(1);
-  const [isLinking, setIsLinking] = useState(false);
   const [isRevoking, setIsRevoking] = useState(false);
 
-  const loadDashboard = useCallback(async () => {
+  const loadRelationships = useCallback(async () => {
+    if (!parentId) {
+      setRelationships(null);
+      setLoadError('Your authenticated account identity is not available.');
+      setIsLoading(false);
+      return;
+    }
+
     setIsLoading(true);
     setLoadError(null);
-
     try {
-      const rawChildren = await apiRequest<ParentLinkRelationshipResponse[]>(API.dashboard(parentId));
+      const response = await apiRequest<ParentLinkRelationship[]>(`/api/v1/parent/children/${encodeURIComponent(parentId)}`);
+      if (!Array.isArray(response)) {
+        throw new Error('The parent relationship service returned an invalid response.');
+      }
 
-      const linkedChildren: LinkedChild[] = (rawChildren || []).map((r) => ({
-        learnerId: r.learnerAccountNumber,
-        relationshipId: r.relationshipId,
-        accountNumber: r.learnerAccountNumber,
-        name: r.learnerName,
-        grade: r.grade || null,
-        school: r.school || null,
-        curriculum: null,
-        academicYear: null,
-        avatarUrl: null,
-        relationshipStatus: r.status,
-        overallAverage: null,
-        studyHoursThisWeek: null,
-        aiVoiceMinutesUsed: null,
-        attendancePercentage: null,
-        lastActiveAt: null,
-        upcomingActivities: [],
-        subjectPerformance: [],
-        monthlyVoiceLimitMinutes: null,
-        recentMessages: [],
-      }));
-
-      const dashboardResponse: ParentDashboardResponse = {
-        parent: {
-          id: parentId,
-          name: user?.name || 'Parent Guardian',
-          email: user?.email || null,
-          verificationStatus: 'unverified',
-          linkedLearnerCount: linkedChildren.length,
-        },
-        linkedChildren,
-        familyActivities: linkedChildren.flatMap((c) => c.upcomingActivities),
-        unreadMessageCount: 0,
-        generatedAt: new Date().toISOString(),
-      };
-
-      setDashboard(dashboardResponse);
-
+      setRelationships(response);
       setSelectedLearnerId((currentId) => {
-        const stillLinked = linkedChildren.some(
-          (child) => child.learnerId === currentId && child.relationshipStatus === 'ACTIVE'
-        );
-        if (stillLinked) return currentId;
-        const firstActive = linkedChildren.find((child) => child.relationshipStatus === 'ACTIVE');
-        return firstActive?.learnerId ?? null;
+        if (response.some((item) => item.learnerAccountNumber === currentId && item.status === 'ACTIVE')) return currentId;
+        return response.find((item) => item.status === 'ACTIVE')?.learnerAccountNumber ?? null;
       });
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : 'Unable to load Parent Connect.');
+      setRelationships(null);
+      setLoadError(error instanceof Error ? error.message : 'Unable to load verified learner relationships.');
     } finally {
       setIsLoading(false);
     }
-  }, [parentId, user]);
+  }, [parentId]);
 
   useEffect(() => {
-    void loadDashboard();
-  }, [loadDashboard]);
+    void loadRelationships();
+  }, [loadRelationships]);
 
-  const activeChildren = useMemo(() => {
-    return dashboard?.linkedChildren.filter((child) => child.relationshipStatus === 'ACTIVE') ?? [];
-  }, [dashboard]);
-
-  const selectedChild = useMemo(() => {
-    if (!selectedLearnerId) return null;
-    return activeChildren.find((child) => child.learnerId === selectedLearnerId) ?? null;
-  }, [activeChildren, selectedLearnerId]);
-
-  const handleRequestOtp = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const normalizedAccountNumber = accountNumber.trim().toUpperCase();
-
-    if (!normalizedAccountNumber) {
-      toast.error('Enter the learner account number.');
-      return;
-    }
-
-    const alreadyLinked = dashboard?.linkedChildren.some(
-      (child) => child.accountNumber.toUpperCase() === normalizedAccountNumber && child.relationshipStatus === 'ACTIVE'
-    );
-
-    if (alreadyLinked) {
-      toast.info('This learner is already linked to your account.');
-      return;
-    }
-
-    setIsLinking(true);
-
-    try {
-      await apiRequest(API.requestLink, {
-        method: 'POST',
-        body: JSON.stringify({
-          parentId,
-          learnerAccountNumber: normalizedAccountNumber,
-        }),
-      });
-
-      setLinkStep(2);
-      setOtpCode('');
-      toast.info('Link request recorded. OTP delivery is not configured, so no verification code was sent.');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Unable to request verification.');
-    } finally {
-      setIsLinking(false);
-    }
-  };
-
-  const handleVerifyOtp = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const normalizedOtp = otpCode.trim();
-
-    if (!/^\d{6}$/.test(normalizedOtp)) {
-      toast.error('Enter the six-digit verification code (e.g. 123456).');
-      return;
-    }
-
-    setIsLinking(true);
-
-    try {
-      await apiRequest(API.verifyLink, {
-        method: 'POST',
-        body: JSON.stringify({
-          parentId,
-          learnerAccountNumber: accountNumber.trim().toUpperCase(),
-          otpCode: normalizedOtp,
-        }),
-      });
-
-      setAccountNumber('');
-      setOtpCode('');
-      setLinkStep(1);
-
-      await loadDashboard();
-      toast.success('Guardian relationship verified and established.');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Verification failed.');
-    } finally {
-      setIsLinking(false);
-    }
-  };
+  const activeRelationships = useMemo(
+    () => relationships?.filter((item) => item.status === 'ACTIVE') ?? [],
+    [relationships]
+  );
+  const selectedRelationship = activeRelationships.find(
+    (item) => item.learnerAccountNumber === selectedLearnerId
+  ) ?? null;
 
   const handleRevokeRelationship = async () => {
-    if (!selectedChild || isRevoking) return;
-    const confirmed = window.confirm(`Are you sure you want to revoke relationship with ${selectedChild.name}?`);
+    if (!parentId || !selectedRelationship || isRevoking) return;
+    const confirmed = window.confirm(`Are you sure you want to revoke the relationship with ${selectedRelationship.learnerName}?`);
     if (!confirmed) return;
 
     setIsRevoking(true);
-
     try {
-      await apiRequest(API.revokeRelationship, {
+      await apiRequest('/api/v1/parent/link/revoke', {
         method: 'POST',
         body: JSON.stringify({
           parentId,
-          learnerAccountNumber: selectedChild.accountNumber,
+          learnerAccountNumber: selectedRelationship.learnerAccountNumber,
         }),
       });
-
       setSelectedLearnerId(null);
-      await loadDashboard();
-      toast.success('Guardian relationship revoked successfully.');
+      await loadRelationships();
+      toast.success('Guardian relationship revoked.');
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Unable to revoke relationship.');
+      toast.error(error instanceof Error ? error.message : 'Unable to revoke the relationship.');
     } finally {
       setIsRevoking(false);
     }
   };
 
-  if (isLoading && !dashboard) {
+  if (isLoading && relationships === null) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
+      <main className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
         <Loader2 className="h-8 w-8 animate-spin text-[#44208C]" />
-        <p className="text-sm font-medium text-slate-600">Loading Parent Connect...</p>
-      </div>
+        <p className="text-sm font-medium text-slate-600">Loading verified learner relationships…</p>
+      </main>
     );
   }
 
-  const parent = dashboard?.parent;
-
   return (
-    <div className="space-y-6 text-[#11152B] font-sans">
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+    <main className="space-y-6 text-[#11152B]">
+      <header className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 xl:flex-row xl:items-center">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-3">
             <LampOfWisdomLogo height={40} />
-            <Badge className="bg-amber-600 text-white">Parent & Guardian Connect</Badge>
-            <Badge variant="outline" className="border-amber-400 text-amber-900 bg-amber-50">
-              CAPS / IEB Academic Oversight
+            <Badge variant="outline" className="border-amber-400 bg-amber-50 text-amber-950">
+              Parent &amp; Guardian Connect
             </Badge>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#11152B]">
-            {getGreeting()}, {parent?.name || user?.name || 'Parent'}
+          <h1 className="text-2xl font-extrabold sm:text-3xl">
+            {getGreeting()}, {user?.name || 'Guardian'}
           </h1>
-          <p className="text-sm text-slate-600 max-w-2xl">
-            Central workspace for monitoring and supporting your children's academic development.
+          <p className="max-w-2xl text-sm text-slate-600">
+            View verified learner relationships. Academic records and school communication are not available through the current parent API.
           </p>
         </div>
-
-        <div className="flex items-center gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
-          <Avatar className="h-11 w-11 border border-amber-200">
-            <AvatarImage src={parent?.avatarUrl || undefined} alt={parent?.name || 'Parent'} />
-            <AvatarFallback className="bg-[#44208C] text-white font-bold">
-              {getInitials(parent?.name || user?.name)}
-            </AvatarFallback>
-          </Avatar>
-          <div>
-            <p className="text-sm font-bold">{parent?.name || user?.name || 'Parent Guardian'}</p>
-            <p className="text-xs text-slate-500">{parent?.email || 'Parent account'}</p>
-            <div className="flex items-center gap-1 mt-1">
-                <ShieldCheck className="h-3 w-3 text-slate-500" />
-                <span className="text-[10px] font-semibold text-slate-600">Parent account</span>
-            </div>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => void loadDashboard()} disabled={isLoading} className="ml-2">
-            <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-        </div>
-      </div>
+        <Button type="button" variant="outline" onClick={() => void loadRelationships()} disabled={isLoading}>
+          <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+          Refresh
+        </Button>
+      </header>
 
       {loadError && (
         <div role="alert" className="flex flex-col gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900 sm:flex-row sm:items-center sm:justify-between">
@@ -465,236 +179,134 @@ export default function ParentConnectPortal() {
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>Unable to load linked learners: {loadError}</span>
           </div>
-          <Button type="button" variant="outline" size="sm" onClick={() => void loadDashboard()} disabled={isLoading}>
+          <Button type="button" variant="outline" size="sm" onClick={() => void loadRelationships()} disabled={isLoading}>
             Retry
           </Button>
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="space-y-6">
-          <Card className="bg-white border-amber-200 shadow-sm">
-            <CardHeader className="bg-amber-50/70 pb-3 border-b border-amber-100">
-              <CardTitle className="text-sm font-bold text-amber-950 flex items-center gap-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <section className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
                 <UserPlus className="h-4 w-4 text-amber-700" />
-                Link a Learner
+                Link a learner
               </CardTitle>
-              <CardDescription className="text-xs text-slate-600">
-                Authorised guardian verification via backend OTP service.
+              <CardDescription>
+                New guardian linking is unavailable until verified OTP delivery is configured.
               </CardDescription>
             </CardHeader>
-            <CardContent className="p-4">
-              {linkStep === 1 ? (
-                <form onSubmit={handleRequestOtp} className="space-y-3">
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-700">Learner Account ID</label>
-                    <Input
-                    placeholder="Paste the ID shown on the learner dashboard"
-                      value={accountNumber}
-                      onChange={(e) => setAccountNumber(e.target.value.toUpperCase())}
-                      className="text-xs uppercase bg-slate-50"
-                      required
-                    />
-                  </div>
-                  <Button type="submit" disabled={isLinking} className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs">
-                    {isLinking ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-                    Request Verification OTP
-                  </Button>
-                </form>
-              ) : (
-                <form onSubmit={handleVerifyOtp} className="space-y-3">
-                  <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950" role="status">
-                    The request is recorded, but OTP delivery is not configured in this deployment. Verification cannot continue until a code is delivered to the learner.
-                  </p>
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-700">6-Digit Verification Code</label>
-                    <Input
-                      placeholder="Enter verification code"
-                      value={otpCode}
-                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      maxLength={6}
-                      className="text-center text-lg font-bold tracking-widest bg-slate-50"
-                      required
-                    />
-                  </div>
-                  <div className="flex gap-2">
-                    <Button type="button" variant="outline" onClick={() => setLinkStep(1)} className="w-1/3 text-xs">
-                      Back
-                    </Button>
-                    <Button type="submit" disabled={isLinking} className="w-2/3 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs">
-                      {isLinking ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-                      Verify & Link
-                    </Button>
-                  </div>
-                </form>
-              )}
+            <CardContent>
+              <p className="text-sm text-slate-600">
+                No link request is submitted or saved here. This avoids creating a pending relationship when no verification code can be delivered.
+              </p>
             </CardContent>
           </Card>
 
-          <Card className="bg-white border-slate-200 shadow-sm">
-            <CardHeader className="pb-3 border-b border-slate-100">
-              <CardTitle className="text-sm font-bold text-[#11152B] flex items-center justify-between">
-                <span>Linked Learners ({activeChildren.length})</span>
-                <ShieldCheck className="h-4 w-4 text-green-600" />
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center justify-between text-base">
+                <span>Verified learners ({activeRelationships.length})</span>
+                <ShieldCheck className="h-4 w-4 text-emerald-700" />
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-3 space-y-2">
-              {activeChildren.length === 0 ? (
-                <p className="text-xs text-slate-500 py-4 text-center">No linked learners found.</p>
-              ) : (
-                activeChildren.map((child) => (
-                  <button
-                    type="button"
-                    key={child.relationshipId}
-                    onClick={() => setSelectedLearnerId(child.learnerId)}
-                    className={`w-full text-left p-3 rounded-xl border-2 transition-all flex items-center gap-3 ${
-                      selectedLearnerId === child.learnerId
-                        ? 'border-[#44208C] bg-purple-50/60 shadow-sm'
-                        : 'border-slate-200 hover:border-slate-300 bg-white'
-                    }`}
-                  >
-                    <Avatar className="h-10 w-10 border border-slate-200">
-                      <AvatarImage src={child.avatarUrl || undefined} alt={child.name} />
-                      <AvatarFallback className="bg-[#44208C] text-white font-bold text-xs">
-                        {getInitials(child.name)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold text-xs text-[#11152B] truncate">{child.name}</p>
-                      <p className="text-[11px] text-slate-500 truncate">{child.grade} • {child.accountNumber}</p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-sm font-extrabold text-[#44208C]">{formatNumber(child.overallAverage, '%')}</p>
-                      <p className="text-[9px] text-slate-500">Average</p>
-                    </div>
-                  </button>
-                ))
+            <CardContent className="space-y-2">
+              {isLoading && <p role="status" className="py-3 text-center text-sm text-slate-500">Loading relationships…</p>}
+              {!isLoading && relationships && activeRelationships.length === 0 && (
+                <p className="py-3 text-center text-sm text-slate-500">No verified learner relationships were returned.</p>
               )}
+              {activeRelationships.map((relationship) => (
+                <button
+                  type="button"
+                  key={relationship.relationshipId}
+                  onClick={() => setSelectedLearnerId(relationship.learnerAccountNumber)}
+                  className={`flex w-full items-center gap-3 rounded-xl border-2 p-3 text-left transition-colors ${
+                    selectedLearnerId === relationship.learnerAccountNumber
+                      ? 'border-[#44208C] bg-purple-50/60'
+                      : 'border-slate-200 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <Avatar className="h-10 w-10 border border-slate-200">
+                    <AvatarFallback className="bg-[#44208C] text-xs font-bold text-white">
+                      {getInitials(relationship.learnerName)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold">{relationship.learnerName}</span>
+                    <span className="block truncate text-xs text-slate-500">
+                      {relationship.grade || 'Grade not provided'} · {relationship.learnerAccountNumber}
+                    </span>
+                  </span>
+                </button>
+              ))}
             </CardContent>
           </Card>
-        </div>
+        </section>
 
-        <div className="lg:col-span-2 space-y-6">
-          {!selectedChild ? (
-            <Card className="border-slate-200 shadow-sm min-h-[420px] flex items-center justify-center">
-              <CardContent className="text-center max-w-md space-y-3">
-                <GraduationCap className="h-12 w-12 mx-auto text-purple-300" />
-                <h2 className="text-lg font-bold text-[#11152B]">Your Family Academic Workspace</h2>
-                <p className="text-sm text-slate-500">Select a linked learner above to view authorised academic records.</p>
+        <section className="lg:col-span-2">
+          {!selectedRelationship ? (
+            <Card className="flex min-h-[360px] items-center justify-center">
+              <CardContent className="max-w-md space-y-3 text-center">
+                <GraduationCap className="mx-auto h-12 w-12 text-purple-300" />
+                <h2 className="text-lg font-bold">Learner relationship details</h2>
+                <p className="text-sm text-slate-500">
+                  Select a verified learner relationship to view its stored details.
+                </p>
               </CardContent>
             </Card>
           ) : (
-            <Card className="bg-white border-slate-200 shadow-md overflow-hidden">
-              <CardHeader className="bg-[#11152B] text-white border-b-2 border-[#C9A34E]">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <Card className="overflow-hidden">
+              <CardHeader className="border-b-2 border-[#C9A34E] bg-[#11152B] text-white">
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                   <div className="flex items-center gap-3">
-                    <Avatar className="h-14 w-14 border-2 border-[#C9A34E]">
-                      <AvatarImage src={selectedChild.avatarUrl || undefined} />
-                      <AvatarFallback className="bg-[#44208C] text-white font-bold">
-                        {getInitials(selectedChild.name)}
+                    <Avatar className="h-12 w-12 border-2 border-[#C9A34E]">
+                      <AvatarFallback className="bg-[#44208C] font-bold text-white">
+                        {getInitials(selectedRelationship.learnerName)}
                       </AvatarFallback>
                     </Avatar>
                     <div>
-                      <CardTitle className="text-lg font-extrabold text-white">{selectedChild.name}</CardTitle>
-                      <CardDescription className="text-xs text-slate-300">
-                        {selectedChild.grade} • {selectedChild.school} ({selectedChild.accountNumber})
+                      <CardTitle className="text-lg text-white">{selectedRelationship.learnerName}</CardTitle>
+                      <CardDescription className="text-slate-300">
+                        {selectedRelationship.grade || 'Grade not provided'} · {selectedRelationship.school || 'School not provided'}
                       </CardDescription>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Badge className="bg-green-700 text-white text-xs">
-                      <ShieldCheck className="h-3 w-3 mr-1" />
-                      Authorised
-                    </Badge>
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={() => void handleRevokeRelationship()}
-                      disabled={isRevoking}
-                      className="text-xs h-8"
-                    >
-                      {isRevoking ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : null}
-                      Revoke Link
-                    </Button>
-                  </div>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => void handleRevokeRelationship()}
+                    disabled={isRevoking}
+                  >
+                    {isRevoking && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Revoke link
+                  </Button>
                 </div>
               </CardHeader>
-
-              <CardContent className="p-6 space-y-6">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="p-3 bg-purple-50 rounded-xl border border-purple-100">
-                    <p className="text-slate-500 text-[11px]">Academic Average</p>
-                    <p className="text-2xl font-extrabold text-[#44208C]">{formatNumber(selectedChild.overallAverage, '%')}</p>
+              <CardContent className="space-y-4 p-6">
+                <dl className="grid gap-4 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-slate-500">Learner account</dt>
+                    <dd className="font-medium">{selectedRelationship.learnerAccountNumber}</dd>
                   </div>
-                  <div className="p-3 bg-amber-50 rounded-xl border border-amber-200">
-                    <p className="text-slate-500 text-[11px]">Study Hours (Wk)</p>
-                    <p className="text-2xl font-extrabold text-amber-900">{formatNumber(selectedChild.studyHoursThisWeek)} hrs</p>
+                  <div>
+                    <dt className="text-slate-500">Relationship status</dt>
+                    <dd><Badge className="bg-emerald-700 text-white">Verified</Badge></dd>
                   </div>
-                  <div className="p-3 bg-blue-50 rounded-xl border border-blue-200">
-                    <p className="text-slate-500 text-[11px]">AI Voice Minutes</p>
-                    <p className="text-2xl font-extrabold text-blue-900">{formatNumber(selectedChild.aiVoiceMinutesUsed)} mins</p>
+                  <div>
+                    <dt className="text-slate-500">Linked at</dt>
+                    <dd className="font-medium">{formatLinkedAt(selectedRelationship.linkedAtUtc)}</dd>
                   </div>
-                  <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200">
-                    <p className="text-slate-500 text-[11px]">Attendance</p>
-                    <p className="text-2xl font-extrabold text-emerald-900">{formatNumber(selectedChild.attendancePercentage, '%')}</p>
-                  </div>
+                </dl>
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+                  Academic averages, attendance, study activity, upcoming assessments, and school messages are not returned by the current parent API.
                 </div>
-
-                <Tabs defaultValue="overview" className="w-full">
-                  <TabsList className="grid grid-cols-3 bg-slate-100 p-1 rounded-lg">
-                    <TabsTrigger value="overview" className="text-xs">Subject Breakdown</TabsTrigger>
-                    <TabsTrigger value="activities" className="text-xs">Activities & Calendar</TabsTrigger>
-                    <TabsTrigger value="communication" className="text-xs">School Communication</TabsTrigger>
-                  </TabsList>
-
-                  <TabsContent value="overview" className="space-y-3 pt-4">
-                    <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                      <h4 className="font-bold text-xs text-[#11152B] uppercase tracking-wider">CAPS / IEB Subject Performance</h4>
-                      {selectedChild.subjectPerformance.map((sub) => (
-                        <div key={sub.id} className="flex justify-between items-center p-3 bg-white rounded-lg border border-slate-100">
-                          <div>
-                            <p className="text-xs font-semibold text-slate-800">{sub.subjectName}</p>
-                            <p className="text-[10px] text-slate-500">{sub.assessmentCount} assessments recorded</p>
-                          </div>
-                          <span className="font-bold text-sm text-[#44208C]">{formatNumber(sub.average, '%')}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </TabsContent>
-
-                  <TabsContent value="activities" className="space-y-3 pt-4">
-                    <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                      <h4 className="font-bold text-xs text-[#11152B]">Upcoming Assessments & Tasks</h4>
-                      {selectedChild.upcomingActivities.map((act) => (
-                        <div key={act.id} className="p-3 bg-white rounded-lg border border-slate-100">
-                          <p className="text-xs font-bold text-slate-800">{act.title}</p>
-                          <p className="text-[10px] text-slate-500">{act.activityType} • Due {formatDateTime(act.dueAt)}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </TabsContent>
-
-                  <TabsContent value="communication" className="space-y-3 pt-4">
-                    <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                      <h4 className="font-bold text-xs text-[#11152B]">Teacher & School Messages</h4>
-                      {selectedChild.recentMessages.map((msg) => (
-                        <div key={msg.id} className="p-3 bg-white rounded-lg border border-slate-100 space-y-1">
-                          <div className="flex justify-between text-[11px]">
-                            <span className="font-bold text-purple-900">{msg.senderName} ({msg.senderRole})</span>
-                            <span className="text-slate-400">{formatDateTime(msg.sentAt)}</span>
-                          </div>
-                          <p className="text-xs font-semibold text-slate-800">{msg.subject}</p>
-                          <p className="text-xs text-slate-600">{msg.messagePreview}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </TabsContent>
-                </Tabs>
               </CardContent>
             </Card>
           )}
-        </div>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

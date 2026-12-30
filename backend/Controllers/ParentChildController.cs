@@ -6,8 +6,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace LampOfWisdom.Backend.Controllers;
 
@@ -43,7 +41,6 @@ public class ParentChildController : ControllerBase
 {
     private readonly LampDbContext _db;
     private readonly UserManager<LampUser> _users;
-    private readonly IPlatformNervousSystemBroker _platformEvents;
 
     public ParentChildController(
         LampDbContext db,
@@ -52,142 +49,41 @@ public class ParentChildController : ControllerBase
     {
         _db = db;
         _users = users;
-        _platformEvents = platformEvents;
+        _ = platformEvents;
     }
 
-    /// <summary>Parent linking is unavailable until identity verification and durable relationship storage are configured.</summary>
+    /// <summary>Parent linking is unavailable until a verification code can be delivered to the learner.</summary>
     [HttpPost("link/request")]
-    public async Task<IActionResult> RequestLink([FromBody] ParentLinkRequestDto request)
+    public Task<IActionResult> RequestLink([FromBody] ParentLinkRequestDto request)
     {
         var parentId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(parentId) ||
             !string.Equals(parentId, request.ParentId, StringComparison.Ordinal))
         {
-            return Forbid();
+            return Task.FromResult<IActionResult>(Forbid());
         }
 
-        var learner = await FindLearnerByAccountNumberAsync(request.LearnerAccountNumber);
-        if (learner is null || learner.PlatformRole != "learner")
-        {
-            return NotFound();
-        }
-
-        var activeOrPending = await _db.ParentLearnerLinks
-            .AnyAsync(link =>
-                link.ParentId == parentId &&
-                link.LearnerId == learner.Id &&
-                link.Status != "REVOKED");
-        if (activeOrPending)
-        {
-            return Conflict(new { message = "A pending or active relationship already exists." });
-        }
-
-        var otp = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-        var link = new ParentLearnerLinkEntity
-        {
-            ParentId = parentId,
-            LearnerId = learner.Id,
-            OtpCodeHash = HashOtp(otp),
-            Status = "PENDING_VERIFICATION"
-        };
-        _db.ParentLearnerLinks.Add(link);
-        _platformEvents.EnqueueEvent(
-            "guardian.link-verification.requested",
-            new
+        return Task.FromResult<IActionResult>(StatusCode(StatusCodes.Status503ServiceUnavailable, new
             {
-                linkId = link.LinkId,
-                parentId,
-                learnerId = learner.Id
-            },
-            HttpContext.TraceIdentifier,
-            aggregateId: link.LinkId,
-            aggregateSequence: 1);
-        await _db.SaveChangesAsync();
-
-        return Accepted(new
-        {
-            relationshipId = link.LinkId,
-            status = link.Status,
-            message = "Link requested. The learner must verify the OTP."
-        });
+                message = "Guardian linking is unavailable until a verification code can be delivered to the learner."
+            }));
     }
 
-    /// <summary>Parent linking is unavailable until identity verification and durable relationship storage are configured.</summary>
+    /// <summary>Parent linking is unavailable until a delivered verification code can be validated.</summary>
     [HttpPost("link/verify")]
-    public async Task<IActionResult> VerifyLink([FromBody] ParentLinkVerifyDto request)
+    public Task<IActionResult> VerifyLink([FromBody] ParentLinkVerifyDto request)
     {
         var parentId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(parentId) ||
             !string.Equals(parentId, request.ParentId, StringComparison.Ordinal))
         {
-            return Forbid();
+            return Task.FromResult<IActionResult>(Forbid());
         }
 
-        var learner = await FindLearnerByAccountNumberAsync(request.LearnerAccountNumber);
-        if (learner is null)
-        {
-            return NotFound();
-        }
-
-        var link = await _db.ParentLearnerLinks
-            .SingleOrDefaultAsync(item =>
-                item.ParentId == parentId &&
-                item.LearnerId == learner.Id &&
-                item.Status == "PENDING_VERIFICATION");
-        if (link is null ||
-            !CryptographicOperations.FixedTimeEquals(
-                Encoding.UTF8.GetBytes(link.OtpCodeHash),
-                Encoding.UTF8.GetBytes(HashOtp(request.OtpCode))))
-        {
-            return BadRequest(new { message = "The verification code is invalid." });
-        }
-
-        link.Status = "ACTIVE";
-        link.VerifiedAtUtc = DateTime.UtcNow;
-        var parentRoleId = IdentityCatalog.RoleIdFor(PlatformRoleCodes.ParentGuardian);
-        if (!await _db.UserRoleAssignments.AnyAsync(assignment =>
-                assignment.UserId == parentId &&
-                assignment.RoleId == parentRoleId &&
-                assignment.Status == IdentityStatusCodes.Active &&
-                assignment.OrganisationId == null &&
-                assignment.OrganisationUnitId == null))
-        {
-            var roleAssignment = new UserRoleAssignmentEntity
+        return Task.FromResult<IActionResult>(StatusCode(StatusCodes.Status503ServiceUnavailable, new
             {
-                UserId = parentId,
-                RoleId = parentRoleId,
-                Status = IdentityStatusCodes.Active,
-                AssignedByUserId = parentId,
-                EffectiveAtUtc = DateTime.UtcNow
-            };
-            _db.UserRoleAssignments.Add(roleAssignment);
-            _db.RoleAssignmentHistory.Add(new RoleAssignmentHistoryEntity
-            {
-                AssignmentId = roleAssignment.AssignmentId,
-                ActorUserId = parentId,
-                Action = "VERIFIED",
-                Reason = "Guardian role activated after learner relationship verification.",
-                CorrelationId = HttpContext.TraceIdentifier
-            });
-        }
-        _db.SecurityAuditEvents.Add(new SecurityAuditEventEntity
-        {
-            ActorUserId = parentId,
-            TargetUserId = learner.Id,
-            Action = "guardian.relationship.verified",
-            Result = "SUCCEEDED",
-            CorrelationId = HttpContext.TraceIdentifier,
-            SourceContext = Request.Path.Value ?? "api/v1/parent/link/verify",
-            ResourceType = "parent_learner_link",
-            ResourceId = link.LinkId
-        });
-        await _db.SaveChangesAsync();
-        return Ok(new
-        {
-            relationshipId = link.LinkId,
-            status = link.Status,
-            learnerId = learner.Id
-        });
+                message = "Guardian verification is unavailable until a verification code can be delivered to and validated for the learner."
+            }));
     }
 
     /// <summary>Relationship management is unavailable until durable relationship storage is configured.</summary>
@@ -256,9 +152,6 @@ public class ParentChildController : ControllerBase
         }
         return Ok(learners);
     }
-
-    private static string HashOtp(string otp) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(otp)));
 
     private async Task<LampUser?> FindLearnerByAccountNumberAsync(string accountNumber)
     {

@@ -94,7 +94,7 @@ export default function Dashboard() {
           <div className="flex items-center gap-3">
             <LampOfWisdomLogo height={44} />
             <h1 className="text-2xl font-bold text-[#44208C]">
-              Learning Analytics & Governance Intelligence
+              Browser-local Learning Analytics
             </h1>
           </div>
           <Button onClick={() => setShowAnalytics(false)} variant="outline">
@@ -135,6 +135,9 @@ export default function Dashboard() {
             </Button>
           </div>
         </div>
+        <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+          Study sessions, progress, reminders, and analytics on this page are stored in this browser only. They are not synced to your account or verified academic records.
+        </p>
 
         {/* Quick Actions Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -260,8 +263,8 @@ export default function Dashboard() {
               ) : (
                 <div className="text-center py-8">
                   <Calendar className="h-10 w-10 text-slate-300 mx-auto mb-2" />
-                  <p className="font-semibold text-slate-700 text-sm">No reminders for today</p>
-                  <p className="text-xs text-slate-500 mt-1">Great job staying on track! 🎉</p>
+                  <p className="font-semibold text-slate-700 text-sm">No browser-local reminders for today</p>
+                  <p className="text-xs text-slate-500 mt-1">This is not a statement about your school schedule.</p>
                 </div>
               )}
             </CardContent>

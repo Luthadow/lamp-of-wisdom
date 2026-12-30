@@ -21,7 +21,7 @@ dotnet ef migrations has-pending-model-changes --context LampDbContext --project
 dotnet ef migrations add <MigrationName> --context LampDbContext --project backend\LampOfWisdom.Backend.csproj --startup-project backend\LampOfWisdom.Backend.csproj --output-dir Data\Migrations
 ```
 
-The design-time factory prefers `STAGING_TEST_DATABASE_URL`, then falls back to `DATABASE_URL` or `ConnectionStrings__DefaultConnection`. For a migration-list inspection only, a local dummy PostgreSQL connection string may be set in that command's process with `--no-connect`; never use a guessed URL for migration application. Apply migrations only to an explicitly authorized, isolated test database after verifying the selected context and target.
+The design-time factory prefers `STAGING_TEST_DATABASE_URL`, then `DATABASE_URL`, then `ConnectionStrings__DefaultConnection`. EF design-time operations require `LAMP_EXPECTED_DATABASE` to explicitly match the configured database, and verify `current_database()` before returning the context. Every EF connection is checked again before migration commands execute, including an explicit `--connection` override. The only currently authorized migration target is `lamp_staging_migration_test_20261229`; the default `railway` database and `lamp_staging_test` are rejected. Missing or mismatched configuration fails closed; there is no default-database fallback.
 
 `CapsCurriculumSeed` currently assigns `DateTime.UtcNow` to seeded `LastVerifiedAtUtc` fields. Consequently, `has-pending-model-changes` can report changes on each fresh process. Do not apply generated seed-timestamp updates; reconcile those timestamps with authoritative provenance before treating migration validation as clean.
 

@@ -362,6 +362,61 @@ public class SuperAdminEnterpriseController : ControllerBase
         });
     }
 
+    [HttpGet("identity/users")]
+    [ProducesResponseType(typeof(SuperAdminUserDirectoryDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetUsers(
+        [FromQuery] string? search,
+        [FromQuery] int limit = 50,
+        [FromQuery] int offset = 0,
+        CancellationToken cancellationToken = default)
+    {
+        if (limit is < 1 or > 100)
+        {
+            return BadRequest(new { message = "Limit must be between 1 and 100." });
+        }
+        if (offset is < 0 or > 100_000)
+        {
+            return BadRequest(new { message = "Offset must be between 0 and 100000." });
+        }
+        if (search is not null && search.Trim().Length > 120)
+        {
+            return BadRequest(new { message = "Search must not exceed 120 characters." });
+        }
+
+        var query = _db.Users.AsNoTracking();
+        var normalizedSearch = search?.Trim().ToLowerInvariant();
+        if (!string.IsNullOrWhiteSpace(normalizedSearch))
+        {
+            query = query.Where(user =>
+                user.DisplayName.ToLower().Contains(normalizedSearch) ||
+                (user.Email != null && user.Email.ToLower().Contains(normalizedSearch)) ||
+                user.PlatformRole.ToLower().Contains(normalizedSearch) ||
+                user.AccountStatus.ToLower().Contains(normalizedSearch));
+        }
+
+        var totalCount = await query.LongCountAsync(cancellationToken);
+        var users = await query
+            .OrderBy(user => user.DisplayName)
+            .ThenBy(user => user.Id)
+            .Skip(offset)
+            .Take(limit)
+            .Select(user => new SuperAdminUserRecordDto(
+                user.Id,
+                user.DisplayName,
+                user.Email,
+                user.PlatformRole,
+                user.AccountStatus,
+                user.CreatedAtUtc))
+            .ToListAsync(cancellationToken);
+
+        return Ok(new SuperAdminUserDirectoryDto(
+            _timeProvider.GetUtcNow(),
+            offset,
+            limit,
+            totalCount,
+            users));
+    }
+
     [HttpPost("identity/users/{userId}/reinstate")]
     [ProducesResponseType(typeof(AccountGovernanceResultDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> ReinstateUser(
@@ -452,6 +507,21 @@ public sealed record SuperAdminInstitutionRecordDto(
     string? RegistrationNumber,
     string Status,
     long LearnersWithActiveSubjectEnrollments);
+
+public sealed record SuperAdminUserDirectoryDto(
+    DateTimeOffset AsOfUtc,
+    int Offset,
+    int Limit,
+    long TotalCount,
+    IReadOnlyList<SuperAdminUserRecordDto> Users);
+
+public sealed record SuperAdminUserRecordDto(
+    string UserId,
+    string DisplayName,
+    string? Email,
+    string PlatformRole,
+    string AccountStatus,
+    DateTime CreatedAtUtc);
 
 public sealed class CommercialSwitchStatusDto
 {

@@ -51,8 +51,24 @@ public static class EnterpriseOverviewTests
                 Status = "WITHDRAWN"
             });
         db.Users.AddRange(
-            new LampUser { Id = "active-user", UserName = "active@example.test", AccountStatus = IdentityStatusCodes.Active },
-            new LampUser { Id = "suspended-user", UserName = "suspended@example.test", AccountStatus = IdentityStatusCodes.Suspended });
+            new LampUser
+            {
+                Id = "active-user",
+                UserName = "active@example.test",
+                Email = "active@example.test",
+                DisplayName = "Alice Smith",
+                PlatformRole = "learner",
+                AccountStatus = IdentityStatusCodes.Active
+            },
+            new LampUser
+            {
+                Id = "suspended-user",
+                UserName = "suspended@example.test",
+                Email = "suspended@example.test",
+                DisplayName = "Bob Jones",
+                PlatformRole = "teacher",
+                AccountStatus = IdentityStatusCodes.Suspended
+            });
         db.ClassroomSessions.AddRange(
             new ClassroomSessionEntity { Status = ClassroomSessionStatuses.Live },
             new ClassroomSessionEntity { Status = ClassroomSessionStatuses.Scheduled });
@@ -131,6 +147,21 @@ public static class EnterpriseOverviewTests
             $"Institution search must be case-insensitive and filter the authoritative directory. Found {filteredDirectory.TotalCount}: {string.Join(", ", filteredDirectory.Institutions.Select(item => item.Name))}.");
         Assert(await controller.GetInstitutions(null, 101, 0, CancellationToken.None) is BadRequestObjectResult,
             "Institution directory limits outside the supported range must be rejected.");
+
+        var userDirectoryAction = await controller.GetUsers(null, 50, 0, CancellationToken.None);
+        var userDirectory = (SuperAdminUserDirectoryDto)((OkObjectResult)userDirectoryAction).Value!;
+        Assert(userDirectory.TotalCount == 2 &&
+               userDirectory.Users.Single(user => user.UserId == "active-user").DisplayName == "Alice Smith" &&
+               userDirectory.Users.Single(user => user.UserId == "suspended-user").AccountStatus == IdentityStatusCodes.Suspended,
+            "The user directory must return persisted user identities and account states.");
+
+        var filteredUsersAction = await controller.GetUsers("ALICE", 50, 0, CancellationToken.None);
+        var filteredUsers = (SuperAdminUserDirectoryDto)((OkObjectResult)filteredUsersAction).Value!;
+        Assert(filteredUsers.TotalCount == 1 &&
+               filteredUsers.Users.Single().UserId == "active-user",
+            "User directory search must be case-insensitive and filter authoritative user records.");
+        Assert(await controller.GetUsers(null, 101, 0, CancellationToken.None) is BadRequestObjectResult,
+            "User directory limits outside the supported range must be rejected.");
 
         Console.WriteLine("All enterprise overview tests passed.");
     }

@@ -29,7 +29,7 @@ public class LiveKitIntegrationTests
     public static void RunAllTests()
     {
         Console.WriteLine("=========================================================================");
-        Console.WriteLine("Lamp of Wisdom™ — ASP.NET Core 8 LiveKit C# Integration Test Suite");
+        Console.WriteLine("Lamp of Wisdom™ — ASP.NET Core 10 LiveKit C# Integration Test Suite");
         Console.WriteLine("=========================================================================");
 
         int passedCount = 0;

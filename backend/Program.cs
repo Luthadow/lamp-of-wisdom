@@ -64,6 +64,18 @@ if (args.Contains("--test-school-admin-enrollment"))
     return;
 }
 
+if (args.Contains("--test-learner-dashboard-availability"))
+{
+    LearnerDashboardAvailabilityTests.RunAllTests();
+    return;
+}
+
+if (args.Contains("--test-academic-unavailable-workflows"))
+{
+    AcademicUnavailableWorkflowTests.RunAllTests();
+    return;
+}
+
 if (args.Contains("--test-api-exceptions"))
 {
     await ApiExceptionHandlingTests.RunAllTestsAsync();
@@ -94,6 +106,24 @@ if (args.Contains("--test-platform-owner-authorization"))
     return;
 }
 
+if (args.Contains("--test-npgsql-compatibility"))
+{
+    NpgsqlCompatibilityTests.RunAllTests();
+    return;
+}
+
+if (args.Contains("--test-database-connection-strings"))
+{
+    DatabaseConnectionStringTests.RunAllTests();
+    return;
+}
+
+if (args.Contains("--test-hosted-service-lifecycle"))
+{
+    await HostedServiceLifecycleTests.RunAllTestsAsync();
+    return;
+}
+
 if (args.Contains("--test-enterprise-overview"))
 {
     await EnterpriseOverviewTests.RunAllTestsAsync();
@@ -103,6 +133,12 @@ if (args.Contains("--test-enterprise-overview"))
 if (args.Contains("--test-super-admin-library"))
 {
     await SuperAdminLibraryControllerTests.RunAllTestsAsync();
+    return;
+}
+
+if (args.Contains("--test-parent-link-availability"))
+{
+    await ParentLinkAvailabilityTests.RunAllTestsAsync();
     return;
 }
 
@@ -127,6 +163,12 @@ if (args.Contains("--test"))
     await SchoolAdminEnrollmentTests.RunAllTestsAsync();
     Console.WriteLine();
     await ApiExceptionHandlingTests.RunAllTestsAsync();
+    Console.WriteLine();
+    NpgsqlCompatibilityTests.RunAllTests();
+    Console.WriteLine();
+    DatabaseConnectionStringTests.RunAllTests();
+    Console.WriteLine();
+    await HostedServiceLifecycleTests.RunAllTestsAsync();
     Console.WriteLine();
     ClassroomWorkflowTests.RunAllTests();
     Console.WriteLine();
@@ -297,11 +339,11 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddScoped<IAccessTokenService, AccessTokenService>();
 builder.Services.AddSwaggerGen(c =>
 {
-    c.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
+    c.SwaggerDoc("v1", new Microsoft.OpenApi.OpenApiInfo
     {
         Title = "Lamp of Wisdom™ Authoritative Backend API",
         Version = "v1",
-        Description = "ASP.NET Core 8 Authoritative Backend API with PayFast, LiveKit SFU Media & OpenAI AI Consolidation."
+        Description = "ASP.NET Core 10 Authoritative Backend API with PayFast, LiveKit SFU Media & OpenAI AI Consolidation."
     });
 });
 
@@ -439,7 +481,7 @@ using (var scope = app.Services.CreateScope())
         var aiSummary = aiOptions.GetRedactedSummary();
 
         logger.LogInformation("===============================================================================");
-        logger.LogInformation("Lamp of Wisdom™ — ASP.NET Core 8 Authoritative Backend API Initialized.");
+        logger.LogInformation("Lamp of Wisdom™ — ASP.NET Core 10 Authoritative Backend API Initialized.");
         logger.LogInformation("PayFast Environment: {Environment} | Process URL: {ProcessUrl}", pfSummary.Environment, pfSummary.ProcessUrl);
         logger.LogInformation("PayFast Merchant ID: {MerchantId} | Passphrase: {Passphrase}", pfSummary.MerchantIdRedacted, pfSummary.PassphraseRedacted);
         logger.LogInformation("LiveKit SFU Mode: {Mode} | URL: {Url} | Key: {ApiKey}", lkSummary.IsCloud ? "Cloud" : "Local Docker", lkSummary.Url, lkSummary.ApiKeyRedacted);
@@ -470,7 +512,7 @@ app.MapControllers();
 app.MapGet("/", () => Results.Ok(new
 {
     status = "online",
-    service = "Lamp of Wisdom™ ASP.NET Core 8 Backend API",
+    service = "Lamp of Wisdom™ ASP.NET Core 10 Backend API",
     timestamp = DateTime.UtcNow,
     swagger = "/swagger/index.html"
 })).AllowAnonymous();

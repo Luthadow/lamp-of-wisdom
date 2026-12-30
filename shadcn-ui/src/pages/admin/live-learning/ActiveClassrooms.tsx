@@ -1,100 +1,141 @@
-import React from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useCallback, useEffect, useState } from 'react';
+import { Activity, RefreshCw, Users, Video } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Video, Users, AlertTriangle, PlayCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { apiFetch, apiUrl } from '@/lib/api';
+
+interface ClassroomSession {
+  sessionId: string;
+  subjectName: string;
+  grade: number;
+  academicYear: number;
+  title: string;
+  status: string;
+  startsAtUtc: string;
+  durationMinutes: number;
+  maxLearners: number;
+  admittedLearnerCount: number;
+}
+
+async function getSessions(): Promise<ClassroomSession[]> {
+  const response = await apiFetch(apiUrl('/api/v1/classroom/sessions'));
+  if (!response.ok) {
+    throw new Error(`Classroom monitoring request failed with HTTP ${response.status}.`);
+  }
+
+  return response.json() as Promise<ClassroomSession[]>;
+}
 
 export default function ActiveClassrooms() {
+  const [sessions, setSessions] = useState<ClassroomSession[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      setSessions(await getSessions());
+    } catch (error) {
+      setSessions([]);
+      setLoadError(error instanceof Error ? error.message : 'Classroom monitoring data is unavailable.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const liveSessions = sessions.filter((session) => session.status === 'LIVE');
+  const admittedLearners = sessions.reduce((count, session) => count + session.admittedLearnerCount, 0);
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-[#11152B]">Active Live Classrooms</h2>
-          <p className="text-sm text-slate-500">Real-time monitoring of WebRTC (LiveKit) study rooms and live classes.</p>
+          <p className="text-sm text-slate-500">Scheduled and live sessions reported by the classroom service.</p>
         </div>
-        <Button variant="outline" className="border-red-200 text-red-600 hover:bg-red-50">
-          <AlertTriangle className="w-4 h-4 mr-2" /> Global Broadcast Override
+        <Button variant="outline" onClick={() => void refresh()} disabled={loading}>
+          <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          Refresh
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500 flex items-center gap-2">
-              <Video className="w-4 h-4" /> Active Rooms
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-[#11152B]">142</div>
-          </CardContent>
-        </Card>
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          Classroom data could not be loaded: {loadError}
+        </div>
+      )}
 
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500 flex items-center gap-2">
-              <Users className="w-4 h-4" /> Current Participants
+            <CardTitle className="flex items-center gap-2 text-sm font-medium text-slate-500">
+              <Video className="h-4 w-4" /> Live Rooms
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-[#11152B]">1,845</div>
-          </CardContent>
+          <CardContent className="text-3xl font-bold text-[#11152B]">{liveSessions.length}</CardContent>
         </Card>
-
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500 flex items-center gap-2">
-              <Video className="w-4 h-4 text-emerald-600" /> Avg Video Bitrate
+            <CardTitle className="flex items-center gap-2 text-sm font-medium text-slate-500">
+              <Activity className="h-4 w-4" /> Scheduled or Live
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-[#11152B]">1.2 <span className="text-sm font-normal text-slate-500">Mbps</span></div>
-          </CardContent>
+          <CardContent className="text-3xl font-bold text-[#11152B]">{sessions.length}</CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-sm font-medium text-slate-500">
+              <Users className="h-4 w-4" /> Admitted Learners
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-3xl font-bold text-[#11152B]">{admittedLearners}</CardContent>
         </Card>
       </div>
 
-      <Card className="bg-white">
+      <Card>
         <CardHeader>
-          <CardTitle>Live Sessions</CardTitle>
-          <CardDescription>Top active rooms by participant count.</CardDescription>
+          <CardTitle>Sessions</CardTitle>
+          <CardDescription>Session and admission counts from the persisted classroom workflow.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            {/* Mock Session 1 */}
-            <div className="p-4 border rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-50">
-              <div className="flex items-start gap-3">
-                <div className="p-2 bg-red-100 text-red-600 rounded-lg animate-pulse">
-                  <PlayCircle className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-semibold text-[#11152B]">Grade 12 Physics Masterclass</h4>
-                  <div className="text-xs text-slate-500 mt-1">Host: Dr. Sarah Jenkins (Premium Tutor)</div>
-                  <div className="flex items-center gap-2 mt-2">
-                    <Badge variant="outline" className="bg-white text-slate-600"><Users className="w-3 h-3 mr-1"/> 245 Participants</Badge>
-                    <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">Recording Active</Badge>
+          {loading && sessions.length === 0 ? (
+            <p role="status" className="text-sm text-slate-500">Loading classroom sessions…</p>
+          ) : sessions.length === 0 ? (
+            <p className="rounded-lg border border-dashed p-6 text-center text-sm text-slate-500">
+              No scheduled or live classroom sessions were returned.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {sessions.map((session) => (
+                <div
+                  key={session.sessionId}
+                  className="flex flex-col justify-between gap-3 rounded-xl border bg-slate-50 p-4 sm:flex-row sm:items-center"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold text-[#11152B]">{session.title}</h3>
+                      <Badge variant="outline">{session.status}</Badge>
+                    </div>
+                    <p className="text-sm text-slate-600">
+                      {session.subjectName} · Grade {session.grade} · {session.academicYear}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Starts {new Date(session.startsAtUtc).toLocaleString()} · {session.durationMinutes} minutes
+                    </p>
+                  </div>
+                  <div className="text-sm text-slate-600">
+                    {session.admittedLearnerCount} admitted · capacity {session.maxLearners}
                   </div>
                 </div>
-              </div>
-              <Button size="sm" variant="outline">Join as Spectator</Button>
+              ))}
             </div>
-
-            {/* Mock Session 2 */}
-            <div className="p-4 border rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-50">
-              <div className="flex items-start gap-3">
-                <div className="p-2 bg-red-100 text-red-600 rounded-lg animate-pulse">
-                  <PlayCircle className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-semibold text-[#11152B]">Math Paper 1 Revision</h4>
-                  <div className="text-xs text-slate-500 mt-1">Host: John Doe (Standard Tutor)</div>
-                  <div className="flex items-center gap-2 mt-2">
-                    <Badge variant="outline" className="bg-white text-slate-600"><Users className="w-3 h-3 mr-1"/> 120 Participants</Badge>
-                  </div>
-                </div>
-              </div>
-              <Button size="sm" variant="outline">Join as Spectator</Button>
-            </div>
-
-          </div>
+          )}
         </CardContent>
       </Card>
     </div>

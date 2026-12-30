@@ -35,7 +35,7 @@ public class AiIntegrationTests
     public static void RunAllTests()
     {
         Console.WriteLine("=========================================================================");
-        Console.WriteLine("Lamp of Wisdom™ — ASP.NET Core 8 AI Consolidation C# Integration Suite");
+        Console.WriteLine("Lamp of Wisdom™ — ASP.NET Core 10 AI Consolidation C# Integration Suite");
         Console.WriteLine("=========================================================================");
 
         int passedCount = 0;

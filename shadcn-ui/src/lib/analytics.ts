@@ -236,7 +236,7 @@ function generateChallenges(progress: UserProgress[], sessions: StudySession[]):
     challenges.push({
       id: `weak_topic_${index}`,
       title: `Master ${topic.topicId}`,
-      description: `You're at ${topic.progressPercentage}% in ${topic.subjectId} - ${topic.topicId}. Let's boost this to 80%!`,
+      description: `You've logged ${topic.progressPercentage}% progress in ${topic.subjectId} - ${topic.topicId}. Continue studying this topic.`,
       difficulty: topic.progressPercentage < 40 ? 'hard' as const : 'medium' as const
     });
   });

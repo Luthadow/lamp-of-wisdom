@@ -144,65 +144,6 @@ function readJson<T>(key: string, fallback: T): T {
   }
 }
 
-function createDemoSeed(userId: string): { sessions: StudySession[]; progress: UserProgress[] } {
-  const dayMs = 24 * 60 * 60 * 1000;
-  const now = Date.now();
-
-  const sessions: StudySession[] = [
-    {
-      id: 'seed-session-1',
-      userId,
-      subjectId: 'Mathematics',
-      moduleId: 'algebra',
-      topicId: 'Quadratic Equations',
-      startTime: new Date(now - 2 * dayMs).toISOString(),
-      endTime: new Date(now - 2 * dayMs + 45 * 60 * 1000).toISOString(),
-      duration: 45,
-      completed: true,
-      notes: 'Worked through factorisation practice.',
-    },
-    {
-      id: 'seed-session-2',
-      userId,
-      subjectId: 'Physical Sciences',
-      moduleId: 'mechanics',
-      topicId: "Newton's Laws",
-      startTime: new Date(now - dayMs).toISOString(),
-      endTime: new Date(now - dayMs + 30 * 60 * 1000).toISOString(),
-      duration: 30,
-      completed: true,
-      notes: 'Reviewed free-body diagrams.',
-    },
-  ];
-
-  const progress: UserProgress[] = [
-    {
-      userId,
-      subjectId: 'Mathematics',
-      moduleId: 'algebra',
-      topicId: 'Quadratic Equations',
-      progressPercentage: 100,
-      lastStudied: new Date(now - 2 * dayMs).toISOString(),
-      timeSpent: 45,
-      questionsAnswered: 12,
-      correctAnswers: 10,
-    },
-    {
-      userId,
-      subjectId: 'Physical Sciences',
-      moduleId: 'mechanics',
-      topicId: "Newton's Laws",
-      progressPercentage: 65,
-      lastStudied: new Date(now - dayMs).toISOString(),
-      timeSpent: 30,
-      questionsAnswered: 8,
-      correctAnswers: 6,
-    },
-  ];
-
-  return { sessions, progress };
-}
-
 const DEFAULT_GROUPS: GroupStudyRoom[] = [
   {
     id: 'grp-1',
@@ -334,17 +275,8 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
     const storedMems = readJson<GroupStudyMember[] | null>(storageKey(userId, 'group_members'), null);
     const storedMats = readJson<GroupStudyMaterial[] | null>(storageKey(userId, 'group_materials'), null);
 
-    if (storedSessions || storedProgress) {
-      setStudySessions(storedSessions ?? []);
-      setProgress(storedProgress ?? []);
-    } else if (userId.includes('demo') || userId === 'guest') {
-      const seed = createDemoSeed(userId);
-      setStudySessions(seed.sessions);
-      setProgress(seed.progress);
-    } else {
-      setStudySessions([]);
-      setProgress([]);
-    }
+    setStudySessions(storedSessions ?? []);
+    setProgress(storedProgress ?? []);
 
     setScheduledSessions(storedScheduled ?? []);
     setUserXp(storedXp);

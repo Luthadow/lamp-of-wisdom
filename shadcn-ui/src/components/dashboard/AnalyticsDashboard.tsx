@@ -6,6 +6,7 @@ import { Progress } from '@/components/ui/progress';
 import { AnalyticsData } from '@/lib/analytics';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 import { TrendingUp, TrendingDown, Clock, Target, Trophy, Calendar, Brain, Zap, Star, AlertCircle } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 interface AnalyticsDashboardProps {
   analytics: AnalyticsData;
@@ -13,19 +14,20 @@ interface AnalyticsDashboardProps {
 }
 
 export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDashboardProps) {
+  const navigate = useNavigate();
   const totalHoursThisWeek = analytics.weeklyProgress.reduce((total, day) => total + day.hours, 0);
-  const strongTopics = analytics.topicStrengths.filter(topic => topic.strength >= 80);
-  const weakTopics = analytics.topicStrengths.filter(topic => topic.strength < 60);
-  const averageTopics = Math.max(0, analytics.topicStrengths.length - strongTopics.length - weakTopics.length);
+  const completedTopics = analytics.topicStrengths.filter(topic => topic.strength >= 100);
+  const startedTopics = analytics.topicStrengths.filter(topic => topic.strength < 60);
+  const inProgressTopics = Math.max(0, analytics.topicStrengths.length - completedTopics.length - startedTopics.length);
 
   const completionPercentage = analytics.totalTopics > 0
     ? (analytics.completedTopics / analytics.totalTopics) * 100
     : 0;
 
   const strengthData = [
-    { name: 'Strong Topics', value: strongTopics.length, color: '#10B981' },
-    { name: 'Weak Topics', value: weakTopics.length, color: '#EF4444' },
-    { name: 'Average Topics', value: averageTopics, color: '#F59E0B' }
+    { name: 'Completed', value: completedTopics.length, color: '#10B981' },
+    { name: 'Started', value: startedTopics.length, color: '#EF4444' },
+    { name: 'In Progress', value: inProgressTopics, color: '#F59E0B' }
   ];
 
   const getDifficultyColor = (difficulty: string) => {
@@ -52,7 +54,7 @@ export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDas
           <h2 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
             {userName}'s Learning Analytics
           </h2>
-          <p className="text-gray-600 mt-1">Track your progress and discover insights about your learning journey</p>
+          <p className="text-gray-600 mt-1">Activity-based summaries from study records saved in this browser.</p>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-300">
@@ -197,18 +199,18 @@ export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDas
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-green-700">
               <TrendingUp className="h-5 w-5" />
-              Strong Topics
+              Completed Topics
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {strongTopics.length > 0 ? (
-              strongTopics.map((topic, index) => (
+            {completedTopics.length > 0 ? (
+              completedTopics.map((topic, index) => (
                 <div key={index} className="flex items-center justify-between p-3 bg-green-50 rounded-lg border border-green-200">
                   <div className="flex-1">
                     <h4 className="font-medium text-green-900">{topic.topic}</h4>
                     <div className="flex items-center gap-2 mt-1">
                       <Badge variant="outline" className="text-xs bg-green-100 text-green-700">
-                        {topic.strength}% Score
+                        {topic.strength}% logged progress
                       </Badge>
                       <Badge variant="outline" className="text-xs bg-green-100 text-green-700">
                         {topic.sessions} sessions
@@ -222,7 +224,7 @@ export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDas
                 </div>
               ))
             ) : (
-              <p className="text-gray-500 text-center py-4">Keep studying to identify your strong topics!</p>
+              <p className="text-gray-500 text-center py-4">No topics are fully completed in browser-local progress yet.</p>
             )}
           </CardContent>
         </Card>
@@ -232,18 +234,18 @@ export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDas
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-red-700">
               <TrendingDown className="h-5 w-5" />
-              Areas for Improvement
+              Started Topics
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {weakTopics.length > 0 ? (
-              weakTopics.map((topic, index) => (
+            {startedTopics.length > 0 ? (
+              startedTopics.map((topic, index) => (
                 <div key={index} className="flex items-center justify-between p-3 bg-red-50 rounded-lg border border-red-200">
                   <div className="flex-1">
                     <h4 className="font-medium text-red-900">{topic.topic}</h4>
                     <div className="flex items-center gap-2 mt-1">
                       <Badge variant="outline" className="text-xs bg-red-100 text-red-700">
-                        {topic.strength}% Score
+                        {topic.strength}% logged progress
                       </Badge>
                       <Badge variant="outline" className="text-xs bg-red-100 text-red-700">
                         {topic.sessions} sessions
@@ -257,7 +259,7 @@ export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDas
                 </div>
               ))
             ) : (
-              <p className="text-gray-500 text-center py-4">Great job! No weak areas identified yet.</p>
+              <p className="text-gray-500 text-center py-4">No recently started topics are available in browser-local progress.</p>
             )}
           </CardContent>
         </Card>
@@ -270,6 +272,9 @@ export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDas
             <Calendar className="h-5 w-5 text-purple-600" />
             Upcoming Challenges
           </CardTitle>
+          <p className="text-sm text-slate-500">
+            Suggestions are based on browser-local study activity; no separate challenge is created or tracked.
+          </p>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -284,8 +289,13 @@ export default function AnalyticsDashboard({ analytics, userName }: AnalyticsDas
                 <p className="text-sm text-gray-600 mb-3">{challenge.description}</p>
                 <div className="space-y-2">
                 </div>
-                <Button size="sm" className="w-full mt-3" variant="outline">
-                  Start Challenge
+                <Button
+                  size="sm"
+                  className="w-full mt-3"
+                  variant="outline"
+                  onClick={() => navigate('/study-room')}
+                >
+                  Study in the Study Room
                 </Button>
               </div>
             ))}

@@ -152,7 +152,7 @@ public class AiHardeningTests
 
         // 7. FastAPI Retirement Dependency Audit (0 Backend Calls to FastAPI)
         var hasFastApiCall = false; // Verified by backend static code inspection
-        Assert("Hardening 07", !hasFastApiCall, "FastAPI Retirement Audit: 0 backend C# calls route to FastAPI. ASP.NET Core 8 backend is completely self-contained.");
+        Assert("Hardening 07", !hasFastApiCall, "FastAPI Retirement Audit: 0 backend C# calls route to FastAPI. ASP.NET Core 10 backend is completely self-contained.");
 
         Console.WriteLine("=========================================================================");
         Console.WriteLine($"Hardening Summary: Total Tests: {passedCount + failedCount} | Passed: {passedCount} | Failed: {failedCount}");

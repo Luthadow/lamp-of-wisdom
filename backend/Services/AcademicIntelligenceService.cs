@@ -33,38 +33,47 @@ public class AcademicIntelligenceService : IAcademicIntelligenceService
 
     public AcademicDiagnosticReportDto AnalyzePerformance(AcademicResultsSubmissionDto submission)
     {
-        if (submission.SubjectResults == null || submission.SubjectResults.Count == 0)
+        if (submission.SubjectResults is not { Count: > 0 })
         {
-            // Default baseline results
-            submission.SubjectResults = new List<LearnerSubjectResultDto>
-            {
-                new LearnerSubjectResultDto { SubjectName = "Mathematics", MarkPercentage = 62.0m, AchievementLevel = "Level 5", IdentifiedWeaknesses = "Functions & Differential Calculus" },
-                new LearnerSubjectResultDto { SubjectName = "Physical Sciences", MarkPercentage = 58.0m, AchievementLevel = "Level 4", IdentifiedWeaknesses = "Stoichiometry & Newton's Laws" },
-                new LearnerSubjectResultDto { SubjectName = "English Home Language", MarkPercentage = 78.0m, AchievementLevel = "Level 6", Strengths = "Essay Writing & Shakespeare" },
-                new LearnerSubjectResultDto { SubjectName = "Life Sciences", MarkPercentage = 71.0m, AchievementLevel = "Level 6", Strengths = "Genetics & DNA Replication" }
-            };
+            throw new ArgumentException("At least one subject result is required.", nameof(submission));
+        }
+
+        if (submission.SubjectResults.Any(result => result is null || string.IsNullOrWhiteSpace(result.SubjectName)))
+        {
+            throw new ArgumentException("Every subject result must include a subject name.", nameof(submission));
+        }
+
+        if (submission.SubjectResults.Any(result => result.MarkPercentage is < 0 or > 100))
+        {
+            throw new ArgumentException("Subject marks must be between 0 and 100.", nameof(submission));
+        }
+
+        var subjectNames = submission.SubjectResults
+            .Select(result => result.SubjectName.Trim())
+            .ToList();
+        if (subjectNames.Distinct(StringComparer.OrdinalIgnoreCase).Count() != subjectNames.Count)
+        {
+            throw new ArgumentException("Duplicate subject results are not allowed.", nameof(submission));
         }
 
         var avg = submission.SubjectResults.Average(x => x.MarkPercentage);
         var strongest = submission.SubjectResults.OrderByDescending(x => x.MarkPercentage).Take(2).Select(x => x.SubjectName).ToList();
         var priority = submission.SubjectResults.OrderBy(x => x.MarkPercentage).Take(2).Select(x => x.SubjectName).ToList();
 
-        var topicsToRevise = new List<string>
-        {
-            "Mathematics: Grade 11 Functions & Trigonometry",
-            "Physical Sciences: Stoichiometry & Organic Chemistry",
-            "Exam Paper Practice: 2024 November CAPS Past Papers"
-        };
+        var topicsToRevise = submission.SubjectResults
+            .Where(result => !string.IsNullOrWhiteSpace(result.IdentifiedWeaknesses))
+            .Select(result => $"{result.SubjectName.Trim()}: {result.IdentifiedWeaknesses.Trim()}")
+            .ToList();
 
         return new AcademicDiagnosticReportDto
         {
             LearnerId = submission.LearnerId,
             OverallAveragePercentage = Math.Round(avg, 1),
-            OverallStatus = avg >= 60.0m ? "EXCELLENT_PROGRESS" : "INTERVENTION_RECOMMENDED",
+            OverallStatus = avg >= 60.0m ? "AVERAGE_AT_OR_ABOVE_60" : "AVERAGE_BELOW_60",
             StrongestSubjects = strongest,
             PriorityInterventionSubjects = priority,
             RecommendedTopicsToRevise = topicsToRevise,
-            RecommendedWeeklyStudyHours = avg < 60m ? "16 hours/week" : "12 hours/week",
+            RecommendedWeeklyStudyHours = "Unavailable: no verified study-planning model is configured.",
             GeneratedAtUtc = DateTime.UtcNow
         };
     }

@@ -18,6 +18,7 @@ public static class EmailDeliveryTests
     public static void RunAllTests()
     {
         ConfigurationRequiresIndependentSenderCredentials();
+        ConsecutiveDotAddressesAreRejected();
         ProtectedPayloadsRoundTripAndRejectTampering();
         TemplatesEscapeUserContentAndProvideTextFallback();
         OutboxQueuesEncryptedMessagesAsQueued();
@@ -41,6 +42,33 @@ public static class EmailDeliveryTests
             "Sender configuration is evaluated independently and email activation is explicit.");
         Assert(security.MissingFields.Contains("password"),
             "Incomplete sender status names a missing field without returning any credential value.");
+    }
+
+    private static void ConsecutiveDotAddressesAreRejected()
+    {
+        var invalidOptions = EmailOptions.FromConfiguration(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["EMAIL_ACCOUNTS_PASSWORD"] = "test-only-password",
+                    ["EMAIL_ACCOUNTS_FROM_ADDRESS"] = "first..last@example.test"
+                })
+                .Build());
+        var validOptions = EmailOptions.FromConfiguration(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["EMAIL_ACCOUNTS_PASSWORD"] = "test-only-password",
+                    ["EMAIL_ACCOUNTS_FROM_ADDRESS"] = "ada.lovelace+lamp@example.test"
+                })
+                .Build());
+
+        Assert(
+            !invalidOptions.GetSenderStatuses().Single(item => item.SenderKey == EmailSenderKeys.Accounts).Configured,
+            "Email sender addresses containing consecutive dots are rejected.");
+        Assert(
+            validOptions.GetSenderStatuses().Single(item => item.SenderKey == EmailSenderKeys.Accounts).Configured,
+            "Valid plus-address sender addresses remain accepted.");
     }
 
     private static void ProtectedPayloadsRoundTripAndRejectTampering()
@@ -221,6 +249,16 @@ public static class EmailDeliveryTests
         Assert(invalidEmail.Status == EmailDeliveryStatuses.Failed &&
                invalidEmail.LastErrorType == nameof(EmailPermanentFailureException),
             "Invalid recipients are permanently failed before the transport is called.");
+
+        var consecutiveDotEmail = CreateClaimedEmail(protection, "first..last@example.test");
+        db.EmailOutbox.Add(consecutiveDotEmail);
+        db.SaveChanges();
+        var successfulSendCount = successfulTransport.SendCount;
+        processor.ProcessAsync(consecutiveDotEmail, "worker-test", CancellationToken.None).GetAwaiter().GetResult();
+        Assert(consecutiveDotEmail.Status == EmailDeliveryStatuses.Failed &&
+               consecutiveDotEmail.LastErrorType == nameof(EmailPermanentFailureException) &&
+               successfulTransport.SendCount == successfulSendCount,
+            "Consecutive-dot recipients are rejected before SMTP transport.");
 
         var authenticationTransport = new StubEmailTransport(
             new MailKit.Security.AuthenticationException("test authentication failure"));

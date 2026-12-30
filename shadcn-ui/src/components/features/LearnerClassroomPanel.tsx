@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { CalendarDays, Video } from 'lucide-react';
+import { CalendarDays, RefreshCw, Video } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -89,6 +89,7 @@ export default function LearnerClassroomPanel() {
   const [lessonAiBusyId, setLessonAiBusyId] = useState<string | null>(null);
 
   const loadClassrooms = useCallback(async () => {
+    setLoading(true);
     setError(null);
     try {
       const [invitationsResponse, sessionsResponse] = await Promise.all([
@@ -248,6 +249,10 @@ export default function LearnerClassroomPanel() {
         <h2 id="learner-classroom-heading" className="text-xl font-bold">My classrooms</h2>
         <p className="text-sm text-muted-foreground">Invitations, enrolment, assignment, and room access are checked by the backend.</p>
       </div>
+      <Button type="button" variant="outline" size="sm" onClick={() => void loadClassrooms()} disabled={loading}>
+        <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+        Refresh classrooms
+      </Button>
       {error && <p role="alert" className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">{error}</p>}
       {loading && <p role="status" className="text-sm text-muted-foreground">Loading classroom data…</p>}
 
