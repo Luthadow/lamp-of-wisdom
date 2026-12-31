@@ -71,6 +71,11 @@ export async function refreshApiSession(): Promise<ApiAuthSession | null> {
       headers: { Accept: 'application/json' }
     })
       .then(async (response) => {
+        if (response.status === 204 || response.status === 401) {
+          accessToken = null;
+          return null;
+        }
+
         if (!response.ok) {
           accessToken = null;
           return null;
