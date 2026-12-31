@@ -51,60 +51,34 @@ interface NavCategory {
   items: NavSubItem[];
 }
 
-interface TutorScheduleItem {
-  classId: string;
-  subject: string;
-  grade: string;
-  timeWindow: string;
+interface TutorSession {
+  sessionId: string;
+  title: string;
+  subjectName: string;
+  grade: number;
   status: string;
-  enrolledCount: number;
-}
-
-interface TutorDashboardData {
-  tutorId: string;
-  tutorName: string;
-  rating: number;
-  verifiedReviewsCount: number;
-  classification: string;
-  hourlyRateZAR: number;
-  totalConfirmedEarningsZAR: number;
-  availableWalletBalanceZAR: number;
-  assignedLearnersCount: number;
-  completedClassesCount: number;
-  todaySchedule: TutorScheduleItem[];
-  unreadNotificationsCount: number;
+  startsAtUtc: string;
+  durationMinutes: number;
+  admittedLearnerCount: number;
+  maxLearners: number;
 }
 
 interface TutorLearner {
+  assignmentId: string;
   learnerId: string;
-  fullName: string;
-  grade: string;
-  subject: string;
-  masteryScore: number;
-  attendanceRate: number;
-  recentAssessment: string;
-}
-
-interface TutorLedgerEntry {
-  ledgerReference: string;
-  sessionId: string;
-  classification: string;
-  rateZAR: number;
-  eligibleLearners: number;
-  grossZAR: number;
+  learnerName: string;
+  subjectName: string;
+  grade: number;
+  curriculum: string;
   status: string;
-  timestamp: string;
+  effectiveAtUtc: string;
 }
 
-interface TutorWallet {
-  tutorId: string;
-  pendingEarningsZAR: number;
-  confirmedEarningsZAR: number;
-  availableBalanceZAR: number;
-  reservedEarningsZAR: number;
-  classification: string;
-  ratePerLearnerZAR: number;
-  ledgerEntries: TutorLedgerEntry[];
+interface TutorInvitation {
+  invitationId: string;
+  learnerId: string;
+  subjectName: string;
+  status: string;
 }
 
 const tutorNavCategories: NavCategory[] = [
@@ -298,12 +272,11 @@ export default function TutorDashboardView() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sidebarExpanded, setSidebarExpanded] = useState<boolean>(true);
 
-  const [dashboardData, setDashboardData] = useState<TutorDashboardData | null>(null);
-  const [learnersData, setLearnersData] = useState<TutorLearner[]>([]);
-  const [walletData, setWalletData] = useState<TutorWallet | null>(null);
+  const [sessionsData, setSessionsData] = useState<TutorSession[] | null>(null);
+  const [learnersData, setLearnersData] = useState<TutorLearner[] | null>(null);
+  const [invitationsData, setInvitationsData] = useState<TutorInvitation[] | null>(null);
+  const [dashboardLoading, setDashboardLoading] = useState(true);
   const [dashboardError, setDashboardError] = useState<string | null>(null);
-  const [aiResult, setAiResult] = useState<string>('');
-  const [aiLoading, setAiLoading] = useState<boolean>(false);
 
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({
     dashboard: true,
@@ -314,36 +287,77 @@ export default function TutorDashboardView() {
   });
 
   useEffect(() => {
-    if (tutorId) {
-      void fetchTutorData();
-    }
+    let active = true;
+
+    const loadTutorWorkspace = async () => {
+      setDashboardLoading(true);
+      setDashboardError(null);
+      setSessionsData(null);
+      setLearnersData(null);
+      setInvitationsData(null);
+
+      if (!tutorId) {
+        setDashboardError('Tutor account is not available.');
+        setDashboardLoading(false);
+        return;
+      }
+
+      try {
+        const [sessionsResponse, assignmentsResponse, invitationsResponse] = await Promise.all([
+          apiFetch(apiUrl('/api/v1/classroom/sessions/mine')),
+          apiFetch(apiUrl('/api/v1/classroom/assignments/mine')),
+          apiFetch(apiUrl('/api/v1/classroom/invitations/mine'))
+        ]);
+
+        const failures: string[] = [];
+        if (!sessionsResponse.ok) failures.push(`sessions (${sessionsResponse.status})`);
+        if (!assignmentsResponse.ok) failures.push(`assignments (${assignmentsResponse.status})`);
+        if (!invitationsResponse.ok) failures.push(`invitations (${invitationsResponse.status})`);
+        if (failures.length > 0) {
+          throw new Error(`Tutor workspace request failed: ${failures.join(', ')}.`);
+        }
+
+        const [sessions, assignments, invitations] = await Promise.all([
+          sessionsResponse.json() as Promise<TutorSession[]>,
+          assignmentsResponse.json() as Promise<TutorLearner[]>,
+          invitationsResponse.json() as Promise<TutorInvitation[]>
+        ]);
+
+        if (active) {
+          setSessionsData(sessions);
+          setLearnersData(assignments);
+          setInvitationsData(invitations);
+        }
+      } catch (error) {
+        console.error('Failed to load tutor classroom data.', error);
+        const message = error instanceof Error ? error.message : 'Failed to load tutor classroom data.';
+        if (active) {
+          setDashboardError(message);
+          toast.error(message);
+        }
+      } finally {
+        if (active) setDashboardLoading(false);
+      }
+    };
+
+    void loadTutorWorkspace();
+    return () => {
+      active = false;
+    };
   }, [tutorId]);
 
-  const fetchTutorData = async () => {
-    setDashboardError(null);
-    try {
-      if (!tutorId) throw new Error('Tutor account is not available.');
-      const resDash = await apiFetch(apiUrl(`/api/v1/tutor/dashboard/${encodeURIComponent(tutorId)}`));
-      const resLearners = await apiFetch(apiUrl(`/api/v1/tutor/learners/${encodeURIComponent(tutorId)}`));
-      const resWallet = await apiFetch(apiUrl(`/api/v1/tutor/wallet/${encodeURIComponent(tutorId)}`));
-      if (!resDash.ok || !resLearners.ok || !resWallet.ok) {
-        throw new Error(`Tutor dashboard request failed (${resDash.status}/${resLearners.status}/${resWallet.status}).`);
-      }
-      const [dashboard, learners, wallet] = await Promise.all([
-        resDash.json() as Promise<TutorDashboardData>,
-        resLearners.json() as Promise<TutorLearner[]>,
-        resWallet.json() as Promise<TutorWallet>
-      ]);
-      setDashboardData(dashboard);
-      setLearnersData(learners);
-      setWalletData(wallet);
-    } catch (error) {
-      console.error('Failed to load tutor dashboard data.', error);
-      const message = error instanceof Error ? error.message : 'Failed to load tutor dashboard data.';
-      setDashboardError(message);
-      toast.error(message);
-    }
-  };
+  const upcomingSessions = useMemo(() => {
+    const now = Date.now();
+    return (sessionsData ?? [])
+      .filter(session => session.status === 'SCHEDULED' && new Date(session.startsAtUtc).getTime() >= now)
+      .sort((left, right) => Date.parse(left.startsAtUtc) - Date.parse(right.startsAtUtc));
+  }, [sessionsData]);
+  const activeLearners = (learnersData ?? []).filter(learner => learner.status === 'ACTIVE');
+  const liveSessions = (sessionsData ?? []).filter(session => session.status === 'LIVE');
+  const pendingInvitations = (invitationsData ?? []).filter(invitation => invitation.status === 'PENDING');
+  const todaysSessions = (sessionsData ?? [])
+    .filter(session => new Date(session.startsAtUtc).toDateString() === new Date().toDateString())
+    .sort((left, right) => Date.parse(left.startsAtUtc) - Date.parse(right.startsAtUtc));
 
   const toggleCategory = (categoryId: string) => {
     setExpandedCategories(prev => ({ ...prev, [categoryId]: !prev[categoryId] }));
@@ -367,28 +381,6 @@ export default function TutorDashboardView() {
       }))
       .filter(cat => cat.items.length > 0 || cat.title.toLowerCase().includes(q));
   }, [searchQuery]);
-
-  const handleGenerateAi = async (toolType: string, subject: string, grade: string, topic: string) => {
-    setAiLoading(true);
-    setAiResult('');
-    try {
-      const res = await apiFetch(apiUrl('/api/v1/tutor/ai/generate'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ toolType, subject, grade, topic })
-      });
-      if (!res.ok) {
-        throw new Error(`AI generation failed (${res.status}).`);
-      }
-      const data = await res.json();
-      setAiResult(data.content);
-      toast.success(`Generated ${toolType} successfully.`);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'AI generation failed.');
-    } finally {
-      setAiLoading(false);
-    }
-  };
 
   const handleSignOut = async () => {
     try {
@@ -424,7 +416,7 @@ export default function TutorDashboardView() {
                   TUTOR PORTAL
                 </Badge>
                 <Badge variant="outline" className="text-amber-400 bg-amber-950/40 border-amber-500/40 text-[10px] font-bold">
-                  {dashboardData?.classification || 'TUTOR ACCOUNT'}
+                  TUTOR ACCOUNT
                 </Badge>
               </div>
             </div>
@@ -536,7 +528,7 @@ export default function TutorDashboardView() {
               </div>
               <div className="text-xs">
                 <div className="font-bold text-white">{user?.name || 'Tutor'}</div>
-                <div className="text-[10px] text-slate-400">{dashboardData?.classification || 'Tutor profile'}</div>
+                <div className="text-[10px] text-slate-400">Tutor workspace</div>
               </div>
             </div>
           )}
@@ -562,9 +554,7 @@ export default function TutorDashboardView() {
               <span>{activeItemName}</span>
             </h1>
             <Badge variant="outline" className="font-bold text-xs">
-              {dashboardData
-                ? `Rating: ${dashboardData.rating.toFixed(2)} (${dashboardData.verifiedReviewsCount} reviews)`
-                : 'Tutor metrics unavailable'}
+              {dashboardLoading ? 'Loading live tutor data' : dashboardError ? 'Tutor data unavailable' : 'Live tutor data'}
             </Badge>
           </div>
 
@@ -588,22 +578,19 @@ export default function TutorDashboardView() {
               </div>
             )}
 
-            {/* KPI Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
               <Card className="border-l-4 border-l-[#44208C] bg-white shadow-xs">
                 <CardHeader className="pb-2">
                   <CardDescription className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Wallet Balance
-                    <Wallet className="h-4 w-4 text-[#44208C]" />
+                    Upcoming Classes
+                    <Calendar className="h-4 w-4 text-[#44208C]" />
                   </CardDescription>
                   <CardTitle className="text-3xl font-extrabold text-[#11152B]">
-                    {dashboardData
-                      ? `R${dashboardData.availableWalletBalanceZAR.toLocaleString('en-ZA', { minimumFractionDigits: 2 })}`
-                      : '—'}
+                    {dashboardLoading ? '—' : dashboardError ? '—' : upcomingSessions.length}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-slate-600">
-                  {dashboardData ? 'Available tutor wallet balance' : 'Wallet data unavailable'}
+                  Scheduled from your classroom calendar
                 </CardContent>
               </Card>
 
@@ -614,26 +601,26 @@ export default function TutorDashboardView() {
                     <Users className="h-4 w-4 text-[#C9A34E]" />
                   </CardDescription>
                   <CardTitle className="text-3xl font-extrabold text-[#11152B]">
-                    {dashboardData?.assignedLearnersCount ?? '—'}
+                    {dashboardLoading || dashboardError ? '—' : activeLearners.length}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-slate-600">
-                  Assigned learner records
+                  Active tutor–learner assignments
                 </CardContent>
               </Card>
 
               <Card className="border-l-4 border-l-emerald-600 bg-white shadow-xs">
                 <CardHeader className="pb-2">
                   <CardDescription className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Completed Classes
+                    Live Classes
                     <Video className="h-4 w-4 text-emerald-600" />
                   </CardDescription>
                   <CardTitle className="text-3xl font-extrabold text-[#11152B]">
-                    {dashboardData?.completedClassesCount ?? '—'}
+                    {dashboardLoading || dashboardError ? '—' : liveSessions.length}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-slate-600">
-                  Recorded tutor classes
+                  Currently active classrooms
                 </CardContent>
               </Card>
 
@@ -644,11 +631,11 @@ export default function TutorDashboardView() {
                     <Bell className="h-4 w-4 text-purple-600" />
                   </CardDescription>
                   <CardTitle className="text-3xl font-extrabold text-[#11152B]">
-                    {dashboardData?.unreadNotificationsCount ?? '—'}
+                    {dashboardLoading || dashboardError ? '—' : pendingInvitations.length}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-slate-600">
-                  Unread tutor notifications
+                  Pending learner invitations
                 </CardContent>
               </Card>
             </div>
@@ -668,6 +655,85 @@ export default function TutorDashboardView() {
                 'session_diagnostics'
               ].includes(activeSubId) ? (
                 <TutorClassroomWorkspace />
+              ) : ['dashboard_overview', 'todays_schedule', 'upcoming_classes'].includes(activeSubId) ? (
+                <div className="grid gap-5 xl:grid-cols-2">
+                  <Card className="bg-white">
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2 text-lg font-bold text-[#11152B]">
+                        <Calendar className="h-5 w-5 text-[#44208C]" />
+                        {activeSubId === 'todays_schedule' ? "Today's Classes" : 'Upcoming Classes'}
+                      </CardTitle>
+                      <CardDescription>Sessions loaded from your production classroom schedule.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {dashboardLoading ? (
+                        <p role="status" className="text-sm text-slate-600">Loading your sessions…</p>
+                      ) : dashboardError ? (
+                        <p className="text-sm text-slate-600">Schedule data could not be loaded.</p>
+                      ) : (activeSubId === 'todays_schedule' ? todaysSessions : upcomingSessions).length > 0 ? (
+                        (activeSubId === 'todays_schedule' ? todaysSessions : upcomingSessions).map(session => (
+                          <div key={session.sessionId} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+                            <div>
+                              <p className="font-semibold text-[#11152B]">{session.title}</p>
+                              <p className="text-sm text-slate-600">
+                                {session.subjectName} · Grade {session.grade} · {new Date(session.startsAtUtc).toLocaleString()}
+                              </p>
+                            </div>
+                            <Badge variant="outline">{session.status}</Badge>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="rounded-lg border border-dashed p-5 text-sm text-slate-600">
+                          <p>No classes are scheduled for this view.</p>
+                          <Button className="mt-3 bg-[#44208C] text-white hover:bg-[#33186B]" onClick={() => setActiveSubId('start_live_class')}>
+                            Schedule a class
+                          </Button>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  <Card className="bg-white">
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2 text-lg font-bold text-[#11152B]">
+                        <Users className="h-5 w-5 text-[#44208C]" />
+                        Active Learners
+                      </CardTitle>
+                      <CardDescription>Official learner assignments and pending invitations.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {dashboardLoading ? (
+                        <p role="status" className="text-sm text-slate-600">Loading learner assignments…</p>
+                      ) : dashboardError ? (
+                        <p className="text-sm text-slate-600">Learner data could not be loaded.</p>
+                      ) : activeLearners.length > 0 ? (
+                        activeLearners.slice(0, 5).map(learner => (
+                          <div key={learner.assignmentId} className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                            <div>
+                              <p className="font-semibold text-[#11152B]">{learner.learnerName}</p>
+                              <p className="text-sm text-slate-600">
+                                {learner.subjectName} · Grade {learner.grade} · {learner.curriculum}
+                              </p>
+                            </div>
+                            <Badge variant="outline">{learner.status}</Badge>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="rounded-lg border border-dashed p-5 text-sm text-slate-600">
+                          <p>No active learner assignments yet.</p>
+                          <Button className="mt-3 bg-[#44208C] text-white hover:bg-[#33186B]" onClick={() => setActiveSubId('learner_invitations')}>
+                            Manage learner invitations
+                          </Button>
+                        </div>
+                      )}
+                      {!dashboardLoading && !dashboardError && pendingInvitations.length > 0 && (
+                        <p className="text-sm text-amber-800">
+                          {pendingInvitations.length} learner invitation{pendingInvitations.length === 1 ? '' : 's'} awaiting a response.
+                        </p>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
               ) : activeSubId.startsWith('live_classroom') || activeSubId.startsWith('classroom_') ? (
                 <Card className="border-amber-200 bg-amber-50">
                   <CardHeader>
@@ -683,7 +749,7 @@ export default function TutorDashboardView() {
                     <CardTitle className="text-lg font-bold text-[#11152B] flex items-center justify-between">
                       <span className="flex items-center gap-2">
                         <DollarSign className="h-5 w-5 text-emerald-600" />
-                        Tutor Earnings & Wallet (Elite Tier R8/learner)
+                        Tutor Earnings & Wallet
                       </span>
                       <Button
                         size="sm"
@@ -695,42 +761,13 @@ export default function TutorDashboardView() {
                       </Button>
                     </CardTitle>
                     <CardDescription className="text-xs text-slate-500">
-                      Authoritative compensation ledger calculated per learner attendance. Payout requests are disabled until a verified payout provider is connected.
+                      Earnings and payout history are unavailable until a durable tutor ledger and verified payout provider are connected.
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="rounded-md border">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Ledger Reference</TableHead>
-                            <TableHead>Session ID</TableHead>
-                            <TableHead>Classification</TableHead>
-                            <TableHead>Rate / Learner</TableHead>
-                            <TableHead>Eligible Learners</TableHead>
-                            <TableHead>Gross Earnings</TableHead>
-                            <TableHead>Status</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {walletData?.ledgerEntries?.map((entry, idx) => (
-                            <TableRow key={idx}>
-                              <TableCell className="font-mono text-xs">{entry.ledgerReference}</TableCell>
-                              <TableCell className="font-mono text-xs">{entry.sessionId}</TableCell>
-                              <TableCell><Badge className="bg-purple-100 text-purple-900">{entry.classification}</Badge></TableCell>
-                              <TableCell>R{entry.rateZAR?.toFixed(2)}</TableCell>
-                              <TableCell>{entry.eligibleLearners}</TableCell>
-                              <TableCell className="font-bold text-emerald-700">R{entry.grossZAR?.toFixed(2)}</TableCell>
-                              <TableCell><Badge className="bg-emerald-600 text-white">{entry.status}</Badge></TableCell>
-                            </TableRow>
-                          )) || (
-                            <TableRow>
-                              <TableCell colSpan={7} className="text-center text-slate-500">No ledger entries found.</TableCell>
-                            </TableRow>
-                          )}
-                        </TableBody>
-                      </Table>
-                    </div>
+                  <CardContent>
+                    <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+                      No earnings or payout figures are shown because production does not yet have a verified tutor compensation ledger.
+                    </p>
                   </CardContent>
                 </Card>
               ) : activeSubId.includes('ai_') ? (
@@ -741,36 +778,13 @@ export default function TutorDashboardView() {
                       AI Teaching Studio: {activeItemName}
                     </CardTitle>
                     <CardDescription className="text-xs text-slate-500">
-                      Authoritative AI generation for CAPS & IEB curriculum materials.
+                      AI generation is unavailable in production until it is connected to the metered AI service.
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-4 text-xs">
-                    <div className="p-4 border rounded-xl bg-slate-50 space-y-3">
-                      <div className="font-bold text-[#11152B]">Generate Teaching Material</div>
-                      <div className="flex flex-col md:flex-row gap-3">
-                        <Input placeholder="Subject (e.g. Mathematics)" id="ai-subject" defaultValue="Mathematics" className="text-xs" />
-                        <Input placeholder="Grade (e.g. Grade 12)" id="ai-grade" defaultValue="Grade 12" className="text-xs" />
-                        <Input placeholder="Topic (e.g. Calculus)" id="ai-topic" defaultValue="Calculus Derivatives" className="text-xs" />
-                        <Button
-                          disabled={aiLoading}
-                          className="bg-[#44208C] text-white hover:bg-[#33186B]"
-                          onClick={() => {
-                            const subj = (document.getElementById('ai-subject') as HTMLInputElement)?.value || 'Mathematics';
-                            const grd = (document.getElementById('ai-grade') as HTMLInputElement)?.value || 'Grade 12';
-                            const topc = (document.getElementById('ai-topic') as HTMLInputElement)?.value || 'Calculus';
-                            handleGenerateAi(activeItemName, subj, grd, topc);
-                          }}
-                        >
-                          {aiLoading ? 'Generating...' : 'Generate with AI'}
-                        </Button>
-                      </div>
-                      {aiResult && (
-                        <div className="p-4 bg-purple-50 border border-purple-200 rounded-lg space-y-2 mt-3">
-                          <div className="font-bold text-purple-900">Generated Output Result</div>
-                          <p className="text-purple-800 whitespace-pre-wrap">{aiResult}</p>
-                        </div>
-                      )}
-                    </div>
+                  <CardContent>
+                    <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+                      This workspace is visible, but its generate action is disabled until production has a metered provider connection.
+                    </p>
                   </CardContent>
                 </Card>
               ) : activeSubId.includes('my_learners') ? (
@@ -778,31 +792,37 @@ export default function TutorDashboardView() {
                   <CardHeader>
                     <CardTitle className="text-lg font-bold text-[#11152B] flex items-center gap-2">
                       <Users className="h-5 w-5 text-[#44208C]" />
-                      My Assigned Learners ({learnersData.length})
+                      My Assigned Learners ({dashboardLoading || dashboardError ? '—' : activeLearners.length})
                     </CardTitle>
-                    <CardDescription className="text-xs text-slate-500">Authoritative learner profiles and academic mastery records.</CardDescription>
+                    <CardDescription className="text-xs text-slate-500">Active learner assignments from the production classroom service.</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <Table>
                       <TableHeader>
                         <TableRow>
                           <TableHead>Learner Name</TableHead>
-                          <TableHead>Grade</TableHead>
                           <TableHead>Subject</TableHead>
-                          <TableHead>Mastery Score</TableHead>
-                          <TableHead>Attendance</TableHead>
-                          <TableHead>Recent Assessment</TableHead>
+                          <TableHead>Grade</TableHead>
+                          <TableHead>Curriculum</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Assigned Since</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {learnersData.map((lrn, idx) => (
-                          <TableRow key={idx}>
-                            <TableCell className="font-bold text-[#11152B]">{lrn.fullName}</TableCell>
-                            <TableCell>{lrn.grade}</TableCell>
-                            <TableCell>{lrn.subject}</TableCell>
-                            <TableCell className="font-bold text-emerald-700">{lrn.masteryScore}%</TableCell>
-                            <TableCell>{lrn.attendanceRate}%</TableCell>
-                            <TableCell className="text-slate-600">{lrn.recentAssessment}</TableCell>
+                        {dashboardLoading ? (
+                          <TableRow><TableCell colSpan={6} className="text-center text-slate-500">Loading learner assignments…</TableCell></TableRow>
+                        ) : dashboardError ? (
+                          <TableRow><TableCell colSpan={6} className="text-center text-slate-500">Learner data could not be loaded.</TableCell></TableRow>
+                        ) : activeLearners.length === 0 ? (
+                          <TableRow><TableCell colSpan={6} className="text-center text-slate-500">No active learner assignments yet. Use the classroom workspace to invite an officially enrolled learner.</TableCell></TableRow>
+                        ) : activeLearners.map(learner => (
+                          <TableRow key={learner.assignmentId}>
+                            <TableCell className="font-bold text-[#11152B]">{learner.learnerName}</TableCell>
+                            <TableCell>{learner.subjectName}</TableCell>
+                            <TableCell>Grade {learner.grade}</TableCell>
+                            <TableCell>{learner.curriculum}</TableCell>
+                            <TableCell><Badge variant="outline">{learner.status}</Badge></TableCell>
+                            <TableCell>{new Date(learner.effectiveAtUtc).toLocaleDateString()}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
